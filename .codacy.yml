@@ -1,3 +1,11 @@
 ---
 exclude_paths:
   - "supabase/migrations/**"
+  # Codacy's generische Taint-Analyse behandelt DOM-Element-Referenzen aus
+  # @testing-library/react (z. B. .closest(), getByText()) faelschlich als
+  # "raw HTML" und meldet jede Weitergabe an within()/expect()/fireEvent als
+  # Sicherheitsfund - 18 Fehlalarme allein im Wichteln-Branch, kein echter
+  # Befund darunter. Testdateien insgesamt ausgenommen statt einzelner
+  # Zeilen, da das Muster jede DOM-Abfrage in Tests trifft, nicht nur diese.
+  - "**/*.test.ts"
+  - "**/*.test.tsx"

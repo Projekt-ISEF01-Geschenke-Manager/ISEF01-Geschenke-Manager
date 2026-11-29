@@ -125,8 +125,8 @@ describe("WichtelAdminPanel", () => {
     actions.onResetAccess.mockResolvedValue(undefined);
     render(<WichtelAdminPanel group={makeGroup()} {...actions} />);
 
-    const annaRowHtml = screen.getByText("Anna", { selector: "p" }).closest("li") as HTMLElement;
-    fireEvent.click(within(annaRowHtml).getByRole("button", { name: /zugang zurücksetzen/i }));
+    const annaRow = screen.getByText("Anna", { selector: "p" }).closest("li") as HTMLElement;
+    fireEvent.click(within(annaRow).getByRole("button", { name: /zugang zurücksetzen/i }));
     // Erst ein Bestätigungs-Popup - der Klick allein setzt noch nichts zurück.
     expect(actions.onResetAccess).not.toHaveBeenCalled();
     const dialog = screen.getByRole("dialog", { name: /zugang zurücksetzen/i });
@@ -144,8 +144,8 @@ describe("WichtelAdminPanel", () => {
     const actions = noopActions();
     render(<WichtelAdminPanel group={makeGroup()} {...actions} />);
 
-    const annaRowHtml = screen.getByText("Anna", { selector: "p" }).closest("li") as HTMLElement;
-    fireEvent.click(within(annaRowHtml).getByRole("button", { name: /zugang zurücksetzen/i }));
+    const annaRow = screen.getByText("Anna", { selector: "p" }).closest("li") as HTMLElement;
+    fireEvent.click(within(annaRow).getByRole("button", { name: /zugang zurücksetzen/i }));
     const dialog = screen.getByRole("dialog", { name: /zugang zurücksetzen/i });
     fireEvent.click(within(dialog).getByRole("button", { name: "Abbrechen" }));
 
@@ -155,21 +155,21 @@ describe("WichtelAdminPanel", () => {
   it("bietet 'Zugang zurücksetzen' nur für bestätigte Namen an", () => {
     render(<WichtelAdminPanel group={makeGroup()} {...noopActions()} />);
 
-    const annaRowHtml = screen.getByText("Anna", { selector: "p" }).closest("li") as HTMLElement; // claimed
-    const claraRowHtml = screen.getByText("Clara", { selector: "p" }).closest("li") as HTMLElement; // offen
+    const annaRow = screen.getByText("Anna", { selector: "p" }).closest("li") as HTMLElement; // claimed
+    const claraRow = screen.getByText("Clara", { selector: "p" }).closest("li") as HTMLElement; // offen
     expect(
-      within(annaRowHtml).getByRole("button", { name: /zugang zurücksetzen/i }),
+      within(annaRow).getByRole("button", { name: /zugang zurücksetzen/i }),
     ).not.toBeNull();
     expect(
-      within(claraRowHtml).queryByRole("button", { name: /zugang zurücksetzen/i }),
+      within(claraRow).queryByRole("button", { name: /zugang zurücksetzen/i }),
     ).toBeNull();
   });
 
   it("zeigt beim Entfernen eines bereits bestätigten Namens vorher den Warnhinweis aus dem Design-Doc", () => {
     render(<WichtelAdminPanel group={makeGroup()} {...noopActions()} />);
 
-    const annaRowHtml = screen.getByText("Anna", { selector: "p" }).closest("li") as HTMLElement; // Anna: claimed = true
-    fireEvent.click(within(annaRowHtml).getByRole("button", { name: /entfernen/i }));
+    const annaRow = screen.getByText("Anna", { selector: "p" }).closest("li") as HTMLElement; // Anna: claimed = true
+    fireEvent.click(within(annaRow).getByRole("button", { name: /entfernen/i }));
 
     const dialog = screen.getByRole("dialog", { name: /entfernen/i });
     expect(
@@ -180,8 +180,8 @@ describe("WichtelAdminPanel", () => {
   it("zeigt beim Entfernen eines noch nicht bestätigten Namens keinen Zugangs-Warnhinweis", () => {
     render(<WichtelAdminPanel group={makeGroup()} {...noopActions()} />);
 
-    const claraRowHtml = screen.getByText("Clara", { selector: "p" }).closest("li") as HTMLElement; // Clara: claimed = false
-    fireEvent.click(within(claraRowHtml).getByRole("button", { name: /entfernen/i }));
+    const claraRow = screen.getByText("Clara", { selector: "p" }).closest("li") as HTMLElement; // Clara: claimed = false
+    fireEvent.click(within(claraRow).getByRole("button", { name: /entfernen/i }));
 
     const dialog = screen.getByRole("dialog", { name: /entfernen/i });
     expect(
@@ -193,8 +193,8 @@ describe("WichtelAdminPanel", () => {
     const actions = noopActions();
     render(<WichtelAdminPanel group={makeGroup()} {...actions} />);
 
-    const claraRowHtml = screen.getByText("Clara", { selector: "p" }).closest("li") as HTMLElement;
-    fireEvent.click(within(claraRowHtml).getByRole("button", { name: /entfernen/i }));
+    const claraRow = screen.getByText("Clara", { selector: "p" }).closest("li") as HTMLElement;
+    fireEvent.click(within(claraRow).getByRole("button", { name: /entfernen/i }));
     expect(actions.onRemoveParticipant).not.toHaveBeenCalled();
 
     const dialog = screen.getByRole("dialog", { name: /entfernen/i });
@@ -207,10 +207,10 @@ describe("WichtelAdminPanel", () => {
     const actions = noopActions();
     render(<WichtelAdminPanel group={makeGroup()} {...actions} />);
 
-    const selectsHtml = screen.getAllByRole("combobox") as HTMLSelectElement[];
-    expect(selectsHtml.length).toBeGreaterThanOrEqual(2);
-    fireEvent.change(selectsHtml[0], { target: { value: "p-1" } });
-    fireEvent.change(selectsHtml[1], { target: { value: "p-2" } });
+    const selects = screen.getAllByRole("combobox") as HTMLSelectElement[];
+    expect(selects.length).toBeGreaterThanOrEqual(2);
+    fireEvent.change(selects[0], { target: { value: "p-1" } });
+    fireEvent.change(selects[1], { target: { value: "p-2" } });
     fireEvent.click(screen.getByRole("button", { name: /ausschluss hinzufügen/i }));
 
     await waitFor(() =>
@@ -224,13 +224,13 @@ describe("WichtelAdminPanel", () => {
     });
     const { rerender } = render(<WichtelAdminPanel group={group} {...noopActions()} />);
 
-    const exclusionSectionHtml = screen
+    const exclusionSection = screen
       .getByRole("heading", { name: /ausschlüsse/i })
       .closest("section") as HTMLElement;
-    const pairEntry = within(exclusionSectionHtml).getByText(/Anna.*Ben|Ben.*Anna/);
+    const pairEntry = within(exclusionSection).getByText(/Anna.*Ben|Ben.*Anna/);
     expect(pairEntry).not.toBeNull();
     expect(
-      within(exclusionSectionHtml).getByRole("button", { name: /^entfernen$/i }),
+      within(exclusionSection).getByRole("button", { name: /^entfernen$/i }),
     ).not.toBeNull();
 
     const drawnGroup = makeGroup({
@@ -239,7 +239,7 @@ describe("WichtelAdminPanel", () => {
     });
     rerender(<WichtelAdminPanel group={drawnGroup} {...noopActions()} />);
 
-    const drawnExclusionSectionHtml = screen
+    const drawnExclusionSection = screen
       .getByRole("heading", { name: /ausschlüsse/i })
       .closest("section") as HTMLElement;
 
@@ -248,10 +248,10 @@ describe("WichtelAdminPanel", () => {
     // um einen neuen Ausschluss anzulegen - das Paar selbst bleibt aber
     // sichtbar (zeigt keine Zuordnung, nur eine Einschraenkung).
     expect(
-      within(drawnExclusionSectionHtml).queryByRole("button", { name: /^entfernen$/i }),
+      within(drawnExclusionSection).queryByRole("button", { name: /^entfernen$/i }),
     ).toBeNull();
     expect(
-      within(drawnExclusionSectionHtml).getByText(/Anna.*Ben|Ben.*Anna/),
+      within(drawnExclusionSection).getByText(/Anna.*Ben|Ben.*Anna/),
     ).not.toBeNull();
     expect(screen.queryAllByRole("combobox").length).toBe(0);
   });
@@ -260,8 +260,8 @@ describe("WichtelAdminPanel", () => {
     const group = makeGroup({ drawnAt: "2026-12-01T10:00:00.000Z" });
     render(<WichtelAdminPanel group={group} {...noopActions()} />);
 
-    const annaRowHtml = screen.getByText("Anna", { selector: "p" }).closest("li") as HTMLElement;
-    expect(within(annaRowHtml).queryByRole("button", { name: /^entfernen$/i })).toBeNull();
+    const annaRow = screen.getByText("Anna", { selector: "p" }).closest("li") as HTMLElement;
+    expect(within(annaRow).queryByRole("button", { name: /^entfernen$/i })).toBeNull();
   });
 
   it("zeigt 'Zugang zurücksetzen' nach dem Losen für niemanden mehr an (auch nicht für bestätigte Namen)", () => {

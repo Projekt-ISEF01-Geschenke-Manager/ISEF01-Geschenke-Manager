@@ -49,10 +49,10 @@ describe("WichtelParticipantClaimList", () => {
 
     // Ben ist bereits bestaetigt - kein anklickbarer Button mit diesem Namen.
     expect(screen.queryByRole("button", { name: /Ben/ })).toBeNull();
-    const benLabelHtml = screen.getByText("Ben").closest("[aria-disabled]");
-    expect(benLabelHtml).not.toBeNull();
-    expect(benLabelHtml?.getAttribute("aria-disabled")).toBe("true");
-    expect(within(benLabelHtml as HTMLElement).getByText("schon bestätigt")).not.toBeNull();
+    const benLabel = screen.getByText("Ben").closest("[aria-disabled]");
+    expect(benLabel).not.toBeNull();
+    expect(benLabel?.getAttribute("aria-disabled")).toBe("true");
+    expect(within(benLabel as HTMLElement).getByText("schon bestätigt")).not.toBeNull();
   });
 
   it("öffnet beim Klick auf einen offenen Namen den Bestätigungsdialog", () => {
