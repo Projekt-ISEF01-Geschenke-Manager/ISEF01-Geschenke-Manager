@@ -107,6 +107,12 @@ const serviceGroupsUpdateEqMock = vi.fn();
 const serviceGroupsUpdateIsMock = vi.fn();
 const serviceGroupsUpdateSelectMock = vi.fn();
 const serviceGroupsUpdateSingleResultMock = vi.fn();
+// drawGroup: kompensierende Rueckgaengig-Machung der Sperre, falls der
+// Insert in wichtel_assignments nach erfolgreicher Sperre fehlschlaegt -
+// zweiter, von der atomaren Sperre unabhaengiger .update().eq("id",...)-Call,
+// der stattdessen mit .eq("drawn_at", <Zeitstempel>) statt .is(...) endet.
+const serviceGroupsRollbackEqMock = vi.fn();
+const serviceGroupsRollbackResultMock = vi.fn();
 
 const participantsSelectMock = vi.fn();
 const participantsSelectEqMock = vi.fn();
@@ -182,6 +188,15 @@ vi.mock("@/lib/supabase/service", () => ({
                         };
                       },
                     };
+                  },
+                  // Kompensierende Rueckgaengig-Machung der Sperre nach
+                  // einem fehlgeschlagenen wichtel_assignments-Insert
+                  // (siehe drawGroup): eigener Zweig neben .is(...), weil es
+                  // sich um einen zweiten, unabhaengigen .update()-Aufruf
+                  // handelt, nicht um eine Fortsetzung der Lese-Kette oben.
+                  eq: (column2: string, value2: unknown) => {
+                    serviceGroupsRollbackEqMock(column2, value2);
+                    return Promise.resolve(serviceGroupsRollbackResultMock());
                   },
                 };
               },
@@ -336,6 +351,8 @@ function resetAllMocks() {
   serviceGroupsUpdateIsMock.mockClear();
   serviceGroupsUpdateSelectMock.mockClear();
   serviceGroupsUpdateSingleResultMock.mockReset();
+  serviceGroupsRollbackEqMock.mockClear();
+  serviceGroupsRollbackResultMock.mockReset();
   participantsSelectMock.mockClear();
   participantsSelectEqMock.mockClear();
   participantsListResultMock.mockReset();
@@ -1063,6 +1080,87 @@ describe("drawGroup", () => {
       expect(revalidatePathMock).toHaveBeenCalledWith(
         "/dashboard/wichteln/group-1",
         undefined,
+      );
+    },
+  );
+
+  it(
+    "gibt den Fehler der Ausschlüsse-Abfrage zurück, BEVOR drawAssignments, die " +
+      "Sperre oder ein Insert versucht werden (sonst würde mit einer leeren " +
+      "Ausschlussliste gelost)",
+    async () => {
+      requireUserMock.mockResolvedValue(authResult());
+      authGroupsSingleResultMock.mockResolvedValue({
+        data: { id: "group-1", drawn_at: null },
+        error: null,
+      });
+      participantsListResultMock.mockResolvedValue({
+        data: [
+          { id: "p-1", claim_token: "t-1" },
+          { id: "p-2", claim_token: "t-2" },
+          { id: "p-3", claim_token: "t-3" },
+        ],
+        error: null,
+      });
+      exclusionsListResultMock.mockResolvedValue({
+        data: null,
+        error: { message: "exclusions down" },
+      });
+
+      const result = await drawGroup("group-1");
+
+      expect(result?.error).toBeTruthy();
+      expect(drawAssignmentsMock).not.toHaveBeenCalled();
+      expect(serviceGroupsUpdateMock).not.toHaveBeenCalled();
+      expect(assignmentsInsertMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it(
+    "macht die Sperre rückgängig (drawn_at zurück auf null, gescoped auf den " +
+      "exakten Zeitstempel), wenn der Insert in wichtel_assignments nach " +
+      "erfolgreicher Sperre fehlschlägt, und gibt trotzdem den ursprünglichen " +
+      "Fehler zurück",
+    async () => {
+      requireUserMock.mockResolvedValue(authResult());
+      authGroupsSingleResultMock.mockResolvedValue({
+        data: { id: "group-1", drawn_at: null },
+        error: null,
+      });
+      participantsListResultMock.mockResolvedValue({
+        data: [
+          { id: "p-1", claim_token: "t-1" },
+          { id: "p-2", claim_token: "t-2" },
+          { id: "p-3", claim_token: "t-3" },
+        ],
+        error: null,
+      });
+      exclusionsListResultMock.mockResolvedValue({ data: [], error: null });
+      drawAssignmentsMock.mockReturnValue([
+        { giverId: "p-1", receiverId: "p-2" },
+        { giverId: "p-2", receiverId: "p-3" },
+        { giverId: "p-3", receiverId: "p-1" },
+      ]);
+      serviceGroupsUpdateSingleResultMock.mockResolvedValue({
+        data: { id: "group-1" },
+        error: null,
+      });
+      assignmentsInsertResultMock.mockResolvedValue({
+        error: { message: "fk violation" },
+      });
+      serviceGroupsRollbackResultMock.mockResolvedValue({ error: null });
+
+      const result = await drawGroup("group-1");
+
+      expect(result?.error).toBe("fk violation");
+      // Erster update()-Aufruf ist die Sperre selbst (drawn_at: <Zeitstempel>).
+      const lockTimestamp = serviceGroupsUpdateMock.mock.calls[0][0].drawn_at;
+      expect(typeof lockTimestamp).toBe("string");
+      // Zweiter update()-Aufruf ist die kompensierende Rueckgaengig-Machung.
+      expect(serviceGroupsUpdateMock).toHaveBeenNthCalledWith(2, { drawn_at: null });
+      expect(serviceGroupsRollbackEqMock).toHaveBeenCalledWith(
+        "drawn_at",
+        lockTimestamp,
       );
     },
   );

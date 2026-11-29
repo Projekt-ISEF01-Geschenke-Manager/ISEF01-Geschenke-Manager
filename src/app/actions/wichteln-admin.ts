@@ -511,10 +511,21 @@ export async function drawGroup(
     return { error: NOT_ENOUGH_PARTICIPANTS_ERROR };
   }
 
-  const { data: exclusionsData } = await service
+  // Fehlschlag hier NICHT stillschweigend als "keine Ausschlüsse" behandeln
+  // (anders als beim Teilnehmer-Read oben, wo ein Fehler ohnehin über die
+  // "weniger als 3"-Pruefung abgefangen wuerde) - sonst würde mit einer
+  // leeren Ausschlussliste gelost und ein Paar, das die Organisator:in
+  // bewusst ausgeschlossen hat (z. B. Partner:innen), könnte sich gegenseitig
+  // ziehen. Einmal gelost/gesperrt gibt es dafür keinen Weg zurück, also vor
+  // drawAssignments()/der Sperre abbrechen, nicht erst danach.
+  const { data: exclusionsData, error: exclusionsError } = await service
     .from("wichtel_exclusions")
     .select("id, participant_a_id, participant_b_id")
     .eq("group_id", groupId);
+
+  if (exclusionsError) {
+    return { error: exclusionsError.message };
+  }
 
   const exclusionPairs: Array<[string, string]> = (exclusionsData ?? []).map(
     (exclusion) => [exclusion.participant_a_id, exclusion.participant_b_id],
@@ -530,10 +541,14 @@ export async function drawGroup(
   // dass zwei parallele Auslose-Anfragen (z. B. Doppelklick) dieselbe
   // Gruppe zweimal auslosen - ein vorheriges Lesen+Schreiben von drawn_at
   // wäre hier angreifbar. Kein eigener Datenbank-Trigger/-Funktion nötig,
-  // diese Sperre übernimmt deren Rolle.
+  // diese Sperre übernimmt deren Rolle. Zeitstempel einmal in eine Variable
+  // ziehen (nicht zweimal new Date() aufrufen) - dieselbe Zeichenkette wird
+  // unten als Scope-Filter der kompensierenden Rueckgaengig-Machung
+  // gebraucht, falls der anschließende Insert fehlschlägt.
+  const drawnAtTimestamp = new Date().toISOString();
   const { data: locked } = await service
     .from("wichtel_groups")
-    .update({ drawn_at: new Date().toISOString() })
+    .update({ drawn_at: drawnAtTimestamp })
     .eq("id", groupId)
     .is("drawn_at", null)
     .select("id")
@@ -557,6 +572,25 @@ export async function drawGroup(
   );
 
   if (assignmentsError) {
+    // Kompensierende Rueckgaengig-Machung der Sperre: ohne diese wäre die
+    // Gruppe dauerhaft in einem Zustand "ausgelost, aber ohne Zuordnungen"
+    // gefangen - jeder weitere drawGroup()-Aufruf würde sofort
+    // ALREADY_DRAWN_ERROR liefern, und Teilnehmerliste/Ausschlüsse sind ab
+    // drawn_at bereits eingefroren (Task 8), also kein anderer Weg zurück
+    // außer deleteGroup() (löscht die ganze Gruppe). Der eq("drawn_at", ...)-
+    // Filter mit dem GENAUEN, oben gesetzten Zeitstempel (nicht nur
+    // eq("id", groupId)) verhindert, dass dieser Aufruf je eine Sperre
+    // aufhebt, die zwischenzeitlich ein anderer, später erfolgreicher Aufruf
+    // gesetzt hat (hier praktisch ausgeschlossen, da sonst nichts drawn_at
+    // setzt, aber korrektes Belt-and-Suspenders). Der urspruengliche Fehler
+    // wird in jedem Fall zurückgegeben - auch wenn diese Rueckgaengig-
+    // Machung selbst fehlschlägt, maskiert das nie den eigentlichen Fehler.
+    await service
+      .from("wichtel_groups")
+      .update({ drawn_at: null })
+      .eq("id", groupId)
+      .eq("drawn_at", drawnAtTimestamp);
+
     return { error: assignmentsError.message };
   }
 
