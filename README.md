@@ -3,7 +3,7 @@
 Projekt im Kurs ISEF01 – Projekt Software Engineering (IU Internationale Hochschule).
 Thema E: Geschenke-Manager.
 
-Live: [gift-wise.de](https://gift-wise.de)
+Live unter [gift-wise.de](https://gift-wise.de)
 
 ## Worum geht's
 
@@ -16,6 +16,7 @@ Geschwistern), damit niemand dasselbe Geschenk doppelt kauft.
 ## Funktionen
 
 ### Konto
+
 | Feature | Details |
 | --- | --- |
 | Registrierung & Login | E-Mail-Bestätigung, Passwort zurücksetzen, neutrale Fehlermeldungen (nicht erkennbar, ob eine E-Mail existiert) |
@@ -23,15 +24,18 @@ Geschwistern), damit niemand dasselbe Geschenk doppelt kauft.
 | Konten-Bereinigung | Unbestätigte Konten werden nach 7 Tagen automatisch gelöscht (täglicher Cron-Job) |
 
 ### Personen & Geschenkideen
+
 | Feature | Details |
 | --- | --- |
-| Personen anlegen | Geburtstag (Tag/Monat Pflicht, Jahr optional), Interessen-Tags, Notizen |
+| Personen anlegen | Name, optionaler Geburtstag (Tag und Monat zusammen, Geburtsjahr optional), Interessen-Tags und Notizen |
 | Übersicht | Anstehende Anlässe (Geburtstage, Weihnachten) mit Countdown und Fortschritt ("X von Y schon besorgt") |
 | Geschenkideen | Titel, Link und Anlass anlegen (Schnelleingabe oder ausführliches Formular), Status offen/besorgt per Klick umschalten, bearbeiten, mit Sicherheitsabfrage löschen |
-| Frühere Geschenke | Besorgte Geschenke zu Geburtstag/Weihnachten rutschen automatisch dorthin, sobald der Anlass vorbei ist; Geschenke ohne festes Datum lassen sich manuell über „+ Geschenk nachtragen" ergänzen ([#26](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/26), [#21](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/21)) |
-| Geplante Erweiterungen | Platzhalter für Vorschläge, Bild-Upload, Aufgaben-Checkliste schon in der UI vorgesehen, aber noch nicht funktional |
+| Frühere Geschenke | Besorgte Geschenke zu Geburtstag/Weihnachten rutschen automatisch dorthin, sobald der Anlass vorbei ist; Geschenke ohne festes Datum lassen sich manuell über „+ Geschenk nachtragen“ ergänzen ([#26](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/26), [#21](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/21)) |
+| Bild-Upload | Beim Bearbeiten einer Idee ein eigenes Bild hochladen oder ersetzen (JPEG, PNG, WebP oder GIF, bis 4 MB). Das Bild erscheint auch in der geteilten Ansicht. |
+| Automatische Linkvorschau | Giftwise übernimmt ein Vorschaubild, wenn die verlinkte Seite ein Open-Graph-Bild (`og:image`) bereitstellt und der Abruf gelingt. Fehlt die Vorschau bei einer bestehenden Idee, versucht Giftwise den Abruf beim nächsten Speichern erneut. Ein hochgeladenes Bild hat in beiden Ansichten Vorrang. |
 
 ### Geteilte Ansicht
+
 | Feature | Details |
 | --- | --- |
 | Link-Teilen | Ideen für eine oder mehrere Personen teilen – ganz ohne Konto für die andere Seite (Token-basiert, kein Login nötig) |
@@ -39,92 +43,98 @@ Geschwistern), damit niemand dasselbe Geschenk doppelt kauft.
 | Widerruf | Link jederzeit widerrufbar |
 
 ### Einstellungen
+
 | Feature | Details |
 | --- | --- |
-| Eigene Seite | Desktop: Icon im Header neben „Abmelden"; Mobile: eigener Tab in der unteren Navigation |
-| Erinnerungen | Kontoweite Schalter für Geburtstagserinnerung und Weihnachts-Status; pro Person „In Erinnerungen einschließen" (schließt einzelne Personen aus beiden Mail-Typen aus) |
+| Eigene Seite | Auf großen Bildschirmen über das Symbol im Header erreichbar, auf Mobilgeräten über einen eigenen Tab in der unteren Navigation. |
+| Erinnerungen | Geburtstagserinnerungen am Monatsersten und Weihnachts-Status am 1. November, 1. Dezember und 15. Dezember. Beide Mail-Typen lassen sich kontoweit einzeln umschalten. Über „In Erinnerungen einschließen“ lässt sich eine Person aus beiden ausschließen. |
 | Bewegung reduzieren | Erzwingt reduzierte Animationen unabhängig von der Betriebssystem-Einstellung ([#209](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/209)) |
 
 ### Sonstiges
+
 | Feature | Details |
 | --- | --- |
-| Dark-/Light-Mode | Theme-Color folgt auch der iOS-Statusleiste ([#208](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/208)) |
+| Dark-/Light-Mode | Sechs wählbare Farbpaletten. Die iOS-Statusleiste übernimmt die Theme-Farbe ([#208](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/208)) |
 | Admin-Account | Konten-Übersicht mit Lösch-Funktion, über die Einstellungsseite erreichbar, nur für als Admin markierte Konten sichtbar ([#90](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/90)) |
-| Rechtliches | Impressum, Datenschutzerklärung |
+| Rechtliches | Datenschutzerklärung vorhanden. Im Impressum fehlen die Angaben zur verantwortlichen Stelle. |
 | Responsive | Desktop, Tablet, Mobile |
 
 ## Stand des Projekts
 
-MVP (IM-4.1) ist umgesetzt, Stufe 2 (IM-4.2) teilweise:
+Der MVP (IM-4.1) ist umgesetzt. Aus den folgenden Ausbaustufen sind unter anderem
+E-Mail-Erinnerungen, Bild-Upload und automatische Linkvorschau verfügbar. Bild-Upload
+und Linkvorschau sind bereits in `main` gemergt. Die zugehörigen Issues sind auf
+GitHub noch offen. ([#95](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/95), [#223](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/223))
 
-|     | Bereich | Details |
-| --- | --- | --- |
-| ✅ | Konto | Registrierung/Login mit Rate-Limiting, E-Mail-Bestätigung, Passwort zurücksetzen, automatische Löschung unbestätigter Konten |
-| ✅ | Personen & Anlässe | Personen verwalten (Geburtstag, Interessen, Notizen), feste Anlässe (Geburtstag/Weihnachten) |
-| ✅ | Geschenkideen | Schnelleingabe mit Link/Anlass, Bearbeiten, Status offen/besorgt, Lösch-Bestätigung, Übersichts- und Personenseite nach Wireframe |
-| ✅ | Frühere Geschenke | Idee → Geschenk umwandeln inkl. automatischem Übergang nach dem Anlass und manuellem Nachtragen ([#26](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/26), [#21](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/21)) |
-| ✅ | Teilen | Ideen per Link teilen inkl. gemeinsamem Abhaken mit Namenszuordnung |
-| ✅ | E-Mail-Erinnerungen | Monatliche Geburtstagserinnerung inkl. Einstellungsseite ([#3](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/3)), Weihnachts-Statusübersicht an drei festen Terminen ([#2](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/2)) |
-| ✅ | Admin | Konten-Übersicht mit Lösch-Funktion ([#90](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/90)) |
-| ✅ | Design | Dark-/Light-Mode, wählbare Farbpaletten |
-| ❌ | Geplant (Stufe 2/3) | eigene Anlässe, Bild-Upload, Aufgaben-Checkliste, regelbasierte Ideenvorschläge, Wichtel-Funktion ([#178](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/178)) |
+### Offene Punkte
 
-Siehe [CHANGELOG.md](CHANGELOG.md) für die chronologische Liste gemergter Änderungen
-und das [GitHub-Projekt](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/milestones)
-für den aktuellen Stand je Meilenstein.
+| Bereich | Was noch fehlt |
+| --- | --- |
+| Eigene Anlässe | Eigene Anlässe mit Datum anlegen. Aktuell stehen Geburtstag und Weihnachten als feste Anlässe zur Verfügung. ([#93](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/93), [#199](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/199)) |
+| Gesamtliste | Eine personenübergreifende Liste. Der Navigationseintrag ist deaktiviert. |
+| Aufgaben | Eine Checkliste für offene Aufgaben zu Geschenkideen. ([#94](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/94)) |
+| Ideenvorschläge | Regelbasierte Vorschläge aus früheren Geschenken. Auf der Personenseite gibt es dafür einen Platzhalter. ([#85](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/85)) |
+| Wichteln | Wichtelrunden für Gruppen. ([#178](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/178)) |
+| Impressum | Name, Anschrift und Kontaktmöglichkeit der verantwortlichen Stelle ergänzen. |
 
-1128 automatisierte Vitest-Tests (`npm test`), CI (Lint + Build), Codacy, CodeQL und
-Mutation-Testing (Stryker, `npm run test:mutation`, ~4 Minuten) laufen auf jedem
-Pull Request, siehe
-[#194](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/194).
+Die [Änderungshistorie](CHANGELOG.md) listet gemergte Änderungen. Die
+[GitHub-Meilensteine](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/milestones)
+zeigen den Stand der Projekttickets.
+
+## Qualitätssicherung
+
+GitHub Actions führt bei Pull Requests gegen `main` ESLint, Vitest, einen
+Produktionsbuild, einen Abhängigkeitsaudit, CodeQL und inkrementelle Mutationstests
+mit Stryker aus. Codacy ergänzt die automatisierten PR-Prüfungen.
 
 ## Stack
 
 - [Next.js](https://nextjs.org) (TypeScript, App Router, Server Actions) – Frontend + Backend
 - [Tailwind CSS](https://tailwindcss.com) – Styling
-- [Supabase](https://supabase.com) – Datenbank (PostgreSQL), Authentifizierung, Row Level Security
-- [Resend](https://resend.com) – Transaktions-E-Mails (Bestätigung, Passwort-Reset,
-  monatliche Geburtstagserinnerung, Weihnachts-Statusübersicht)
-- [Vercel](https://vercel.com) – Hosting, Cron Jobs (täglicher Konten-Cleanup,
-  monatlicher Versand der Geburtstagserinnerungen, Weihnachts-Statusübersicht an drei
-  festen Terminen)
+- [Supabase](https://supabase.com) – PostgreSQL, Authentifizierung, Row Level Security und Storage für hochgeladene Bilder
+- [Resend](https://resend.com) – Versand der Geburtstagserinnerungen und Weihnachts-Statusübersichten
+- [Vercel](https://vercel.com) – Hosting und täglicher Cron-Aufruf für Kontenbereinigung, Geschenkverlauf und Erinnerungsmails
 - [Vitest](https://vitest.dev) + [Testing Library](https://testing-library.com) – Tests
 
 ## Setup
 
-1. Dependencies installieren:
-   ```bash
-   npm install
-   ```
-2. `.env.example` nach `.env.local` kopieren und Werte eintragen (Supabase-Projekt-URL/-Keys aus dem Supabase-Dashboard, Resend-API-Key, ein zufälliges `CRON_SECRET`):
-   ```bash
-   cp .env.example .env.local
-   ```
-3. Dev-Server starten:
-   ```bash
-   npm run dev
-   ```
-   Läuft dann unter [http://localhost:3000](http://localhost:3000).
-4. Tests, Lint und Build:
-   ```bash
-   npm test
-   npm run lint
-   npm run build
-   ```
+Vorausgesetzt sind Node.js 22 und ein Supabase-Projekt.
+
+1. Abhängigkeiten mit `npm ci` installieren.
+2. `.env.example` nach `.env.local` kopieren und die Supabase-Projekt-URL und
+   Schlüssel eintragen. `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY` und
+   `CRON_SECRET` bleiben serverseitig. Für die Erinnerungsmails
+   `RESEND_API_KEY` und `RESEND_FROM_EMAIL` konfigurieren.
+3. Die SQL-Migrationen aus [`supabase/migrations/`](supabase/migrations/) in
+   chronologischer Reihenfolge auf das Supabase-Projekt anwenden. Sie richten
+   unter anderem die Tabellen, Zugriffsregeln und den Storage-Bucket
+   `gift-images` ein. Details stehen im [Datenbankschema](docs/database-schema.md)
+   und im [Auth-Flow](docs/auth-flow.md).
+4. Mit `npm run dev` starten und [localhost:3000](http://localhost:3000) öffnen.
+
+Lokale Prüfungen:
+
+```bash
+npm test
+npm run lint
+npm run build
+npm run test:mutation
+```
 
 ## Projektstruktur
 
 ```
 src/
   app/                    Next.js App Router (Seiten, Server Actions)
-    actions/              Server Actions (auth, people, gifts, shared-links, shared-gifts)
-    api/cron/daily/       Täglicher Cron-Endpunkt (Konten-Cleanup, per CRON_SECRET geschützt)
-    dashboard/            Übersicht, Personenseite, Ideen-teilen-Formular
+    actions/              Server Actions für Konto, Personen, Ideen, Freigaben, Einstellungen und Admin
+    api/cron/daily/        Täglicher Cron-Endpunkt, per CRON_SECRET geschützt
+    dashboard/            Übersicht, Personendetails, geteilte Links und Einstellungen
     teilen/[token]/       Öffentliche, anonyme Ansicht geteilter Ideen
   components/             UI-Komponenten
   lib/
     supabase/             Supabase-Client (Browser, Server, Service-Role)
-    cron/                 Cron-Jobs (z. B. unbestätigte Konten löschen)
+    cron/                 Kontenbereinigung, Geschenkverlauf, Erinnerungsmails
+    link-preview.ts       Serverseitiger Abruf von Linkvorschaubildern
     rate-limit.ts         Zentrales Rate-Limiting (Login/Registrierung/Reset/geteilte Ansicht)
   proxy.ts                Next.js 16 Nachfolger von middleware.ts - hält die Auth-Session aktuell
 supabase/
