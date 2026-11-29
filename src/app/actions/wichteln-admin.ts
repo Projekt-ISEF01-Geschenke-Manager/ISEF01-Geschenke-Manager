@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
+import { drawAssignments } from "@/lib/wichtel-draw";
 
 // Admin-Server-Actions für die Organisator:in einer Wichtel-Gruppe
 // (eingeloggt, "/dashboard/wichteln/..."). Wichtiger Unterschied zu
@@ -34,7 +35,12 @@ import { createServiceClient } from "@/lib/supabase/service";
 // "wichtel_assignments" oder claim_token gar nicht erst lesen, wenn er es
 // nicht explizit anfragt - das ist der Kern der Sicherheits-Eigenschaft, auf
 // der das ganze Feature beruht (siehe Design-Doc, Abschnitt "RLS / Zugriff im
-// Detail").
+// Detail"). Einzige Ausnahme: drawGroup() unten schreibt (Insert) in
+// "wichtel_assignments" - das ist notwendig, um die Zuordnung ueberhaupt
+// anzulegen, und bewusst der einzige Zugriff auf diese Tabelle in dieser
+// Datei. An keiner Stelle - auch nicht in drawGroup() - wird "giver_id"/
+// "receiver_id" je wieder ausgelesen oder zurueckgegeben; die Organisator:in
+// bekommt ausschliesslich Erfolg/Fehlschlag zu sehen, nie wer wen beschenkt.
 
 function formString(value: FormDataEntryValue | null): string {
   return typeof value === "string" ? value.trim() : "";
@@ -365,4 +371,256 @@ export async function removeParticipant(
 
   revalidatePath(`/dashboard/wichteln/${groupId}`);
   return undefined;
+}
+
+// Design-Doc: Ausschlüsse sind "editierbar nur vor dem Losen, danach
+// festgeschrieben" - dieselbe Sperre wie FROZEN_ROSTER_ERROR oben, nur mit
+// eigenem Text, weil sich die Fehlermeldung auf Ausschlüsse statt auf die
+// Teilnehmerliste bezieht.
+const EXCLUSIONS_FROZEN_ERROR =
+  "Ausschlüsse können nach dem Losen nicht mehr geändert werden.";
+
+export async function addExclusion(
+  groupId: string,
+  participantAId: string,
+  participantBId: string,
+): Promise<{ error?: string } | undefined> {
+  const { supabase } = await requireUser();
+
+  const group = await loadOwnedGroup(supabase, groupId);
+  if (!group) {
+    return { error: FOREIGN_GROUP_ERROR };
+  }
+  if (group.drawnAt !== null) {
+    return { error: EXCLUSIONS_FROZEN_ERROR };
+  }
+
+  if (participantAId === participantBId) {
+    return { error: "Eine Person kann nicht sich selbst ausschließen." };
+  }
+
+  const service = createServiceClient();
+
+  // Bidirektionale Duplikat-Prüfung (Ruling aus einer früheren Review,
+  // siehe Task-Brief): (A,B) und (B,A) sind für drawAssignments() dasselbe
+  // Paar - es prüft ohnehin in beide Richtungen -, würden als zwei
+  // getrennte Zeilen in der Admin-Oberfläche aber wie ein verwirrendes
+  // Duplikat aussehen. Deshalb hier alle bestehenden Ausschlüsse der Gruppe
+  // laden und in beide Richtungen auf einen Treffer prüfen, BEVOR ein
+  // zweiter, richtungsverkehrter Insert für dasselbe Paar passieren kann.
+  const { data: existingExclusions } = await service
+    .from("wichtel_exclusions")
+    .select("id, participant_a_id, participant_b_id")
+    .eq("group_id", groupId);
+
+  const alreadyExists = (existingExclusions ?? []).some(
+    (exclusion) =>
+      (exclusion.participant_a_id === participantAId &&
+        exclusion.participant_b_id === participantBId) ||
+      (exclusion.participant_a_id === participantBId &&
+        exclusion.participant_b_id === participantAId),
+  );
+  if (alreadyExists) {
+    return { error: "Dieser Ausschluss besteht schon." };
+  }
+
+  const { error } = await service.from("wichtel_exclusions").insert({
+    group_id: groupId,
+    participant_a_id: participantAId,
+    participant_b_id: participantBId,
+  });
+
+  if (error) {
+    return { error: error.message };
+  }
+
+  revalidatePath(`/dashboard/wichteln/${groupId}`);
+  return undefined;
+}
+
+export async function removeExclusion(
+  groupId: string,
+  exclusionId: string,
+): Promise<{ error?: string } | undefined> {
+  const { supabase } = await requireUser();
+
+  const group = await loadOwnedGroup(supabase, groupId);
+  if (!group) {
+    return { error: FOREIGN_GROUP_ERROR };
+  }
+  if (group.drawnAt !== null) {
+    return { error: EXCLUSIONS_FROZEN_ERROR };
+  }
+
+  const service = createServiceClient();
+
+  // Der group_id-Filter im selben delete()-Aufruf wie die exclusionId ist
+  // das, was verhindert, dass eine exclusionId aus einer fremden Gruppe
+  // getroffen wird (gleiches Prinzip wie removeParticipant oben).
+  const { error } = await service
+    .from("wichtel_exclusions")
+    .delete()
+    .eq("id", exclusionId)
+    .eq("group_id", groupId);
+
+  if (error) {
+    return { error: error.message };
+  }
+
+  revalidatePath(`/dashboard/wichteln/${groupId}`);
+  return undefined;
+}
+
+const MIN_PARTICIPANTS_FOR_DRAW = 3;
+const NOT_ENOUGH_PARTICIPANTS_ERROR =
+  "Mindestens 3 bestätigte Teilnehmer:innen werden zum Auslosen benötigt.";
+const ALREADY_DRAWN_ERROR = "Diese Gruppe wurde schon ausgelost.";
+const UNSOLVABLE_EXCLUSIONS_ERROR =
+  "Mit diesen Ausschlüssen nicht lösbar, bitte Ausschlüsse reduzieren.";
+
+export async function drawGroup(
+  groupId: string,
+): Promise<{ error?: string; success?: boolean } | undefined> {
+  const { supabase } = await requireUser();
+
+  const group = await loadOwnedGroup(supabase, groupId);
+  if (!group) {
+    return { error: FOREIGN_GROUP_ERROR };
+  }
+  if (group.drawnAt !== null) {
+    return { error: ALREADY_DRAWN_ERROR };
+  }
+
+  const service = createServiceClient();
+
+  // Nur bestätigte Teilnehmer:innen (claim_token gesetzt) dürfen ausgelost
+  // werden - wer noch nicht über den Einladungslink bestätigt hat, bekommt
+  // auch keine Zuordnung. Filterung bewusst in JS statt über ein weiteres
+  // .not("claim_token", "is", null) in der Query - eine Spalte mehr im
+  // ohnehin schon vorhandenen Select, kein zusätzlicher Query-Baustein.
+  const { data: participantsData } = await service
+    .from("wichtel_participants")
+    .select("id, claim_token")
+    .eq("group_id", groupId);
+
+  const confirmedParticipantIds = (participantsData ?? [])
+    .filter((participant) => participant.claim_token !== null)
+    .map((participant) => participant.id);
+
+  if (confirmedParticipantIds.length < MIN_PARTICIPANTS_FOR_DRAW) {
+    return { error: NOT_ENOUGH_PARTICIPANTS_ERROR };
+  }
+
+  const { data: exclusionsData } = await service
+    .from("wichtel_exclusions")
+    .select("id, participant_a_id, participant_b_id")
+    .eq("group_id", groupId);
+
+  const exclusionPairs: Array<[string, string]> = (exclusionsData ?? []).map(
+    (exclusion) => [exclusion.participant_a_id, exclusion.participant_b_id],
+  );
+
+  const assignments = drawAssignments(confirmedParticipantIds, exclusionPairs);
+  if (!assignments) {
+    return { error: UNSOLVABLE_EXCLUSIONS_ERROR };
+  }
+
+  // Atomare Sperre, genau wie claimParticipant (wichteln-public.ts):
+  // is("drawn_at", null) im selben Update wie der eq()-Filter verhindert,
+  // dass zwei parallele Auslose-Anfragen (z. B. Doppelklick) dieselbe
+  // Gruppe zweimal auslosen - ein vorheriges Lesen+Schreiben von drawn_at
+  // wäre hier angreifbar. Kein eigener Datenbank-Trigger/-Funktion nötig,
+  // diese Sperre übernimmt deren Rolle.
+  const { data: locked } = await service
+    .from("wichtel_groups")
+    .update({ drawn_at: new Date().toISOString() })
+    .eq("id", groupId)
+    .is("drawn_at", null)
+    .select("id")
+    .single();
+
+  if (!locked) {
+    return { error: ALREADY_DRAWN_ERROR };
+  }
+
+  // Ein einziger Insert mit allen Zeilen aus drawAssignments() - niemals
+  // einzeln, niemals mit anschließendem .select() der eingefügten Zeilen:
+  // giver_id/receiver_id dürfen an dieser Stelle nicht in den Rückgabewert
+  // dieser Funktion gelangen (siehe Sicherheits-Kommentar oben in dieser
+  // Datei).
+  const { error: assignmentsError } = await service.from("wichtel_assignments").insert(
+    assignments.map((assignment) => ({
+      group_id: groupId,
+      giver_id: assignment.giverId,
+      receiver_id: assignment.receiverId,
+    })),
+  );
+
+  if (assignmentsError) {
+    return { error: assignmentsError.message };
+  }
+
+  revalidatePath(`/dashboard/wichteln/${groupId}`);
+  return { success: true };
+}
+
+export async function resetParticipantAccess(
+  groupId: string,
+  participantId: string,
+): Promise<{ error?: string } | undefined> {
+  const { supabase } = await requireUser();
+
+  const group = await loadOwnedGroup(supabase, groupId);
+  if (!group) {
+    return { error: FOREIGN_GROUP_ERROR };
+  }
+
+  // Bewusst KEIN drawnAt-Gate hier - anders als Ausschlüsse/Teilnehmerliste
+  // ist das Zurücksetzen des Zugangs laut Design-Doc ausdrücklich der
+  // Rettungsweg für "Cookie gelöscht, Link verloren" und muss sowohl vor
+  // als auch nach dem Losen funktionieren.
+  const service = createServiceClient();
+
+  // Bewusst kein .select() auf das Ergebnis dieses Updates - der (ohnehin
+  // überschriebene) alte claim_token-Wert darf an keiner Stelle im
+  // Rückgabewert dieser Funktion landen. wichtel_wishes und eine eventuell
+  // vorhandene wichtel_assignments-Zeile hängen an der stabilen
+  // participant_id, nicht am Claim-Token, und bleiben deshalb unberührt -
+  // diese Funktion fasst beide Tabellen gar nicht erst an.
+  const { error } = await service
+    .from("wichtel_participants")
+    .update({ claim_token: null, claimed_at: null })
+    .eq("id", participantId)
+    .eq("group_id", groupId);
+
+  if (error) {
+    return { error: error.message };
+  }
+
+  revalidatePath(`/dashboard/wichteln/${groupId}`);
+  return undefined;
+}
+
+export async function deleteGroup(groupId: string): Promise<void> {
+  const { supabase } = await requireUser();
+
+  // Die Lösch-Operation selbst (über den authentifizierten Client) ist die
+  // Zugehörigkeits-Prüfung: RLS auf wichtel_groups (user_id = auth.uid())
+  // lässt eine fremde groupId gar nicht erst treffen - kein Treffer, keine
+  // Zeile gelöscht, .single() liefert dann null/Fehler und es wird nicht
+  // redirectet. on delete cascade (Migration) räumt wichtel_participants/
+  // _exclusions/_wishes/_assignments der Gruppe automatisch mit auf.
+  const { data } = await supabase
+    .from("wichtel_groups")
+    .delete()
+    .eq("id", groupId)
+    .select("id")
+    .single();
+
+  if (!data) {
+    return;
+  }
+
+  revalidatePath("/dashboard/wichteln");
+  redirect("/dashboard/wichteln");
 }

@@ -18,6 +18,16 @@ vi.mock("@/lib/supabase/server", () => ({
   requireUser: (...args: unknown[]) => requireUserMock(...args),
 }));
 
+// drawAssignments (Task 2) wird hier als reine Abhaengigkeit gemockt - ihr
+// eigenes Verhalten (Fisher-Yates, Ausschluss-Pruefung in beide Richtungen,
+// maxAttempts) ist bereits in wichtel-draw.test.ts abgedeckt. drawGroup soll
+// hier nur auf die Orchestrierung (Gates, atomare Sperre, Insert) geprueft
+// werden, nicht auf den Zufall des echten Algorithmus.
+const drawAssignmentsMock = vi.fn();
+vi.mock("@/lib/wichtel-draw", () => ({
+  drawAssignments: (...args: unknown[]) => drawAssignmentsMock(...args),
+}));
+
 // Mocks fuer den AUTHENTIFIZIERTEN Client (requireUser().supabase) - liest
 // ausschliesslich "wichtel_groups", die einzige der fuenf Tabellen mit einer
 // echten RLS-Policy fuer eingeloggte Nutzer:innen (user_id = auth.uid()).
@@ -29,6 +39,13 @@ const authGroupsEqMock = vi.fn();
 const authGroupsSingleResultMock = vi.fn();
 const authGroupsOrderMock = vi.fn();
 const authGroupsListResultMock = vi.fn();
+// deleteGroup: die Loesch-Operation selbst (ueber den authentifizierten
+// Client) ist die Zugehoerigkeits-Pruefung - RLS laesst eine fremde groupId
+// gar nicht erst treffen, kein separates vorheriges Select noetig.
+const authGroupsDeleteMock = vi.fn();
+const authGroupsDeleteEqMock = vi.fn();
+const authGroupsDeleteSelectMock = vi.fn();
+const authGroupsDeleteSingleResultMock = vi.fn();
 
 const authSupabase = {
   from: (table: string) => {
@@ -51,6 +68,22 @@ const authSupabase = {
           },
         };
       },
+      delete: () => {
+        authGroupsDeleteMock();
+        return {
+          eq: (column: string, value: unknown) => {
+            authGroupsDeleteEqMock(column, value);
+            return {
+              select: (columns: string) => {
+                authGroupsDeleteSelectMock(columns);
+                return {
+                  single: () => Promise.resolve(authGroupsDeleteSingleResultMock()),
+                };
+              },
+            };
+          },
+        };
+      },
     };
   },
 };
@@ -66,6 +99,14 @@ const serviceFromCallsMock = vi.fn();
 const serviceGroupsInsertMock = vi.fn();
 const serviceGroupsInsertSelectMock = vi.fn();
 const serviceGroupsInsertSingleResultMock = vi.fn();
+// drawGroup: atomare Sperre, gleiches Muster wie claimParticipant
+// (wichteln-public.ts) - is("drawn_at", null) im selben Update wie der
+// eq()-Filter.
+const serviceGroupsUpdateMock = vi.fn();
+const serviceGroupsUpdateEqMock = vi.fn();
+const serviceGroupsUpdateIsMock = vi.fn();
+const serviceGroupsUpdateSelectMock = vi.fn();
+const serviceGroupsUpdateSingleResultMock = vi.fn();
 
 const participantsSelectMock = vi.fn();
 const participantsSelectEqMock = vi.fn();
@@ -76,6 +117,14 @@ const participantsDeleteMock = vi.fn();
 const participantsDeleteEqIdMock = vi.fn();
 const participantsDeleteEqGroupMock = vi.fn();
 const participantsDeleteResultMock = vi.fn();
+// resetParticipantAccess: setzt claim_token/claimed_at zurueck - bewusst
+// KEIN .select() im Mock-Rueckgabewert, damit ein versehentliches Zurueck-
+// geben des alten claim_token im Produktionscode gar nicht erst moeglich
+// waere (die Mock-Kette bietet es nicht an).
+const participantsUpdateMock = vi.fn();
+const participantsUpdateEqIdMock = vi.fn();
+const participantsUpdateEqGroupMock = vi.fn();
+const participantsUpdateResultMock = vi.fn();
 
 const wishesSelectMock = vi.fn();
 const wishesInMock = vi.fn();
@@ -84,6 +133,20 @@ const wishesListResultMock = vi.fn();
 const exclusionsSelectMock = vi.fn();
 const exclusionsSelectEqMock = vi.fn();
 const exclusionsListResultMock = vi.fn();
+const exclusionsInsertMock = vi.fn();
+const exclusionsInsertResultMock = vi.fn();
+const exclusionsDeleteMock = vi.fn();
+const exclusionsDeleteEqIdMock = vi.fn();
+const exclusionsDeleteEqGroupMock = vi.fn();
+const exclusionsDeleteResultMock = vi.fn();
+
+// wichtel_assignments: NUR Insert unterstuetzt - kein select/update/delete
+// in dieser Mock-Kette. drawGroup darf diese Tabelle ausschliesslich
+// schreibend anfassen (siehe Sicherheits-Kommentar oben in
+// wichteln-admin.ts); jeder Lesezugriff darauf wuerde hier mit einem
+// TypeError auffliegen, nicht nur mit einer falschen Erwartung.
+const assignmentsInsertMock = vi.fn();
+const assignmentsInsertResultMock = vi.fn();
 
 vi.mock("@/lib/supabase/service", () => ({
   createServiceClient: () => ({
@@ -98,6 +161,28 @@ vi.mock("@/lib/supabase/service", () => ({
                 serviceGroupsInsertSelectMock(columns);
                 return {
                   single: () => Promise.resolve(serviceGroupsInsertSingleResultMock()),
+                };
+              },
+            };
+          },
+          update: (values: unknown) => {
+            serviceGroupsUpdateMock(values);
+            return {
+              eq: (column: string, value: unknown) => {
+                serviceGroupsUpdateEqMock(column, value);
+                return {
+                  is: (column2: string, value2: unknown) => {
+                    serviceGroupsUpdateIsMock(column2, value2);
+                    return {
+                      select: (columns: string) => {
+                        serviceGroupsUpdateSelectMock(columns);
+                        return {
+                          single: () =>
+                            Promise.resolve(serviceGroupsUpdateSingleResultMock()),
+                        };
+                      },
+                    };
+                  },
                 };
               },
             };
@@ -133,6 +218,20 @@ vi.mock("@/lib/supabase/service", () => ({
               },
             };
           },
+          update: (values: unknown) => {
+            participantsUpdateMock(values);
+            return {
+              eq: (column: string, value: unknown) => {
+                participantsUpdateEqIdMock(column, value);
+                return {
+                  eq: (column2: string, value2: unknown) => {
+                    participantsUpdateEqGroupMock(column2, value2);
+                    return Promise.resolve(participantsUpdateResultMock());
+                  },
+                };
+              },
+            };
+          },
         };
       }
       if (table === "wichtel_wishes") {
@@ -159,6 +258,32 @@ vi.mock("@/lib/supabase/service", () => ({
               },
             };
           },
+          insert: (values: unknown) => {
+            exclusionsInsertMock(values);
+            return Promise.resolve(exclusionsInsertResultMock());
+          },
+          delete: () => {
+            exclusionsDeleteMock();
+            return {
+              eq: (column: string, value: unknown) => {
+                exclusionsDeleteEqIdMock(column, value);
+                return {
+                  eq: (column2: string, value2: unknown) => {
+                    exclusionsDeleteEqGroupMock(column2, value2);
+                    return Promise.resolve(exclusionsDeleteResultMock());
+                  },
+                };
+              },
+            };
+          },
+        };
+      }
+      if (table === "wichtel_assignments") {
+        return {
+          insert: (values: unknown) => {
+            assignmentsInsertMock(values);
+            return Promise.resolve(assignmentsInsertResultMock());
+          },
         };
       }
       throw new Error(`Unerwartete Tabelle (Service-Client) in Test: ${table}`);
@@ -166,8 +291,18 @@ vi.mock("@/lib/supabase/service", () => ({
   }),
 }));
 
-const { createGroup, listGroups, getGroupProgress, addParticipant, removeParticipant } =
-  await import("./wichteln-admin");
+const {
+  createGroup,
+  listGroups,
+  getGroupProgress,
+  addParticipant,
+  removeParticipant,
+  addExclusion,
+  removeExclusion,
+  drawGroup,
+  resetParticipantAccess,
+  deleteGroup,
+} = await import("./wichteln-admin");
 
 function authResult(overrides: Record<string, unknown> = {}) {
   return { supabase: authSupabase, user: { id: "user-1" }, ...overrides };
@@ -188,10 +323,19 @@ function resetAllMocks() {
   authGroupsSingleResultMock.mockReset();
   authGroupsOrderMock.mockClear();
   authGroupsListResultMock.mockReset();
+  authGroupsDeleteMock.mockClear();
+  authGroupsDeleteEqMock.mockClear();
+  authGroupsDeleteSelectMock.mockClear();
+  authGroupsDeleteSingleResultMock.mockReset();
   serviceFromCallsMock.mockClear();
   serviceGroupsInsertMock.mockClear();
   serviceGroupsInsertSelectMock.mockClear();
   serviceGroupsInsertSingleResultMock.mockReset();
+  serviceGroupsUpdateMock.mockClear();
+  serviceGroupsUpdateEqMock.mockClear();
+  serviceGroupsUpdateIsMock.mockClear();
+  serviceGroupsUpdateSelectMock.mockClear();
+  serviceGroupsUpdateSingleResultMock.mockReset();
   participantsSelectMock.mockClear();
   participantsSelectEqMock.mockClear();
   participantsListResultMock.mockReset();
@@ -201,12 +345,25 @@ function resetAllMocks() {
   participantsDeleteEqIdMock.mockClear();
   participantsDeleteEqGroupMock.mockClear();
   participantsDeleteResultMock.mockReset();
+  participantsUpdateMock.mockClear();
+  participantsUpdateEqIdMock.mockClear();
+  participantsUpdateEqGroupMock.mockClear();
+  participantsUpdateResultMock.mockReset();
   wishesSelectMock.mockClear();
   wishesInMock.mockClear();
   wishesListResultMock.mockReset();
   exclusionsSelectMock.mockClear();
   exclusionsSelectEqMock.mockClear();
   exclusionsListResultMock.mockReset();
+  exclusionsInsertMock.mockClear();
+  exclusionsInsertResultMock.mockReset();
+  exclusionsDeleteMock.mockClear();
+  exclusionsDeleteEqIdMock.mockClear();
+  exclusionsDeleteEqGroupMock.mockClear();
+  exclusionsDeleteResultMock.mockReset();
+  assignmentsInsertMock.mockClear();
+  assignmentsInsertResultMock.mockReset();
+  drawAssignmentsMock.mockReset();
 }
 
 describe("createGroup", () => {
@@ -599,4 +756,404 @@ describe("removeParticipant", () => {
       expect(serviceFromCallsMock).not.toHaveBeenCalled();
     },
   );
+});
+
+describe("addExclusion", () => {
+  beforeEach(resetAllMocks);
+
+  it("lehnt eine fremde Gruppe ab, ohne den Service-Client anzufassen", async () => {
+    requireUserMock.mockResolvedValue(authResult());
+    authGroupsSingleResultMock.mockResolvedValue({ data: null, error: null });
+
+    const result = await addExclusion("group-fremd", "p-1", "p-2");
+
+    expect(result?.error).toBeTruthy();
+    expect(serviceFromCallsMock).not.toHaveBeenCalled();
+  });
+
+  it(
+    "lehnt ein Paar ab, bei dem beide IDs gleich sind, ohne den Service-Client " +
+      "anzufassen",
+    async () => {
+      requireUserMock.mockResolvedValue(authResult());
+      authGroupsSingleResultMock.mockResolvedValue({
+        data: { id: "group-1", drawn_at: null },
+        error: null,
+      });
+
+      const result = await addExclusion("group-1", "p-1", "p-1");
+
+      expect(result?.error).toBeTruthy();
+      expect(serviceFromCallsMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it(
+    "lehnt neue Ausschlüsse ab, sobald die Gruppe ausgelost ist (drawn_at gesetzt), " +
+      "ohne den Service-Client anzufassen",
+    async () => {
+      requireUserMock.mockResolvedValue(authResult());
+      authGroupsSingleResultMock.mockResolvedValue({
+        data: { id: "group-1", drawn_at: "2026-12-01T00:00:00Z" },
+        error: null,
+      });
+
+      const result = await addExclusion("group-1", "p-1", "p-2");
+
+      expect(result?.error).toBeTruthy();
+      expect(serviceFromCallsMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it(
+    "lehnt ein Duplikat ab, das schon in der jeweils anderen Richtung besteht " +
+      "(B,A statt A,B), ohne einen zweiten Insert für dasselbe Paar",
+    async () => {
+      requireUserMock.mockResolvedValue(authResult());
+      authGroupsSingleResultMock.mockResolvedValue({
+        data: { id: "group-1", drawn_at: null },
+        error: null,
+      });
+      exclusionsListResultMock.mockResolvedValue({
+        data: [{ id: "ex-1", participant_a_id: "p-2", participant_b_id: "p-1" }],
+        error: null,
+      });
+
+      const result = await addExclusion("group-1", "p-1", "p-2");
+
+      expect(result?.error).toBeTruthy();
+      expect(exclusionsInsertMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it("legt einen neuen Ausschluss an, wenn noch kein Duplikat (in beide Richtungen) besteht", async () => {
+    requireUserMock.mockResolvedValue(authResult());
+    authGroupsSingleResultMock.mockResolvedValue({
+      data: { id: "group-1", drawn_at: null },
+      error: null,
+    });
+    exclusionsListResultMock.mockResolvedValue({
+      data: [{ id: "ex-1", participant_a_id: "p-3", participant_b_id: "p-4" }],
+      error: null,
+    });
+    exclusionsInsertResultMock.mockResolvedValue({ error: null });
+
+    const result = await addExclusion("group-1", "p-1", "p-2");
+
+    expect(result).toBeUndefined();
+    expect(exclusionsInsertMock).toHaveBeenCalledWith({
+      group_id: "group-1",
+      participant_a_id: "p-1",
+      participant_b_id: "p-2",
+    });
+    expect(revalidatePathMock).toHaveBeenCalledWith(
+      "/dashboard/wichteln/group-1",
+      undefined,
+    );
+  });
+});
+
+describe("removeExclusion", () => {
+  beforeEach(resetAllMocks);
+
+  it("lehnt eine fremde Gruppe ab, ohne den Service-Client anzufassen", async () => {
+    requireUserMock.mockResolvedValue(authResult());
+    authGroupsSingleResultMock.mockResolvedValue({ data: null, error: null });
+
+    const result = await removeExclusion("group-fremd", "ex-1");
+
+    expect(result?.error).toBeTruthy();
+    expect(serviceFromCallsMock).not.toHaveBeenCalled();
+  });
+
+  it(
+    "lehnt das Entfernen ab, sobald die Gruppe ausgelost ist (drawn_at gesetzt), " +
+      "ohne den Service-Client anzufassen",
+    async () => {
+      requireUserMock.mockResolvedValue(authResult());
+      authGroupsSingleResultMock.mockResolvedValue({
+        data: { id: "group-1", drawn_at: "2026-12-01T00:00:00Z" },
+        error: null,
+      });
+
+      const result = await removeExclusion("group-1", "ex-1");
+
+      expect(result?.error).toBeTruthy();
+      expect(serviceFromCallsMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it("entfernt einen bestehenden Ausschluss und validiert die Gruppenseite neu", async () => {
+    requireUserMock.mockResolvedValue(authResult());
+    authGroupsSingleResultMock.mockResolvedValue({
+      data: { id: "group-1", drawn_at: null },
+      error: null,
+    });
+    exclusionsDeleteResultMock.mockResolvedValue({ error: null });
+
+    const result = await removeExclusion("group-1", "ex-1");
+
+    expect(result).toBeUndefined();
+    expect(exclusionsDeleteEqIdMock).toHaveBeenCalledWith("id", "ex-1");
+    expect(exclusionsDeleteEqGroupMock).toHaveBeenCalledWith("group_id", "group-1");
+    expect(revalidatePathMock).toHaveBeenCalledWith(
+      "/dashboard/wichteln/group-1",
+      undefined,
+    );
+  });
+});
+
+describe("drawGroup", () => {
+  beforeEach(resetAllMocks);
+
+  it("lehnt eine fremde Gruppe ab, ohne den Service-Client anzufassen", async () => {
+    requireUserMock.mockResolvedValue(authResult());
+    authGroupsSingleResultMock.mockResolvedValue({ data: null, error: null });
+
+    const result = await drawGroup("group-fremd");
+
+    expect(result?.error).toBeTruthy();
+    expect(serviceFromCallsMock).not.toHaveBeenCalled();
+  });
+
+  it(
+    "lehnt ab, wenn die Gruppe schon ausgelost ist (drawn_at gesetzt), ohne den " +
+      "Service-Client anzufassen",
+    async () => {
+      requireUserMock.mockResolvedValue(authResult());
+      authGroupsSingleResultMock.mockResolvedValue({
+        data: { id: "group-1", drawn_at: "2026-12-01T00:00:00Z" },
+        error: null,
+      });
+
+      const result = await drawGroup("group-1");
+
+      expect(result?.error).toBeTruthy();
+      expect(serviceFromCallsMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it(
+    "lehnt ab, wenn weniger als 3 Teilnehmer:innen bestätigt haben, ohne " +
+      "drawAssignments aufzurufen",
+    async () => {
+      requireUserMock.mockResolvedValue(authResult());
+      authGroupsSingleResultMock.mockResolvedValue({
+        data: { id: "group-1", drawn_at: null },
+        error: null,
+      });
+      participantsListResultMock.mockResolvedValue({
+        data: [
+          { id: "p-1", claim_token: "token-1" },
+          { id: "p-2", claim_token: null },
+        ],
+        error: null,
+      });
+
+      const result = await drawGroup("group-1");
+
+      expect(result?.error).toBeTruthy();
+      expect(drawAssignmentsMock).not.toHaveBeenCalled();
+      expect(serviceGroupsUpdateMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it(
+    "gibt die Fehlermeldung aus drawAssignments() weiter, wenn null zurückkommt " +
+      "(Ausschlüsse unlösbar), ohne drawn_at zu setzen",
+    async () => {
+      requireUserMock.mockResolvedValue(authResult());
+      authGroupsSingleResultMock.mockResolvedValue({
+        data: { id: "group-1", drawn_at: null },
+        error: null,
+      });
+      participantsListResultMock.mockResolvedValue({
+        data: [
+          { id: "p-1", claim_token: "t-1" },
+          { id: "p-2", claim_token: "t-2" },
+          { id: "p-3", claim_token: "t-3" },
+        ],
+        error: null,
+      });
+      exclusionsListResultMock.mockResolvedValue({ data: [], error: null });
+      drawAssignmentsMock.mockReturnValue(null);
+
+      const result = await drawGroup("group-1");
+
+      expect(result?.error).toBeTruthy();
+      expect(serviceGroupsUpdateMock).not.toHaveBeenCalled();
+      expect(assignmentsInsertMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it(
+    "lehnt ab, wenn die atomare Sperre keinen Treffer liefert (Doppelklick/Race), " +
+      "ohne einen Insert in wichtel_assignments",
+    async () => {
+      requireUserMock.mockResolvedValue(authResult());
+      authGroupsSingleResultMock.mockResolvedValue({
+        data: { id: "group-1", drawn_at: null },
+        error: null,
+      });
+      participantsListResultMock.mockResolvedValue({
+        data: [
+          { id: "p-1", claim_token: "t-1" },
+          { id: "p-2", claim_token: "t-2" },
+          { id: "p-3", claim_token: "t-3" },
+        ],
+        error: null,
+      });
+      exclusionsListResultMock.mockResolvedValue({ data: [], error: null });
+      drawAssignmentsMock.mockReturnValue([
+        { giverId: "p-1", receiverId: "p-2" },
+        { giverId: "p-2", receiverId: "p-3" },
+        { giverId: "p-3", receiverId: "p-1" },
+      ]);
+      serviceGroupsUpdateSingleResultMock.mockResolvedValue({ data: null, error: null });
+
+      const result = await drawGroup("group-1");
+
+      expect(result?.error).toBeTruthy();
+      expect(assignmentsInsertMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it(
+    "setzt bei Erfolg drawn_at (atomar) und legt alle Zeilen in " +
+      "wichtel_assignments an",
+    async () => {
+      requireUserMock.mockResolvedValue(authResult());
+      authGroupsSingleResultMock.mockResolvedValue({
+        data: { id: "group-1", drawn_at: null },
+        error: null,
+      });
+      participantsListResultMock.mockResolvedValue({
+        data: [
+          { id: "p-1", claim_token: "t-1" },
+          { id: "p-2", claim_token: "t-2" },
+          { id: "p-3", claim_token: "t-3" },
+        ],
+        error: null,
+      });
+      exclusionsListResultMock.mockResolvedValue({ data: [], error: null });
+      drawAssignmentsMock.mockReturnValue([
+        { giverId: "p-1", receiverId: "p-2" },
+        { giverId: "p-2", receiverId: "p-3" },
+        { giverId: "p-3", receiverId: "p-1" },
+      ]);
+      serviceGroupsUpdateSingleResultMock.mockResolvedValue({
+        data: { id: "group-1" },
+        error: null,
+      });
+      assignmentsInsertResultMock.mockResolvedValue({ error: null });
+
+      const result = await drawGroup("group-1");
+
+      expect(result).toEqual({ success: true });
+      expect(serviceGroupsUpdateMock).toHaveBeenCalledWith(
+        expect.objectContaining({ drawn_at: expect.any(String) }),
+      );
+      expect(serviceGroupsUpdateEqMock).toHaveBeenCalledWith("id", "group-1");
+      expect(serviceGroupsUpdateIsMock).toHaveBeenCalledWith("drawn_at", null);
+      expect(assignmentsInsertMock).toHaveBeenCalledWith([
+        { group_id: "group-1", giver_id: "p-1", receiver_id: "p-2" },
+        { group_id: "group-1", giver_id: "p-2", receiver_id: "p-3" },
+        { group_id: "group-1", giver_id: "p-3", receiver_id: "p-1" },
+      ]);
+      expect(revalidatePathMock).toHaveBeenCalledWith(
+        "/dashboard/wichteln/group-1",
+        undefined,
+      );
+    },
+  );
+});
+
+describe("resetParticipantAccess", () => {
+  beforeEach(resetAllMocks);
+
+  it("lehnt eine fremde Gruppe ab, ohne den Service-Client anzufassen", async () => {
+    requireUserMock.mockResolvedValue(authResult());
+    authGroupsSingleResultMock.mockResolvedValue({ data: null, error: null });
+
+    const result = await resetParticipantAccess("group-fremd", "p-1");
+
+    expect(result?.error).toBeTruthy();
+    expect(serviceFromCallsMock).not.toHaveBeenCalled();
+  });
+
+  it(
+    "setzt claim_token und claimed_at auf null (kein select des alten Werts), " +
+      "lässt wichtel_wishes und eine eventuell vorhandene Zuordnung unangetastet - " +
+      "funktioniert VOR dem Losen",
+    async () => {
+      requireUserMock.mockResolvedValue(authResult());
+      authGroupsSingleResultMock.mockResolvedValue({
+        data: { id: "group-1", drawn_at: null },
+        error: null,
+      });
+      participantsUpdateResultMock.mockResolvedValue({ error: null });
+
+      const result = await resetParticipantAccess("group-1", "p-1");
+
+      expect(result).toBeUndefined();
+      expect(participantsUpdateMock).toHaveBeenCalledWith({
+        claim_token: null,
+        claimed_at: null,
+      });
+      expect(participantsUpdateEqIdMock).toHaveBeenCalledWith("id", "p-1");
+      expect(participantsUpdateEqGroupMock).toHaveBeenCalledWith("group_id", "group-1");
+      // wichtel_wishes/wichtel_assignments werden an keiner Stelle angefasst -
+      // sie haengen an der stabilen participant_id, nicht am Claim-Token.
+      expect(serviceFromCallsMock).not.toHaveBeenCalledWith("wichtel_wishes");
+      expect(serviceFromCallsMock).not.toHaveBeenCalledWith("wichtel_assignments");
+    },
+  );
+
+  it("funktioniert genauso NACH dem Losen (drawn_at gesetzt) - kein Gate", async () => {
+    requireUserMock.mockResolvedValue(authResult());
+    authGroupsSingleResultMock.mockResolvedValue({
+      data: { id: "group-1", drawn_at: "2026-12-01T00:00:00Z" },
+      error: null,
+    });
+    participantsUpdateResultMock.mockResolvedValue({ error: null });
+
+    const result = await resetParticipantAccess("group-1", "p-1");
+
+    expect(result).toBeUndefined();
+    expect(participantsUpdateMock).toHaveBeenCalledWith({
+      claim_token: null,
+      claimed_at: null,
+    });
+  });
+});
+
+describe("deleteGroup", () => {
+  beforeEach(resetAllMocks);
+
+  it(
+    "lehnt eine fremde groupId ab (RLS liefert keine Zeile), ohne zu " +
+      "redirecten",
+    async () => {
+      requireUserMock.mockResolvedValue(authResult());
+      authGroupsDeleteSingleResultMock.mockResolvedValue({ data: null, error: null });
+
+      await deleteGroup("group-fremd");
+
+      expect(redirectMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it("löscht die eigene Gruppe und redirectet auf die Übersicht", async () => {
+    requireUserMock.mockResolvedValue(authResult());
+    authGroupsDeleteSingleResultMock.mockResolvedValue({
+      data: { id: "group-1" },
+      error: null,
+    });
+
+    await deleteGroup("group-1");
+
+    expect(authGroupsDeleteEqMock).toHaveBeenCalledWith("id", "group-1");
+    expect(revalidatePathMock).toHaveBeenCalledWith("/dashboard/wichteln", undefined);
+    expect(redirectMock).toHaveBeenCalledWith("/dashboard/wichteln");
+  });
 });
