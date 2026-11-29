@@ -210,10 +210,43 @@ describe("WichtelAdminPanel", () => {
     });
     rerender(<WichtelAdminPanel group={drawnGroup} {...noopActions()} />);
 
-    // Nach dem Losen sind Ausschluesse festgeschrieben - kein
-    // Entfernen-Button mehr fuer das bestehende Paar, und kein Formular
-    // mehr, um einen neuen Ausschluss anzulegen.
+    const drawnExclusionSection = screen
+      .getByRole("heading", { name: /ausschlüsse/i })
+      .closest("section") as HTMLElement;
+
+    // Nach dem Losen sind Ausschluesse festgeschrieben: kein
+    // Entfernen-Button mehr fuer das bestehende Paar, und kein Formular mehr,
+    // um einen neuen Ausschluss anzulegen - das Paar selbst bleibt aber
+    // sichtbar (zeigt keine Zuordnung, nur eine Einschraenkung).
+    expect(
+      within(drawnExclusionSection).queryByRole("button", { name: /^entfernen$/i }),
+    ).toBeNull();
+    expect(
+      within(drawnExclusionSection).getByText(/Anna.*Ben|Ben.*Anna/),
+    ).not.toBeNull();
     expect(screen.queryAllByRole("combobox").length).toBe(0);
+  });
+
+  it("zeigt den Entfernen-Button pro Teilnehmer:in nicht mehr, sobald die Gruppe ausgelost ist", () => {
+    const group = makeGroup({ drawnAt: "2026-12-01T10:00:00.000Z" });
+    render(<WichtelAdminPanel group={group} {...noopActions()} />);
+
+    const annaRow = screen.getByText("Anna", { selector: "p" }).closest("li") as HTMLElement;
+    expect(within(annaRow).queryByRole("button", { name: /^entfernen$/i })).toBeNull();
+    // "Zugang zurücksetzen" bleibt weiterhin verfuegbar (Rettungsweg vor
+    // UND nach dem Losen, siehe Design-Doc) - nur das Entfernen ist
+    // gesperrt, sobald die Teilnehmerliste eingefroren ist.
+    expect(
+      within(annaRow).getByRole("button", { name: /zugang zurücksetzen/i }),
+    ).not.toBeNull();
+  });
+
+  it("zeigt kein Formular zum Hinzufügen neuer Teilnehmer:innen mehr, sobald die Gruppe ausgelost ist", () => {
+    const group = makeGroup({ drawnAt: "2026-12-01T10:00:00.000Z" });
+    render(<WichtelAdminPanel group={group} {...noopActions()} />);
+
+    expect(screen.queryByPlaceholderText(/z\. b\. david/i)).toBeNull();
+    expect(screen.queryByRole("button", { name: /^hinzufügen$/i })).toBeNull();
   });
 
   it("löscht die Gruppe erst nach Bestätigung im Popup", async () => {

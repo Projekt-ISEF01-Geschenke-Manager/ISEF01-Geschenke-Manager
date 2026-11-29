@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition, type FormEvent } from "react";
 import { Circle, CheckCircle2 } from "lucide-react";
 import { Modal } from "@/components/modal";
+import { useRemoveAnimation } from "@/lib/use-remove-animation";
 import type { GroupProgress } from "@/app/actions/wichteln-admin";
 
 type ActionResult = { error?: string } | undefined;
@@ -340,19 +341,30 @@ function ExclusionRow({
 }) {
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransitionRemove] = useTransition();
+  const [removeRef, startRemoveAnim, cancelRemoveAnim] = useRemoveAnimation<HTMLLIElement>();
 
   function handleRemove() {
     setError(null);
+    // Optimistisch: die Zeile schrumpft sofort beim Absenden (start()) -
+    // wird das Entfernen anschliessend von der Server-Action zurueckgewiesen
+    // (result.error), kommt sie per cancel() wieder zurueck, statt einfach
+    // in einem kaputten Zwischenzustand zu haengen (AGENTS.md:
+    // useRemoveAnimation, gleiches Muster wie wichtel-wish-list.tsx).
+    startRemoveAnim();
     startTransitionRemove(async () => {
       const result = await onRemove();
       if (result?.error) {
+        cancelRemoveAnim();
         setError(result.error);
       }
     });
   }
 
   return (
-    <li className="flex flex-col gap-1 rounded-lg border border-line px-3 py-2 text-sm">
+    <li
+      ref={removeRef}
+      className="flex flex-col gap-1 rounded-lg border border-line px-3 py-2 text-sm"
+    >
       <div className="flex items-center justify-between gap-3">
         <span>{label}</span>
         {!isDrawn && (
@@ -385,6 +397,7 @@ function ParticipantRow({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
   const [isRemovePending, startRemove] = useTransition();
+  const [removeRef, startRemoveAnim, cancelRemoveAnim] = useRemoveAnimation<HTMLLIElement>();
 
   const [resetError, setResetError] = useState<string | null>(null);
   const [resetDone, setResetDone] = useState(false);
@@ -392,12 +405,21 @@ function ParticipantRow({
 
   function handleRemove() {
     setRemoveError(null);
+    // Optimistisch wie bei gift-item.tsx: Popup schliesst sofort, die Zeile
+    // schrumpft beim Absenden (start()) - wird das Entfernen anschliessend
+    // von der Server-Action zurueckgewiesen (result.error), kommt die Zeile
+    // per cancel() wieder zurueck UND das Popup oeffnet sich erneut mit der
+    // Fehlermeldung, statt die Zeile in einem kaputten Zwischenzustand
+    // haengen zu lassen (AGENTS.md: useRemoveAnimation, gleiches Muster wie
+    // gift-item.tsx/wichtel-wish-list.tsx).
+    dialogRef.current?.close();
+    startRemoveAnim();
     startRemove(async () => {
       const result = await onRemove(participant.id);
       if (result?.error) {
+        cancelRemoveAnim();
         setRemoveError(result.error);
-      } else {
-        dialogRef.current?.close();
+        dialogRef.current?.showModal();
       }
     });
   }
@@ -420,7 +442,10 @@ function ParticipantRow({
   }
 
   return (
-    <li className="surface reveal flex flex-col gap-2 rounded-xl p-3 sm:flex-row sm:items-center sm:justify-between">
+    <li
+      ref={removeRef}
+      className="surface reveal flex flex-col gap-2 rounded-xl p-3 sm:flex-row sm:items-center sm:justify-between"
+    >
       <div className="min-w-0">
         <p className="font-semibold text-heading">{participant.name}</p>
         <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-muted">
