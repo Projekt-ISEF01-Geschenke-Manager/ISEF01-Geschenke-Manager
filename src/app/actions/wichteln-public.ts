@@ -2,6 +2,7 @@
 
 import { cookies } from "next/headers";
 import { createServiceClient } from "@/lib/supabase/service";
+import { isValidHttpUrl } from "@/lib/url";
 import {
   checkAndRecordAttempt,
   releaseAttempt,
@@ -274,6 +275,16 @@ export async function upsertWish(
   const rawLink = formData.get("link");
   const trimmedLink =
     (typeof rawLink === "string" ? rawLink.trim() : "") || null;
+
+  // Nur http(s)-Links erlauben, bevor der Wert gespeichert wird - der Link
+  // wird spaeter der beschenkten Person als <a href> angezeigt
+  // (receiverWishes), ein javascript:-Link waere sonst XSS (wie bei
+  // createGift in gifts.ts).
+  if (trimmedLink && !isValidHttpUrl(trimmedLink)) {
+    return {
+      error: "Bitte gib einen gültigen Link an (beginnend mit http:// oder https://).",
+    };
+  }
 
   // Rate-Limit grosszuegiger als der strenge Standard-Rahmen (QA5, siehe
   // rate-limit.ts) - wie bei "shared-status-toggle" traegt eine Person beim

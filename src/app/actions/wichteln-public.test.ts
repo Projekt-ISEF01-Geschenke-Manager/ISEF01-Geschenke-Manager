@@ -602,6 +602,23 @@ describe("upsertWish", () => {
     expect(wishesInsertMock).not.toHaveBeenCalled();
   });
 
+  it(
+    "lehnt einen Link ab, der kein gültiger http(s)-Link ist, ohne Rate-Limit " +
+      "oder DB-Zugriff - der Link wird später der beschenkten Person angezeigt",
+    async () => {
+      const result = await upsertWish(
+        "token-1",
+        undefined,
+        wishFormData("Ein Buch", "javascript:alert(1)"),
+      );
+
+      expect(result?.error).toBeTruthy();
+      expect(checkAndRecordAttemptMock).not.toHaveBeenCalled();
+      expect(participantsSelectMock).not.toHaveBeenCalled();
+      expect(wishesInsertMock).not.toHaveBeenCalled();
+    },
+  );
+
   it("ist rate-limitiert nach zu vielen Versuchen für denselben Claim-Token", async () => {
     checkAndRecordAttemptMock.mockResolvedValue({
       limited: true,
