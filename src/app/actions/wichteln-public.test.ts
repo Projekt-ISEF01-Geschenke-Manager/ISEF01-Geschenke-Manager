@@ -1,5 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
+const revalidatePathMock = vi.fn();
+vi.mock("next/cache", () => ({
+  revalidatePath: (path: string) => revalidatePathMock(path),
+}));
+
 const checkAndRecordAttemptMock = vi.fn();
 const releaseAttemptMock = vi.fn();
 vi.mock("@/lib/rate-limit", () => ({
@@ -587,6 +592,7 @@ describe("upsertWish", () => {
     participantsSingleResultMock.mockReset();
     wishesInsertMock.mockClear();
     wishesInsertResultMock.mockReset();
+    revalidatePathMock.mockClear();
   });
 
   it("lehnt einen leeren Titel ab, ohne Rate-Limit oder DB-Zugriff", async () => {
@@ -600,6 +606,7 @@ describe("upsertWish", () => {
     expect(checkAndRecordAttemptMock).not.toHaveBeenCalled();
     expect(participantsSelectMock).not.toHaveBeenCalled();
     expect(wishesInsertMock).not.toHaveBeenCalled();
+    expect(revalidatePathMock).not.toHaveBeenCalled();
   });
 
   it(
@@ -651,10 +658,34 @@ describe("upsertWish", () => {
 
     expect(result?.error).toBeTruthy();
     expect(wishesInsertMock).not.toHaveBeenCalled();
+    expect(revalidatePathMock).not.toHaveBeenCalled();
+  });
+
+  it("gibt den DB-Fehler zurück, ohne die Route neu zu validieren", async () => {
+    participantsSingleResultMock.mockResolvedValue({
+      data: { id: "p-1" },
+      error: null,
+    });
+    wishesInsertResultMock.mockResolvedValue({
+      error: { message: "db down" },
+    });
+
+    const result = await upsertWish(
+      "token-1",
+      undefined,
+      wishFormData("Ein Buch"),
+    );
+
+    expect(result).toEqual({ error: "db down" });
+    // Nur bei Erfolg neu validieren - wie bei toggleGiftStatusViaSharedLink
+    // (shared-gifts.ts), ein Fehlschlag beim Insert darf die Route nicht
+    // trotzdem neu rendern.
+    expect(revalidatePathMock).not.toHaveBeenCalled();
   });
 
   it(
-    "schreibt participant_id aus dem aufgelösten Claim-Token, nie aus formData",
+    "schreibt participant_id aus dem aufgelösten Claim-Token, nie aus formData, " +
+      "und validiert danach die persönliche Seite neu",
     async () => {
       participantsSingleResultMock.mockResolvedValue({
         data: { id: "p-1" },
@@ -681,6 +712,9 @@ describe("upsertWish", () => {
         title: "Ein Buch",
         link: "https://example.com/buch",
       });
+      // revalidatePath muss mit dem claimToken aus dem Argument laufen, nicht
+      // z. B. mit der participantId oder einem anderen Wert.
+      expect(revalidatePathMock).toHaveBeenCalledWith("/wichteln/p/token-1");
     },
   );
 });
@@ -694,6 +728,7 @@ describe("deleteWish", () => {
     wishesDeleteEqIdMock.mockClear();
     wishesDeleteEqParticipantMock.mockClear();
     wishesDeleteResultMock.mockReset();
+    revalidatePathMock.mockClear();
   });
 
   it("gibt einen Fehler zurück für einen unbekannten Claim-Token, kein Delete", async () => {
@@ -703,11 +738,28 @@ describe("deleteWish", () => {
 
     expect(result?.error).toBeTruthy();
     expect(wishesDeleteMock).not.toHaveBeenCalled();
+    expect(revalidatePathMock).not.toHaveBeenCalled();
+  });
+
+  it("gibt den DB-Fehler zurück, ohne die Route neu zu validieren", async () => {
+    participantsSingleResultMock.mockResolvedValue({
+      data: { id: "p-1" },
+      error: null,
+    });
+    wishesDeleteResultMock.mockResolvedValue({
+      error: { message: "db down" },
+    });
+
+    const result = await deleteWish("token-1", "wish-1");
+
+    expect(result).toEqual({ error: "db down" });
+    expect(revalidatePathMock).not.toHaveBeenCalled();
   });
 
   it(
     "lehnt eine wishId ab, die nicht der eigenen participant_id gehört - " +
-      "der participant_id-Filter läuft im selben delete()-Aufruf mit",
+      "der participant_id-Filter läuft im selben delete()-Aufruf mit, und " +
+      "validiert bei Erfolg die persönliche Seite neu",
     async () => {
       participantsSingleResultMock.mockResolvedValue({
         data: { id: "p-1" },
@@ -727,6 +779,7 @@ describe("deleteWish", () => {
         "participant_id",
         "p-1",
       );
+      expect(revalidatePathMock).toHaveBeenCalledWith("/wichteln/p/token-1");
     },
   );
 });

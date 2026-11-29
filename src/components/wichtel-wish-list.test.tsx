@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { cleanup, render, screen, fireEvent } from "@testing-library/react";
+import { cleanup, render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { WichtelWishList } from "./wichtel-wish-list";
 import type { Wish } from "@/app/actions/wichteln-public";
 
@@ -57,5 +57,38 @@ describe("WichtelWishList", () => {
     render(<WichtelWishList wishes={[]} editable={false} />);
 
     expect(screen.getByText(/noch keine wünsche/i)).not.toBeNull();
+  });
+
+  // AGENTS.md (Design-System): "Löschen aus Listen mit useRemoveAnimation
+  // (start() beim Absenden, cancel() bei Fehler)" - gleiches Muster wie
+  // gift-item.tsx. Schlägt onDelete fehl, bleibt der Eintrag bestehen
+  // (nicht nur optisch wiederhergestellt) und zeigt die Fehlermeldung.
+  it(
+    "stellt den Eintrag wieder her und zeigt die Fehlermeldung, wenn " +
+      "onDelete einen Fehler zurückgibt",
+    async () => {
+      const onDelete = vi.fn().mockResolvedValue({ error: "Das hat nicht geklappt." });
+      render(<WichtelWishList wishes={wishes} editable onDelete={onDelete} />);
+
+      fireEvent.click(screen.getAllByRole("button", { name: /löschen/i })[0]);
+
+      const errorText = await waitFor(() =>
+        screen.getByText("Das hat nicht geklappt."),
+      );
+      expect(errorText.className).toContain("anim-in");
+      // Eintrag bleibt in der Liste - kein (fälschliches) Verschwinden bei
+      // einem Fehler.
+      expect(screen.getByText("Kopfhörer")).not.toBeNull();
+    },
+  );
+
+  it("zeigt bei erfolgreichem Löschen keine Fehlermeldung an", async () => {
+    const onDelete = vi.fn().mockResolvedValue(undefined);
+    render(<WichtelWishList wishes={wishes} editable onDelete={onDelete} />);
+
+    fireEvent.click(screen.getAllByRole("button", { name: /löschen/i })[0]);
+
+    await waitFor(() => expect(onDelete).toHaveBeenCalledWith("wish-1"));
+    expect(screen.queryByText("Das hat nicht geklappt.")).toBeNull();
   });
 });

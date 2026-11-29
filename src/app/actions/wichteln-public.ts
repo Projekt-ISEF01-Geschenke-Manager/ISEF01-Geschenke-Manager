@@ -1,6 +1,7 @@
 "use server";
 
 import { cookies } from "next/headers";
+import { revalidatePath } from "next/cache";
 import { createServiceClient } from "@/lib/supabase/service";
 import { isValidHttpUrl } from "@/lib/url";
 import {
@@ -324,6 +325,11 @@ export async function upsertWish(
     return { error: error.message };
   }
 
+  // Nur bei Erfolg neu validieren - wie bei toggleGiftStatusViaSharedLink
+  // (shared-gifts.ts) soll ein Fehlerfall die aktuelle Route nicht neu
+  // rendern (Task 7 - persoenliche Seite - haengt die eigene Liste direkt
+  // an diese Aktion).
+  revalidatePath(`/wichteln/p/${claimToken}`);
   return { success: true };
 }
 
@@ -356,5 +362,7 @@ export async function deleteWish(
     return { error: error.message };
   }
 
+  // Nur bei Erfolg neu validieren - siehe upsertWish oben.
+  revalidatePath(`/wichteln/p/${claimToken}`);
   return undefined;
 }

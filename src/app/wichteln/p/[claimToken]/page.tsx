@@ -1,5 +1,4 @@
 import { notFound } from "next/navigation";
-import { refresh } from "next/cache";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { WichtelWishForm } from "@/components/wichtel-wish-form";
@@ -8,7 +7,6 @@ import {
   getParticipantByClaimToken,
   upsertWish,
   deleteWish,
-  type WishFormState,
 } from "@/app/actions/wichteln-public";
 
 // Oeffentliche, unauthentifizierte persoenliche Seite einer bereits
@@ -41,36 +39,15 @@ export default async function WichtelPersonalPage({
     notFound();
   }
 
-  // Weder upsertWish noch deleteWish (Task 5) rufen selbst revalidatePath/
-  // refresh() auf - das ist bewusst Aufgabe dieser Seite (siehe Task-5-
-  // Bericht: "Task 7 ... owns whatever revalidation/refresh strategy it
-  // needs"). refresh() ist in dieser Next-Version (cacheComponents, siehe
-  // AGENTS.md) nur innerhalb einer Server Action aufrufbar, deshalb zwei
-  // duenne, hier definierte Wrapper-Actions statt die Task-5-Funktionen
-  // direkt an die Formulare/Buttons zu binden - ohne refresh() wuerde die
-  // aktuelle Route nach einer erfolgreichen Aenderung nicht neu gerendert,
-  // die Liste bliebe also auf dem Stand vor dem Absenden stehen.
-  async function addWish(
-    prevState: WishFormState,
-    formData: FormData,
-  ): Promise<WishFormState> {
-    "use server";
-    const result = await upsertWish(claimToken, prevState, formData);
-    if (result?.success) {
-      refresh();
-    }
-    return result;
-  }
-
-  async function removeWish(wishId: string) {
-    "use server";
-    await deleteWish(claimToken, wishId);
-    // Auch im Fehlerfall neu rendern: ein deleteWish-Fehler (z. B. fremder
-    // Wunsch, siehe wichteln-public.ts) soll nicht stillschweigend so
-    // aussehen, als waere der Eintrag weg - die Liste bleibt dann aber
-    // unveraendert, da deleteWish nichts geloescht hat.
-    refresh();
-  }
+  // upsertWish/deleteWish (Task 5) validieren bei Erfolg selbst
+  // "/wichteln/p/{claimToken}" neu (revalidatePath, siehe
+  // wichteln-public.ts) - gleiches Muster wie
+  // toggleGiftStatusViaSharedLink in shared-gifts.ts. Hier deshalb nur mit
+  // dem claimToken aus der URL binden, wie WichtelParticipantClaimList
+  // (Task 6) es mit claimParticipant/inviteToken tut - keine eigene
+  // Revalidierungs-Logik auf dieser Seite noetig.
+  const addWish = upsertWish.bind(null, claimToken);
+  const removeWish = deleteWish.bind(null, claimToken);
 
   return (
     <>
