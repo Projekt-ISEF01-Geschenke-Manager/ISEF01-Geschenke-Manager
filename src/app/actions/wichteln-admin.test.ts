@@ -78,6 +78,7 @@ const participantsDeleteEqGroupMock = vi.fn();
 const participantsDeleteResultMock = vi.fn();
 
 const wishesSelectMock = vi.fn();
+const wishesInMock = vi.fn();
 const wishesListResultMock = vi.fn();
 
 const exclusionsSelectMock = vi.fn();
@@ -138,7 +139,12 @@ vi.mock("@/lib/supabase/service", () => ({
         return {
           select: (columns: string) => {
             wishesSelectMock(columns);
-            return Promise.resolve(wishesListResultMock());
+            return {
+              in: (column: string, values: unknown) => {
+                wishesInMock(column, values);
+                return Promise.resolve(wishesListResultMock());
+              },
+            };
           },
         };
       }
@@ -196,6 +202,7 @@ function resetAllMocks() {
   participantsDeleteEqGroupMock.mockClear();
   participantsDeleteResultMock.mockReset();
   wishesSelectMock.mockClear();
+  wishesInMock.mockClear();
   wishesListResultMock.mockReset();
   exclusionsSelectMock.mockClear();
   exclusionsSelectEqMock.mockClear();
@@ -383,6 +390,11 @@ describe("getGroupProgress", () => {
       ]);
       const serialized = JSON.stringify(result);
       expect(serialized).not.toContain("geheimer-token-abc");
+      // Die Wunschzahl-Abfrage muss auf die participant_ids DIESER Gruppe
+      // eingeschränkt sein (nicht unbegrenzt über alle Gruppen laufen) -
+      // sonst würde dieser Test auch bei einer global ungefilterten Abfrage
+      // noch grün bleiben.
+      expect(wishesInMock).toHaveBeenCalledWith("participant_id", ["p-1", "p-2"]);
     },
   );
 
@@ -400,13 +412,39 @@ describe("getGroupProgress", () => {
       error: null,
     });
     participantsListResultMock.mockResolvedValue({ data: [], error: null });
-    wishesListResultMock.mockResolvedValue({ data: [], error: null });
     exclusionsListResultMock.mockResolvedValue({ data: [], error: null });
 
     await getGroupProgress("group-1");
 
     expect(serviceFromCallsMock).not.toHaveBeenCalledWith("wichtel_assignments");
   });
+
+  it(
+    "überspringt die Wunschzahl-Abfrage ganz, wenn die Gruppe keine " +
+      "Teilnehmer:innen hat (kein leeres .in([]))",
+    async () => {
+      requireUserMock.mockResolvedValue(authResult());
+      authGroupsSingleResultMock.mockResolvedValue({
+        data: {
+          id: "group-1",
+          name: "X",
+          budget: null,
+          event_date: null,
+          invite_token: "t",
+          drawn_at: null,
+        },
+        error: null,
+      });
+      participantsListResultMock.mockResolvedValue({ data: [], error: null });
+      exclusionsListResultMock.mockResolvedValue({ data: [], error: null });
+
+      const result = await getGroupProgress("group-1");
+
+      expect(result?.participants).toEqual([]);
+      expect(wishesSelectMock).not.toHaveBeenCalled();
+      expect(wishesInMock).not.toHaveBeenCalled();
+    },
+  );
 
   it("liefert die bestehenden Ausschlusspaare der Gruppe mit", async () => {
     requireUserMock.mockResolvedValue(authResult());
@@ -452,7 +490,10 @@ describe("addParticipant", () => {
 
   it("lehnt einen bei dieser Gruppe schon vorhandenen Namen ab", async () => {
     requireUserMock.mockResolvedValue(authResult());
-    authGroupsSingleResultMock.mockResolvedValue({ data: { id: "group-1" }, error: null });
+    authGroupsSingleResultMock.mockResolvedValue({
+      data: { id: "group-1", drawn_at: null },
+      error: null,
+    });
     participantsListResultMock.mockResolvedValue({
       data: [{ id: "p-1", name: "Anna" }],
       error: null,
@@ -466,7 +507,10 @@ describe("addParticipant", () => {
 
   it("legt bei neuem Namen die Teilnehmer:in an und validiert die Gruppenseite neu", async () => {
     requireUserMock.mockResolvedValue(authResult());
-    authGroupsSingleResultMock.mockResolvedValue({ data: { id: "group-1" }, error: null });
+    authGroupsSingleResultMock.mockResolvedValue({
+      data: { id: "group-1", drawn_at: null },
+      error: null,
+    });
     participantsListResultMock.mockResolvedValue({
       data: [{ id: "p-1", name: "Anna" }],
       error: null,
@@ -485,6 +529,23 @@ describe("addParticipant", () => {
       undefined,
     );
   });
+
+  it(
+    "lehnt das Hinzufügen ab, sobald die Gruppe ausgelost ist (drawn_at gesetzt), " +
+      "ohne den Service-Client anzufassen",
+    async () => {
+      requireUserMock.mockResolvedValue(authResult());
+      authGroupsSingleResultMock.mockResolvedValue({
+        data: { id: "group-1", drawn_at: "2026-12-01T00:00:00Z" },
+        error: null,
+      });
+
+      const result = await addParticipant("group-1", "Ben");
+
+      expect(result?.error).toBeTruthy();
+      expect(serviceFromCallsMock).not.toHaveBeenCalled();
+    },
+  );
 });
 
 describe("removeParticipant", () => {
@@ -502,7 +563,10 @@ describe("removeParticipant", () => {
 
   it("funktioniert für bereits bestätigte Teilnehmer:innen genauso wie für unbestätigte", async () => {
     requireUserMock.mockResolvedValue(authResult());
-    authGroupsSingleResultMock.mockResolvedValue({ data: { id: "group-1" }, error: null });
+    authGroupsSingleResultMock.mockResolvedValue({
+      data: { id: "group-1", drawn_at: null },
+      error: null,
+    });
     participantsDeleteResultMock.mockResolvedValue({ error: null });
 
     const claimedResult = await removeParticipant("group-1", "p-claimed");
@@ -517,4 +581,22 @@ describe("removeParticipant", () => {
     // unabhaengig vom Bestaetigungs-Status ueber denselben Pfad.
     expect(participantsSelectMock).not.toHaveBeenCalled();
   });
+
+  it(
+    "lehnt das Entfernen ab, sobald die Gruppe ausgelost ist (drawn_at gesetzt), " +
+      "ohne den Service-Client anzufassen - sonst würde die wichtel_assignments-Zeile " +
+      "dieser Person per on-delete-cascade stillschweigend mitgelöscht",
+    async () => {
+      requireUserMock.mockResolvedValue(authResult());
+      authGroupsSingleResultMock.mockResolvedValue({
+        data: { id: "group-1", drawn_at: "2026-12-01T00:00:00Z" },
+        error: null,
+      });
+
+      const result = await removeParticipant("group-1", "p-1");
+
+      expect(result?.error).toBeTruthy();
+      expect(serviceFromCallsMock).not.toHaveBeenCalled();
+    },
+  );
 });

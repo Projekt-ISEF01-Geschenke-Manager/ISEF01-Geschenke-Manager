@@ -197,10 +197,20 @@ export async function getGroupProgress(groupId: string): Promise<GroupProgress |
 
   // Wunschzahl separat zählen statt die Wünsche selbst zu laden (Design-Doc:
   // "Anzahl Wünsche je Person, Zahl nicht Inhalt") - wichtel_wishes hat
-  // keine group_id-Spalte, daher global laden und clientseitig nur auf die
-  // participant_ids dieser Gruppe aufsummieren (kein Wunschtitel/-link im
-  // Select, also nichts Inhaltliches, das geleakt werden könnte).
-  const { data: wishesData } = await service.from("wichtel_wishes").select("participant_id");
+  // keine group_id-Spalte, daher über .in("participant_id", ...) auf die
+  // bereits aufgelösten participant_ids dieser Gruppe eingeschränkt, statt
+  // die Tabelle unbegrenzt/global zu laden (kein Wunschtitel/-link im
+  // Select, also nichts Inhaltliches, das geleakt werden könnte). Ohne
+  // Teilnehmer:innen gibt es nichts zu zählen - die Abfrage entfällt dann
+  // ganz, statt ein leeres .in([]) zu schicken.
+  const participantIds = participantsList.map((participant) => participant.id);
+  const { data: wishesData } =
+    participantIds.length > 0
+      ? await service
+          .from("wichtel_wishes")
+          .select("participant_id")
+          .in("participant_id", participantIds)
+      : { data: [] as { participant_id: string }[] };
   const wishCountByParticipantId = new Map<string, number>();
   for (const wish of wishesData ?? []) {
     wishCountByParticipantId.set(
@@ -241,22 +251,37 @@ export async function getGroupProgress(groupId: string): Promise<GroupProgress |
 
 // Gemeinsame Zugehörigkeits-Prüfung für addParticipant/removeParticipant:
 // über den authentifizierten Client bestätigen, dass groupId der
-// aufrufenden user_id gehört, BEVOR der Service-Client überhaupt angefasst
-// wird (gleiches Prinzip wie in getGroupProgress oben).
-async function assertOwnsGroup(
+// aufrufenden user_id gehört (gleiches Prinzip wie in getGroupProgress
+// oben), BEVOR der Service-Client überhaupt angefasst wird. Liefert dabei
+// gleich drawn_at mit - beide Aufrufer brauchen ihn direkt danach, um die
+// Teilnehmerliste nach dem Losen zu sperren (siehe FROZEN_ROSTER_ERROR
+// unten), ohne group_id dafür ein zweites Mal zu laden.
+async function loadOwnedGroup(
   supabase: Awaited<ReturnType<typeof requireUser>>["supabase"],
   groupId: string,
-): Promise<boolean> {
+): Promise<{ id: string; drawnAt: string | null } | null> {
   const { data: group, error } = await supabase
     .from("wichtel_groups")
-    .select("id")
+    .select("id, drawn_at")
     .eq("id", groupId)
     .single();
 
-  return !error && !!group;
+  if (error || !group) {
+    return null;
+  }
+
+  return { id: group.id, drawnAt: group.drawn_at };
 }
 
 const FOREIGN_GROUP_ERROR = "Diese Gruppe existiert nicht oder gehört dir nicht.";
+// Design-Doc ("Admin-Dashboard /dashboard/wichteln"): Ausschlüsse sind
+// "editierbar nur vor dem Losen, danach festgeschrieben" - dasselbe gilt für
+// die Teilnehmerliste selbst. Ohne diese Sperre würde das Entfernen einer
+// bereits ausgelosten Person deren wichtel_assignments-Zeile per
+// on-delete-cascade stillschweigend mitlöschen (siehe Migration) - die
+// Person, die sie gezogen hatte, stünde dann ohne Beschenkte:n da, ohne dass
+// die Organisator:in davon erfährt.
+const FROZEN_ROSTER_ERROR = "Die Teilnehmerliste ist nach dem Losen nicht mehr änderbar.";
 
 export async function addParticipant(
   groupId: string,
@@ -264,8 +289,12 @@ export async function addParticipant(
 ): Promise<{ error?: string } | undefined> {
   const { supabase } = await requireUser();
 
-  if (!(await assertOwnsGroup(supabase, groupId))) {
+  const group = await loadOwnedGroup(supabase, groupId);
+  if (!group) {
     return { error: FOREIGN_GROUP_ERROR };
+  }
+  if (group.drawnAt !== null) {
+    return { error: FROZEN_ROSTER_ERROR };
   }
 
   const trimmedName = name.trim();
@@ -309,8 +338,12 @@ export async function removeParticipant(
 ): Promise<{ error?: string } | undefined> {
   const { supabase } = await requireUser();
 
-  if (!(await assertOwnsGroup(supabase, groupId))) {
+  const group = await loadOwnedGroup(supabase, groupId);
+  if (!group) {
     return { error: FOREIGN_GROUP_ERROR };
+  }
+  if (group.drawnAt !== null) {
+    return { error: FROZEN_ROSTER_ERROR };
   }
 
   const service = createServiceClient();
