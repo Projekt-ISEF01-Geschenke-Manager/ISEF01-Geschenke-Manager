@@ -85,7 +85,9 @@ export function WichtelParticipantClaimList({
             ) : (
               <button
                 type="button"
-                onClick={() => openDialog(participant)}
+                onClick={() => {
+                  openDialog(participant);
+                }}
                 className="surface reveal surface-interactive w-full rounded-2xl p-4 text-left font-semibold text-heading"
               >
                 {participant.name}

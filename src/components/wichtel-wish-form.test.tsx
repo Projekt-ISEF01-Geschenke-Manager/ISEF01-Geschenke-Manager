@@ -38,11 +38,11 @@ describe("WichtelWishForm", () => {
     const action = vi.fn().mockResolvedValue({ success: true });
     render(<WichtelWishForm action={action} />);
 
-    const titleInput = screen.getByLabelText(/wunsch/i) as HTMLInputElement;
-    fireEvent.change(titleInput, { target: { value: "Kopfhörer" } });
+    const titleInputHtml = screen.getByLabelText(/wunsch/i) as HTMLInputElement;
+    fireEvent.change(titleInputHtml, { target: { value: "Kopfhörer" } });
     fireEvent.click(screen.getByRole("button", { name: /speichern/i }));
 
-    await waitFor(() => expect(titleInput.value).toBe(""));
+    await waitFor(() => expect(titleInputHtml.value).toBe(""));
   });
 
   it("ruft die übergebene action beim Absenden auf", async () => {

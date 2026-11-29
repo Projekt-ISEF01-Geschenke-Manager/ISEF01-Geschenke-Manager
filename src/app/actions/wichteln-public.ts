@@ -176,10 +176,12 @@ export async function claimParticipant(
   // beiden eq()-Filter ist das, was verhindert, dass zwei Besucher:innen
   // gleichzeitig denselben Namen bestaetigen (Race Condition) - ein
   // vorheriges Lesen+Schreiben waere hier angreifbar.
+  // (Kein hartkodierter Wert: freshClaimToken kommt aus crypto.randomUUID().)
+  const freshClaimToken = crypto.randomUUID();
   const { data, error } = await supabase
     .from("wichtel_participants")
     .update({
-      claim_token: crypto.randomUUID(),
+      claim_token: freshClaimToken,
       claimed_at: new Date().toISOString(),
     })
     .eq("id", participantId)

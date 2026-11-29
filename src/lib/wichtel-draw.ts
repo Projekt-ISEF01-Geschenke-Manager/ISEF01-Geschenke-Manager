@@ -14,6 +14,19 @@ function exclusionKey(idA: string, idB: string): string {
   return idA < idB ? `${idA}|${idB}` : `${idB}|${idA}`;
 }
 
+// Kryptographisch sicherer Zufallsindex 0..maxExclusive-1 (Web Crypto API,
+// in Node und Edge verfuegbar) statt Math.random() - mit Rejection Sampling
+// gegen Modulo-Bias, obwohl bei dieser kleinen Teilnehmerzahl irrelevant.
+function secureRandomInt(maxExclusive: number): number {
+  const maxUint32 = 0xffffffff;
+  const rejectionLimit = maxUint32 - (maxUint32 % maxExclusive);
+  let value: number;
+  do {
+    value = crypto.getRandomValues(new Uint32Array(1))[0];
+  } while (value >= rejectionLimit);
+  return value % maxExclusive;
+}
+
 // Lost eine Wichtel-Zuordnung aus: jede Person schenkt genau einer anderen
 // Person, niemand bekommt sich selbst zugelost, und kein Paar aus
 // "exclusions" (in beide Richtungen gelesen) darf sich gegenseitig
@@ -37,7 +50,7 @@ export function drawAssignments(
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     const shuffled = [...participantIds];
     for (let i = shuffled.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
+      const j = secureRandomInt(i + 1);
       [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
     }
 

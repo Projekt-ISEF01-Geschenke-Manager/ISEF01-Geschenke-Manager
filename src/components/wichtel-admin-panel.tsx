@@ -165,7 +165,9 @@ export function WichtelAdminPanel({
               <input
                 type="text"
                 value={newParticipantName}
-                onChange={(event) => setNewParticipantName(event.target.value)}
+                onChange={(event) => {
+                  setNewParticipantName(event.target.value);
+                }}
                 placeholder="z. B. David"
                 className="rounded-lg border border-input-border bg-input-bg focus:border-focus-ring focus:ring-3 focus:ring-focus-ring/25 focus:outline-none px-3 py-2 text-base sm:text-sm"
               />
@@ -218,7 +220,9 @@ export function WichtelAdminPanel({
               Person A
               <select
                 value={exclusionAId}
-                onChange={(event) => setExclusionAId(event.target.value)}
+                onChange={(event) => {
+                  setExclusionAId(event.target.value);
+                }}
                 className="rounded-lg border border-input-border bg-input-bg focus:border-focus-ring focus:ring-3 focus:ring-focus-ring/25 focus:outline-none px-3 py-2 text-base sm:text-sm"
               >
                 <option value="">Bitte wählen</option>
@@ -233,7 +237,9 @@ export function WichtelAdminPanel({
               Person B
               <select
                 value={exclusionBId}
-                onChange={(event) => setExclusionBId(event.target.value)}
+                onChange={(event) => {
+                  setExclusionBId(event.target.value);
+                }}
                 className="rounded-lg border border-input-border bg-input-bg focus:border-focus-ring focus:ring-3 focus:ring-focus-ring/25 focus:outline-none px-3 py-2 text-base sm:text-sm"
               >
                 <option value="">Bitte wählen</option>
