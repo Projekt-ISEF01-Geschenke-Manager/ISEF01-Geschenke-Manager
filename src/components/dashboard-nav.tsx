@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutGrid, ListChecks, Settings, Share2 } from "lucide-react";
+import { Gift, LayoutGrid, ListChecks, Settings, Share2 } from "lucide-react";
 
 // Hauptnavigation des Dashboards. Ermittelt den aktiven Tab selbst ueber
 // usePathname(), statt einen active-Prop von jeder Seite zu verlangen.
@@ -24,6 +24,7 @@ const TABS = [
   { key: "uebersicht", href: "/dashboard", label: "Übersicht", Icon: LayoutGrid },
   { key: "gesamtliste", href: null, label: "Gesamtliste", Icon: ListChecks },
   { key: "teilen", href: "/dashboard/teilen", label: "Geteilte Links", Icon: Share2 },
+  { key: "wichteln", href: "/dashboard/wichteln", label: "Wichteln", Icon: Gift },
 ] as const;
 
 // Einstellungen: auf Desktop kein Haupt-Tab (eigenes Icon im Header,
@@ -35,6 +36,7 @@ const MOBILE_TABS = [...TABS, SETTINGS_TAB];
 function activeKey(pathname: string) {
   if (pathname === "/dashboard") return "uebersicht";
   if (pathname.startsWith("/dashboard/teilen")) return "teilen";
+  if (pathname.startsWith("/dashboard/wichteln")) return "wichteln";
   if (pathname.startsWith("/dashboard/einstellungen")) return "einstellungen";
   return null;
 }
@@ -122,7 +124,11 @@ export function DashboardNav() {
         aria-label="Hauptnavigation"
         className="tabbar surface fixed inset-x-4 z-40 rounded-full p-1.5 shadow-pop sm:hidden"
       >
-        <div className="relative grid grid-cols-4">
+        {/* Fuenf Eintraege seit dem Wichteln-Tab (vorher vier) - grid-cols-5
+            hier UND .tabbar-glider (globals.css, width: calc(100% / 5))
+            muessen bei einer weiteren Aenderung der Tab-Anzahl gemeinsam
+            angepasst werden. */}
+        <div className="relative grid grid-cols-5">
           {activeIndex >= 0 && (
             <span
               aria-hidden="true"
