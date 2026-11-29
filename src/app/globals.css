@@ -986,7 +986,9 @@ body {
   top: 0;
   bottom: 0;
   left: 0;
-  width: calc(100% / 4);
+  /* Fuenf Eintraege in MOBILE_TABS (dashboard-nav.tsx) seit dem
+     Wichteln-Tab - haelt mit grid-cols-5 dort Schritt. */
+  width: calc(100% / 5);
   border-radius: 9999px;
   background: color-mix(in srgb, var(--accent) 16%, transparent);
   transform: translateX(calc(var(--tab-index, 0) * 100%));

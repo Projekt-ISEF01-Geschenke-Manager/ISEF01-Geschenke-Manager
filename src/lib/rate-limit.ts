@@ -10,11 +10,16 @@ const MAX_ATTEMPTS = 5;
 // "shared-status-toggle": Abhaken auf der geteilten Ansicht (A10, kein
 // Konto noetig) - identifier ist dort der Freigabe-Token statt einer
 // E-Mail, da kein Nutzer-Login existiert, ueber den man zaehlen koennte.
+// "wichteln-claim" / "wichteln-wish": Wichteln-Einladung annehmen bzw.
+// Wunsch speichern (ohne Konto). identifier ist der Einladungs- bzw.
+// Claim-Token statt einer E-Mail, aus demselben Grund wie oben.
 export type RateLimitAction =
   | "login"
   | "register"
   | "reset"
-  | "shared-status-toggle";
+  | "shared-status-toggle"
+  | "wichteln-claim"
+  | "wichteln-wish";
 
 export type RateLimitResult =
   | { limited: true; attemptId: null }

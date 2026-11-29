@@ -202,3 +202,64 @@ Da noch keine Supabase-CLI im Projekt eingerichtet ist, läuft es manuell über 
 5. Kontrolle: unter **Table Editor** sollten jetzt `people`, `occasions`, `gifts`, `shared_links`, `shared_link_people` auftauchen
 
 Die Datei ist bewusst im Supabase-CLI-Namensformat (`YYYYMMDDHHMMSS_name.sql`) benannt – falls später die CLI eingerichtet wird, kann sie 1:1 mit `supabase db push` übernommen werden, ohne etwas umbenennen zu müssen.
+
+## 8. Wichteln
+
+Migration: [`supabase/migrations/20261129120000_wichteln_schema.sql`](../supabase/migrations/20261129120000_wichteln_schema.sql). Fünf Tabellen für eine Wichtel-Runde (Konzept: [`docs/superpowers/specs/2026-11-29-wichteln-design.md`](superpowers/specs/2026-11-29-wichteln-design.md)). Eigene Tabellen statt einer Wiederverwendung von `gifts`, weil `gifts` an `people`/`occasions` und deren Status-Lebenszyklus gekoppelt ist, den Wichtel-Wünsche nicht brauchen.
+
+```mermaid
+erDiagram
+    auth_users ||--o{ wichtel_groups : "organisiert"
+    wichtel_groups ||--o{ wichtel_participants : "hat"
+    wichtel_groups ||--o{ wichtel_exclusions : "hat"
+    wichtel_groups ||--o{ wichtel_assignments : "hat"
+    wichtel_participants ||--o{ wichtel_exclusions : "A oder B"
+    wichtel_participants ||--o{ wichtel_assignments : "schenkt (giver)"
+    wichtel_participants ||--o{ wichtel_assignments : "beschenkt (receiver)"
+    wichtel_participants ||--o{ wichtel_wishes : "wünscht"
+
+    wichtel_groups {
+        uuid id PK
+        uuid user_id FK
+        text name
+        text budget
+        date event_date
+        uuid invite_token
+        timestamptz drawn_at
+    }
+    wichtel_participants {
+        uuid id PK
+        uuid group_id FK
+        text name
+        uuid claim_token
+        timestamptz claimed_at
+    }
+    wichtel_exclusions {
+        uuid id PK
+        uuid group_id FK
+        uuid participant_a_id FK
+        uuid participant_b_id FK
+    }
+    wichtel_assignments {
+        uuid id PK
+        uuid group_id FK
+        uuid giver_id FK
+        uuid receiver_id FK
+    }
+    wichtel_wishes {
+        uuid id PK
+        uuid participant_id FK
+        text title
+        text link
+    }
+```
+
+| Tabelle | Zweck |
+| --- | --- |
+| `wichtel_groups` | Eine Runde, angelegt von einer Organisator:in (`user_id`). `invite_token` ist der Gruppen-Link, `drawn_at` markiert die Auslosung. |
+| `wichtel_participants` | Teilnehmende Personen. `name` ist innerhalb der Gruppe eindeutig; `claim_token` ist `NULL`, bis die Person ihren Namen bestätigt. |
+| `wichtel_exclusions` | Paare, die sich nicht gegenseitig beschenken sollen. |
+| `wichtel_assignments` | Ergebnis der Auslosung (`giver_id` beschenkt `receiver_id`). Jede Person kommt je einmal als Schenkende und einmal als Beschenkte vor. |
+| `wichtel_wishes` | Wunschliste einer Teilnehmenden Person. |
+
+**Bewusste Ausnahme von der RLS-Regel:** Sonst gilt überall "jede Tabelle ist per RLS auf `user_id` beschränkt". Bei den vier Tabellen `wichtel_participants`, `wichtel_exclusions`, `wichtel_assignments` und `wichtel_wishes` weicht das bewusst ab: RLS ist aktiviert, es gibt aber **keine** Policy für `authenticated`. Auch die Organisator:in greift darauf nur über Server Actions mit dem Service-Role-Client zu, die selbst prüfen, ob die Gruppe ihr gehört. Damit gilt die Zusage "niemand sieht fremde Zuordnungen" auch dann technisch, wenn die Admin-Oberfläche einen Fehler hat. Nur `wichtel_groups` hat die üblichen vier `auth.uid() = user_id`-Policies. Details: [Design-Dokument](superpowers/specs/2026-11-29-wichteln-design.md), Abschnitt "RLS / Zugriff im Detail".
