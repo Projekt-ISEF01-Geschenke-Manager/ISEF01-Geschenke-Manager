@@ -35,6 +35,27 @@ const participantsUpdateIsMock = vi.fn();
 const participantsUpdateSelectMock = vi.fn();
 const participantsUpdateSingleMock = vi.fn();
 
+// Mocks fuer "wichtel_assignments" (select(...).eq(...).single(), fuer
+// getParticipantByClaimToken nach dem Losen).
+const assignmentsSelectMock = vi.fn();
+const assignmentsEqMock = vi.fn();
+const assignmentsSingleMock = vi.fn();
+
+// Mocks fuer "wichtel_wishes" - select(...).eq("participant_id", ...) ohne
+// .single() (Liste, sowohl fuer die eigene Wunschliste als auch - nach dem
+// Losen - fuer die der zugeteilten Person), insert(...) (upsertWish) und
+// delete().eq(...).eq(...) (deleteWish, participant_id-Filter im selben
+// Aufruf).
+const wishesSelectMock = vi.fn();
+const wishesSelectEqMock = vi.fn();
+const wishesListResultMock = vi.fn();
+const wishesInsertMock = vi.fn();
+const wishesInsertResultMock = vi.fn();
+const wishesDeleteMock = vi.fn();
+const wishesDeleteEqIdMock = vi.fn();
+const wishesDeleteEqParticipantMock = vi.fn();
+const wishesDeleteResultMock = vi.fn();
+
 function participantsEqChain(column: string, value: unknown) {
   participantsSelectEqMock(column, value);
   const chain: {
@@ -102,14 +123,62 @@ vi.mock("@/lib/supabase/service", () => ({
           },
         };
       }
+      if (table === "wichtel_assignments") {
+        return {
+          select: (columns: string) => {
+            assignmentsSelectMock(columns);
+            return {
+              eq: (column: string, value: unknown) => {
+                assignmentsEqMock(column, value);
+                return { single: assignmentsSingleMock };
+              },
+            };
+          },
+        };
+      }
+      if (table === "wichtel_wishes") {
+        return {
+          select: (columns: string) => {
+            wishesSelectMock(columns);
+            return {
+              eq: (column: string, value: unknown) => {
+                wishesSelectEqMock(column, value);
+                return Promise.resolve(wishesListResultMock());
+              },
+            };
+          },
+          insert: (values: unknown) => {
+            wishesInsertMock(values);
+            return Promise.resolve(wishesInsertResultMock());
+          },
+          delete: () => {
+            wishesDeleteMock();
+            return {
+              eq: (column: string, value: unknown) => {
+                wishesDeleteEqIdMock(column, value);
+                return {
+                  eq: (column2: string, value2: unknown) => {
+                    wishesDeleteEqParticipantMock(column2, value2);
+                    return Promise.resolve(wishesDeleteResultMock());
+                  },
+                };
+              },
+            };
+          },
+        };
+      }
       throw new Error(`Unerwartete Tabelle in Test: ${table}`);
     },
   }),
 }));
 
-const { getGroupForJoin, claimParticipant } = await import(
-  "./wichteln-public"
-);
+const {
+  getGroupForJoin,
+  claimParticipant,
+  getParticipantByClaimToken,
+  upsertWish,
+  deleteWish,
+} = await import("./wichteln-public");
 
 describe("getGroupForJoin", () => {
   beforeEach(() => {
@@ -367,4 +436,280 @@ describe("claimParticipant", () => {
     expect(releaseAttemptMock).toHaveBeenCalledWith("attempt-B");
     expect(releaseAttemptMock).toHaveBeenCalledTimes(2);
   });
+});
+
+describe("getParticipantByClaimToken", () => {
+  beforeEach(() => {
+    participantsSelectMock.mockClear();
+    participantsSelectEqMock.mockClear();
+    participantsSingleResultMock.mockReset();
+    groupSelectMock.mockClear();
+    groupEqMock.mockClear();
+    groupSingleMock.mockReset();
+    assignmentsSelectMock.mockClear();
+    assignmentsEqMock.mockClear();
+    assignmentsSingleMock.mockReset();
+    wishesSelectMock.mockClear();
+    wishesSelectEqMock.mockClear();
+    wishesListResultMock.mockReset();
+  });
+
+  it("gibt null zurück für einen unbekannten Claim-Token", async () => {
+    participantsSingleResultMock.mockResolvedValue({ data: null, error: null });
+
+    const result = await getParticipantByClaimToken("token-unbekannt");
+
+    expect(result).toBeNull();
+    expect(participantsSelectEqMock).toHaveBeenCalledWith(
+      "claim_token",
+      "token-unbekannt",
+    );
+  });
+
+  it(
+    "liefert vor dem Losen (drawn_at = null) phase 'waiting' mit den eigenen Wünschen",
+    async () => {
+      participantsSingleResultMock.mockResolvedValueOnce({
+        data: { id: "p-1", name: "Anna", group_id: "group-1" },
+        error: null,
+      });
+      groupSingleMock.mockResolvedValue({
+        data: { drawn_at: null },
+        error: null,
+      });
+      wishesListResultMock.mockResolvedValueOnce({
+        data: [{ id: "w-1", title: "Buch", link: null }],
+        error: null,
+      });
+
+      const result = await getParticipantByClaimToken("token-1");
+
+      expect(result).toEqual({
+        phase: "waiting",
+        participantId: "p-1",
+        name: "Anna",
+        wishes: [{ id: "w-1", title: "Buch", link: null }],
+      });
+      expect(groupEqMock).toHaveBeenCalledWith("id", "group-1");
+      expect(wishesSelectEqMock).toHaveBeenCalledWith("participant_id", "p-1");
+      // Vor dem Losen gibt es noch keine Zuordnung - sie darf gar nicht erst
+      // abgefragt werden.
+      expect(assignmentsSelectMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it(
+    "liefert nach dem Losen phase 'assigned' mit receiverName + receiverWishes, " +
+      "ohne eigene Wünsche und die der beschenkten Person zu verwechseln",
+    async () => {
+      participantsSelectMock.mockClear();
+      participantsSingleResultMock
+        // 1. Aufruf: eigene Person über den Claim-Token
+        .mockResolvedValueOnce({
+          data: { id: "p-1", name: "Anna", group_id: "group-1" },
+          error: null,
+        })
+        // 2. Aufruf: die zugeteilte Person (receiver) über ihre id
+        .mockResolvedValueOnce({
+          data: { id: "p-2", name: "Ben" },
+          error: null,
+        });
+      groupSingleMock.mockResolvedValue({
+        data: { drawn_at: "2026-12-01T00:00:00.000Z" },
+        error: null,
+      });
+      assignmentsSingleMock.mockResolvedValue({
+        data: { receiver_id: "p-2" },
+        error: null,
+      });
+      wishesListResultMock
+        // 1. Aufruf: eigene Wünsche (myWishes)
+        .mockResolvedValueOnce({
+          data: [{ id: "w-own", title: "Eigener Wunsch", link: null }],
+          error: null,
+        })
+        // 2. Aufruf: Wünsche der beschenkten Person (receiverWishes)
+        .mockResolvedValueOnce({
+          data: [{ id: "w-receiver", title: "Wunsch von Ben", link: null }],
+          error: null,
+        });
+
+      const result = await getParticipantByClaimToken("token-1");
+
+      expect(result).toEqual({
+        phase: "assigned",
+        participantId: "p-1",
+        name: "Anna",
+        myWishes: [{ id: "w-own", title: "Eigener Wunsch", link: null }],
+        receiverName: "Ben",
+        receiverWishes: [
+          { id: "w-receiver", title: "Wunsch von Ben", link: null },
+        ],
+      });
+      // Die Zuordnung muss nach giver_id = der eigenen participantId gesucht
+      // werden, sonst könnte man an die Zuordnung einer fremden Person
+      // geraten.
+      expect(assignmentsEqMock).toHaveBeenCalledWith("giver_id", "p-1");
+      // Die Wunschlisten-Abfragen müssen tatsächlich nach den jeweils
+      // richtigen participant_id-Werten filtern - sonst könnten myWishes
+      // und receiverWishes vertauscht werden, ohne dass dieser Test es
+      // bemerkt.
+      expect(wishesSelectEqMock).toHaveBeenNthCalledWith(
+        1,
+        "participant_id",
+        "p-1",
+      );
+      expect(wishesSelectEqMock).toHaveBeenNthCalledWith(
+        2,
+        "participant_id",
+        "p-2",
+      );
+    },
+  );
+});
+
+describe("upsertWish", () => {
+  function wishFormData(title?: string, link?: string) {
+    const fd = new FormData();
+    if (title !== undefined) fd.set("title", title);
+    if (link !== undefined) fd.set("link", link);
+    return fd;
+  }
+
+  beforeEach(() => {
+    checkAndRecordAttemptMock.mockReset();
+    checkAndRecordAttemptMock.mockResolvedValue({
+      limited: false,
+      attemptId: "attempt-1",
+    });
+    participantsSelectMock.mockClear();
+    participantsSelectEqMock.mockClear();
+    participantsSingleResultMock.mockReset();
+    wishesInsertMock.mockClear();
+    wishesInsertResultMock.mockReset();
+  });
+
+  it("lehnt einen leeren Titel ab, ohne Rate-Limit oder DB-Zugriff", async () => {
+    const result = await upsertWish(
+      "token-1",
+      undefined,
+      wishFormData("   "),
+    );
+
+    expect(result?.error).toBeTruthy();
+    expect(checkAndRecordAttemptMock).not.toHaveBeenCalled();
+    expect(participantsSelectMock).not.toHaveBeenCalled();
+    expect(wishesInsertMock).not.toHaveBeenCalled();
+  });
+
+  it("ist rate-limitiert nach zu vielen Versuchen für denselben Claim-Token", async () => {
+    checkAndRecordAttemptMock.mockResolvedValue({
+      limited: true,
+      attemptId: null,
+    });
+
+    const result = await upsertWish(
+      "token-1",
+      undefined,
+      wishFormData("Ein Buch"),
+    );
+
+    expect(result?.error).toMatch(/zu viele versuche/i);
+    expect(checkAndRecordAttemptMock).toHaveBeenCalledWith(
+      "wichteln-wish",
+      "token-1",
+      expect.any(Object),
+    );
+    expect(wishesInsertMock).not.toHaveBeenCalled();
+  });
+
+  it("gibt einen Fehler zurück für einen unbekannten Claim-Token, kein Insert", async () => {
+    participantsSingleResultMock.mockResolvedValue({ data: null, error: null });
+
+    const result = await upsertWish(
+      "token-unbekannt",
+      undefined,
+      wishFormData("Ein Buch"),
+    );
+
+    expect(result?.error).toBeTruthy();
+    expect(wishesInsertMock).not.toHaveBeenCalled();
+  });
+
+  it(
+    "schreibt participant_id aus dem aufgelösten Claim-Token, nie aus formData",
+    async () => {
+      participantsSingleResultMock.mockResolvedValue({
+        data: { id: "p-1" },
+        error: null,
+      });
+      wishesInsertResultMock.mockResolvedValue({ error: null });
+
+      const fd = wishFormData("Ein Buch", "https://example.com/buch");
+      // Ein manipulierter Zusatz-Eintrag, um sicherzustellen, dass die
+      // Aktion niemals eine participant_id aus formData übernimmt, selbst
+      // wenn eine veränderte Anfrage versucht, eine unterzuschieben.
+      fd.set("participant_id", "fremde-person");
+      fd.set("participantId", "fremde-person");
+
+      const result = await upsertWish("token-1", undefined, fd);
+
+      expect(result).toEqual({ success: true });
+      expect(participantsSelectEqMock).toHaveBeenCalledWith(
+        "claim_token",
+        "token-1",
+      );
+      expect(wishesInsertMock).toHaveBeenCalledWith({
+        participant_id: "p-1",
+        title: "Ein Buch",
+        link: "https://example.com/buch",
+      });
+    },
+  );
+});
+
+describe("deleteWish", () => {
+  beforeEach(() => {
+    participantsSelectMock.mockClear();
+    participantsSelectEqMock.mockClear();
+    participantsSingleResultMock.mockReset();
+    wishesDeleteMock.mockClear();
+    wishesDeleteEqIdMock.mockClear();
+    wishesDeleteEqParticipantMock.mockClear();
+    wishesDeleteResultMock.mockReset();
+  });
+
+  it("gibt einen Fehler zurück für einen unbekannten Claim-Token, kein Delete", async () => {
+    participantsSingleResultMock.mockResolvedValue({ data: null, error: null });
+
+    const result = await deleteWish("token-unbekannt", "wish-1");
+
+    expect(result?.error).toBeTruthy();
+    expect(wishesDeleteMock).not.toHaveBeenCalled();
+  });
+
+  it(
+    "lehnt eine wishId ab, die nicht der eigenen participant_id gehört - " +
+      "der participant_id-Filter läuft im selben delete()-Aufruf mit",
+    async () => {
+      participantsSingleResultMock.mockResolvedValue({
+        data: { id: "p-1" },
+        error: null,
+      });
+      wishesDeleteResultMock.mockResolvedValue({ error: null });
+
+      const result = await deleteWish("token-1", "wish-fremd");
+
+      expect(result).toBeUndefined();
+      // Der entscheidende Sicherheits-Check: Das delete() muss tatsächlich
+      // sowohl nach der wishId ALS AUCH nach der aus dem Claim-Token
+      // aufgelösten participant_id filtern - sonst könnte eine fremde
+      // wishId jede beliebige Person treffen, auch ohne RLS-Backstop.
+      expect(wishesDeleteEqIdMock).toHaveBeenCalledWith("id", "wish-fremd");
+      expect(wishesDeleteEqParticipantMock).toHaveBeenCalledWith(
+        "participant_id",
+        "p-1",
+      );
+    },
+  );
 });
