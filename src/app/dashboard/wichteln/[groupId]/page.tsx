@@ -13,6 +13,7 @@ import {
   deleteGroup,
 } from "@/app/actions/wichteln-admin";
 import { WichtelAdminPanel } from "@/components/wichtel-admin-panel";
+import { CopyableLink } from "@/components/copyable-link";
 
 export const instant = false;
 
@@ -53,11 +54,21 @@ export default async function WichtelGroupPage({
             {[group.budget, group.eventDate].filter(Boolean).join(" · ")}
           </p>
         )}
-        <p className="mt-1 text-sm text-muted">
-          Einladungslink zum Teilen:{" "}
-          <span className="font-mono break-all">{`/wichteln/g/${group.inviteToken}`}</span>
-        </p>
       </div>
+
+      <section
+        aria-labelledby="einladungslink-heading"
+        className="surface reveal flex flex-col gap-3 rounded-2xl p-6"
+      >
+        <h2 id="einladungslink-heading" className="text-xl font-bold text-heading">
+          Einladungslink
+        </h2>
+        <p className="text-sm text-muted">
+          Ein Link für die ganze Gruppe - jede Person wählt darüber ihren
+          eigenen Namen aus.
+        </p>
+        <CopyableLink path={`/wichteln/g/${group.inviteToken}`} />
+      </section>
 
       <WichtelAdminPanel
         group={group}

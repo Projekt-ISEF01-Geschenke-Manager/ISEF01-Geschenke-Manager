@@ -3,6 +3,7 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { WichtelWishForm } from "@/components/wichtel-wish-form";
 import { WichtelWishList } from "@/components/wichtel-wish-list";
+import { CopyableLink } from "@/components/copyable-link";
 import {
   getParticipantByClaimToken,
   upsertWish,
@@ -95,6 +96,25 @@ export default async function WichtelPersonalPage({
             editable
             onDelete={removeWish}
           />
+        </section>
+
+        {/* Der eigene Link ist nach dem Losen der einzige Weg zurueck
+            (die Organisator:in kann den Zugang dann bewusst nicht mehr
+            zuruecksetzen, siehe resetParticipantAccess) - deshalb hier
+            jederzeit wieder abrufbar, z. B. fuer ein zweites Geraet. */}
+        <section
+          aria-labelledby="dein-link"
+          className="surface reveal flex flex-col gap-3 rounded-2xl p-6"
+        >
+          <h2 id="dein-link" className="text-lg font-semibold text-heading">
+            Dein persönlicher Link
+          </h2>
+          <p className="text-sm text-muted">
+            Speichere diesen Link (z. B. als Lesezeichen), um auch auf einem
+            anderen Gerät hierher zurückzukommen. Gib ihn nicht weiter - wer
+            ihn hat, sieht, wen du beschenkst.
+          </p>
+          <CopyableLink path={`/wichteln/p/${claimToken}`} />
         </section>
       </main>
       <SiteFooter />

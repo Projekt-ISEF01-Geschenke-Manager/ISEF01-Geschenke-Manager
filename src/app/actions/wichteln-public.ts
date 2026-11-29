@@ -21,6 +21,14 @@ import {
 export type JoinGroupView = {
   groupId: string;
   groupName: string;
+  // Nur "ausgelost ja/nein" - sonst nichts ueber die Auslosung. Ab dann
+  // koennen keine Namen mehr bestaetigt werden (siehe claimParticipant).
+  drawn: boolean;
+  // Der eigene Claim-Token aus dem Cookie dieser Besucher:in - aber NUR,
+  // wenn er (noch) zu einer bestaetigten Person genau dieser Gruppe gehoert.
+  // Gibt nie einen fremden Token heraus, nur den Wert, den die Besucher:in
+  // ohnehin schon im eigenen Cookie hat.
+  ownClaimToken: string | null;
   participants: { id: string; name: string; claimed: boolean }[];
 } | null;
 
@@ -31,6 +39,17 @@ export type ClaimParticipantState =
 const GENERIC_INVITE_ERROR = "Dieser Einladungslink ist nicht mehr gültig.";
 const ALREADY_CLAIMED_ERROR = "Dieser Name wurde gerade schon bestätigt.";
 const INVALID_CLAIM_ERROR = "Dieser Link ist nicht mehr gültig.";
+const ALREADY_DRAWN_CLAIM_ERROR =
+  "Diese Gruppe wurde schon ausgelost. Es können keine neuen Namen mehr bestätigt werden.";
+// Ein Jahr - der Cookie ist (neben dem gespeicherten Link) der Weg zurueck
+// zur eigenen Seite. Nach dem Losen kann die Organisator:in den Zugang
+// bewusst nicht mehr zuruecksetzen (siehe resetParticipantAccess), deshalb
+// darf er nicht schon beim Schliessen des Browsers verschwinden.
+const CLAIM_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 365;
+
+function claimCookieName(groupId: string): string {
+  return `wichtel_claim_${groupId}`;
+}
 const MAX_WISH_TITLE_LENGTH = 120;
 
 export async function getGroupForJoin(
@@ -40,7 +59,7 @@ export async function getGroupForJoin(
 
   const { data: group, error: groupError } = await supabase
     .from("wichtel_groups")
-    .select("id, name")
+    .select("id, name, drawn_at")
     .eq("invite_token", inviteToken)
     .single();
 
@@ -53,9 +72,24 @@ export async function getGroupForJoin(
     .select("id, name, claim_token")
     .eq("group_id", group.id);
 
+  // Cookie aus einem frueheren Besuch nur dann gelten lassen, wenn sein
+  // Token noch zu einer Person GENAU DIESER Gruppe gehoert - nach einem
+  // Zuruecksetzen oder Entfernen ist er veraltet, und ein blindes
+  // Weiterleiten wuerde die Besucher:in in eine 404 ohne Rueckweg schicken.
+  const cookieClaimToken = (await cookies()).get(claimCookieName(group.id))?.value;
+  const ownClaimToken =
+    cookieClaimToken &&
+    (participants ?? []).some(
+      (participant) => participant.claim_token === cookieClaimToken,
+    )
+      ? cookieClaimToken
+      : null;
+
   return {
     groupId: group.id,
     groupName: group.name,
+    drawn: group.drawn_at !== null,
+    ownClaimToken,
     // claim_token selbst wird nie nach aussen gegeben, nur das daraus
     // abgeleitete Boolean - sonst koennte eine fremde Person im Einladungs-
     // link den Claim-Token eines bereits bestaetigten Namens abgreifen und
@@ -92,12 +126,37 @@ export async function claimParticipant(
 
   const { data: group, error: groupError } = await supabase
     .from("wichtel_groups")
-    .select("id")
+    .select("id, drawn_at")
     .eq("invite_token", inviteToken)
     .single();
 
   if (groupError || !group) {
     return { error: GENERIC_INVITE_ERROR };
+  }
+
+  // Nach dem Losen keine neuen Bestaetigungen mehr: Ein jetzt erst
+  // bestaetigter Name haette ohnehin keine Zuordnung (persoenliche Seite
+  // bliebe dauerhaft eine 404) - und vor allem darf ein Name, dessen Zugang
+  // irgendwie wieder "offen" ist, nach dem Losen von niemandem (auch nicht
+  // der Organisator:in, die den Gruppen-Link hat) uebernommen werden, sonst
+  // koennte die fremde Zuordnung gelesen werden.
+  if (group.drawn_at !== null) {
+    return { error: ALREADY_DRAWN_CLAIM_ERROR };
+  }
+
+  // Zweite, von drawn_at unabhaengige Sperre: drawn_at darf die
+  // Organisator:in ueber ihre eigene RLS-Update-Policy auf wichtel_groups
+  // direkt wieder auf NULL setzen (an drawGroup/resetParticipantAccess
+  // vorbei). Massgeblich ist deshalb zusaetzlich, ob es fuer die Gruppe
+  // schon Zuordnungen gibt. Reine Existenzpruefung (head: true, nur die
+  // Anzahl), bei einem Lesefehler im Zweifel sperren.
+  const { count: assignmentCount, error: assignmentsError } = await supabase
+    .from("wichtel_assignments")
+    .select("id", { count: "exact", head: true })
+    .eq("group_id", group.id);
+
+  if (assignmentsError || (assignmentCount ?? 0) > 0) {
+    return { error: ALREADY_DRAWN_CLAIM_ERROR };
   }
 
   // Zugehoerigkeits-Pruefung von Hand, bevor ueberhaupt ein Update versucht
@@ -135,10 +194,12 @@ export async function claimParticipant(
 
   await releaseAttempt(attemptId);
 
-  (await cookies()).set(`wichtel_claim_${group.id}`, data.claim_token, {
+  (await cookies()).set(claimCookieName(group.id), data.claim_token, {
     httpOnly: true,
     sameSite: "lax",
     path: "/",
+    maxAge: CLAIM_COOKIE_MAX_AGE_SECONDS,
+    secure: process.env.NODE_ENV === "production",
   });
 
   return { claimToken: data.claim_token };

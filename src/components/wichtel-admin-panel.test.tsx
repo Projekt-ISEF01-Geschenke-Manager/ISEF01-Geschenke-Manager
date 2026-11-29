@@ -127,6 +127,10 @@ describe("WichtelAdminPanel", () => {
 
     const annaRow = screen.getByText("Anna", { selector: "p" }).closest("li") as HTMLElement;
     fireEvent.click(within(annaRow).getByRole("button", { name: /zugang zurücksetzen/i }));
+    // Erst ein Bestätigungs-Popup - der Klick allein setzt noch nichts zurück.
+    expect(actions.onResetAccess).not.toHaveBeenCalled();
+    const dialog = screen.getByRole("dialog", { name: /zugang zurücksetzen/i });
+    fireEvent.click(within(dialog).getByRole("button", { name: /^zurücksetzen$/i }));
 
     await waitFor(() => expect(actions.onResetAccess).toHaveBeenCalledWith("p-1"));
 
@@ -134,6 +138,31 @@ describe("WichtelAdminPanel", () => {
     // noch nachher.
     const text = document.body.textContent ?? "";
     expect(text).not.toMatch(/claim_token|claimToken/i);
+  });
+
+  it("'Zugang zurücksetzen' ruft nichts auf, wenn im Popup abgebrochen wird", () => {
+    const actions = noopActions();
+    render(<WichtelAdminPanel group={makeGroup()} {...actions} />);
+
+    const annaRow = screen.getByText("Anna", { selector: "p" }).closest("li") as HTMLElement;
+    fireEvent.click(within(annaRow).getByRole("button", { name: /zugang zurücksetzen/i }));
+    const dialog = screen.getByRole("dialog", { name: /zugang zurücksetzen/i });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Abbrechen" }));
+
+    expect(actions.onResetAccess).not.toHaveBeenCalled();
+  });
+
+  it("bietet 'Zugang zurücksetzen' nur für bestätigte Namen an", () => {
+    render(<WichtelAdminPanel group={makeGroup()} {...noopActions()} />);
+
+    const annaRow = screen.getByText("Anna", { selector: "p" }).closest("li") as HTMLElement; // claimed
+    const claraRow = screen.getByText("Clara", { selector: "p" }).closest("li") as HTMLElement; // offen
+    expect(
+      within(annaRow).getByRole("button", { name: /zugang zurücksetzen/i }),
+    ).not.toBeNull();
+    expect(
+      within(claraRow).queryByRole("button", { name: /zugang zurücksetzen/i }),
+    ).toBeNull();
   });
 
   it("zeigt beim Entfernen eines bereits bestätigten Namens vorher den Warnhinweis aus dem Design-Doc", () => {
@@ -233,12 +262,15 @@ describe("WichtelAdminPanel", () => {
 
     const annaRow = screen.getByText("Anna", { selector: "p" }).closest("li") as HTMLElement;
     expect(within(annaRow).queryByRole("button", { name: /^entfernen$/i })).toBeNull();
-    // "Zugang zurücksetzen" bleibt weiterhin verfuegbar (Rettungsweg vor
-    // UND nach dem Losen, siehe Design-Doc) - nur das Entfernen ist
-    // gesperrt, sobald die Teilnehmerliste eingefroren ist.
-    expect(
-      within(annaRow).getByRole("button", { name: /zugang zurücksetzen/i }),
-    ).not.toBeNull();
+  });
+
+  it("zeigt 'Zugang zurücksetzen' nach dem Losen für niemanden mehr an (auch nicht für bestätigte Namen)", () => {
+    const group = makeGroup({ drawnAt: "2026-12-01T10:00:00.000Z" });
+    render(<WichtelAdminPanel group={group} {...noopActions()} />);
+
+    // Sonst koennte die Organisator:in den Namen ueber den Gruppen-Link
+    // selbst neu bestaetigen und die fremde Zuordnung lesen.
+    expect(screen.queryByRole("button", { name: /zugang zurücksetzen/i })).toBeNull();
   });
 
   it("zeigt kein Formular zum Hinzufügen neuer Teilnehmer:innen mehr, sobald die Gruppe ausgelost ist", () => {

@@ -35,10 +35,10 @@ import { drawAssignments } from "@/lib/wichtel-draw";
 // "wichtel_assignments" oder claim_token gar nicht erst lesen, wenn er es
 // nicht explizit anfragt - das ist der Kern der Sicherheits-Eigenschaft, auf
 // der das ganze Feature beruht (siehe Design-Doc, Abschnitt "RLS / Zugriff im
-// Detail"). Einzige Ausnahme: drawGroup() unten schreibt (Insert) in
+// Detail"). Einzige Ausnahmen: drawGroup() unten schreibt (Insert) in
 // "wichtel_assignments" - das ist notwendig, um die Zuordnung ueberhaupt
-// anzulegen, und bewusst der einzige Zugriff auf diese Tabelle in dieser
-// Datei. An keiner Stelle - auch nicht in drawGroup() - wird "giver_id"/
+// anzulegen -, und resetParticipantAccess() prueft nur, OB es fuer die
+// Gruppe schon Zuordnungen gibt (Anzahl per head: true, keine Zeilen). An keiner Stelle - auch nicht in drawGroup() - wird "giver_id"/
 // "receiver_id" je wieder ausgelesen oder zurueckgegeben; die Organisator:in
 // bekommt ausschliesslich Erfolg/Fehlschlag zu sehen, nie wer wen beschenkt.
 
@@ -598,6 +598,9 @@ export async function drawGroup(
   return { success: true };
 }
 
+const RESET_AFTER_DRAW_ERROR =
+  "Der Zugang kann nach dem Losen nicht mehr zurückgesetzt werden.";
+
 export async function resetParticipantAccess(
   groupId: string,
   participantId: string,
@@ -609,11 +612,37 @@ export async function resetParticipantAccess(
     return { error: FOREIGN_GROUP_ERROR };
   }
 
-  // Bewusst KEIN drawnAt-Gate hier - anders als Ausschlüsse/Teilnehmerliste
-  // ist das Zurücksetzen des Zugangs laut Design-Doc ausdrücklich der
-  // Rettungsweg für "Cookie gelöscht, Link verloren" und muss sowohl vor
-  // als auch nach dem Losen funktionieren.
+  // Nach dem Losen gesperrt (bewusste Umkehr der ursprünglichen Planung,
+  // siehe Design-Doc "Zugang zurücksetzen"): Ein Zurücksetzen macht den
+  // Namen auf dem einen, öffentlichen Gruppen-Link wieder "offen" - und
+  // genau diesen Link hat die Organisator:in selbst. Sie könnte den Namen
+  // danach selbst bestätigen und so die echte Zuordnung dieser Person
+  // lesen (wichtel_assignments hängt an der stabilen participant_id, nicht
+  // am Claim-Token). Das widerspricht der zentralen Zusage des Features
+  // ("nicht einmal die Organisator:in sieht fremde Zuordnungen") und hat
+  // Vorrang vor dem Rettungsweg "Link verloren" nach dem Losen. Prüfung
+  // bewusst VOR dem Service-Client.
+  if (group.drawnAt !== null) {
+    return { error: RESET_AFTER_DRAW_ERROR };
+  }
+
   const service = createServiceClient();
+
+  // Zweite, von drawn_at unabhaengige Sperre: drawn_at liegt in
+  // wichtel_groups, und die darf die Organisator:in per eigener RLS-Policy
+  // ("wichtel_groups_update_own") direkt aendern - also auch nach dem Losen
+  // wieder auf NULL setzen, an dieser Action vorbei. Massgeblich ist deshalb
+  // zusaetzlich, ob es fuer die Gruppe schon Zuordnungen gibt. Reine
+  // Existenzpruefung (head: true, nur die Anzahl) - giver_id/receiver_id
+  // werden dabei nicht gelesen. Bei einem Lesefehler im Zweifel sperren.
+  const { count: assignmentCount, error: assignmentsError } = await service
+    .from("wichtel_assignments")
+    .select("id", { count: "exact", head: true })
+    .eq("group_id", groupId);
+
+  if (assignmentsError || (assignmentCount ?? 0) > 0) {
+    return { error: RESET_AFTER_DRAW_ERROR };
+  }
 
   // Bewusst kein .select() auf das Ergebnis dieses Updates - der (ohnehin
   // überschriebene) alte claim_token-Wert darf an keiner Stelle im

@@ -16,8 +16,9 @@ vi.mock("@/lib/rate-limit", () => ({
 }));
 
 const cookieSetMock = vi.fn();
+const cookieGetMock = vi.fn();
 vi.mock("next/headers", () => ({
-  cookies: async () => ({ set: cookieSetMock }),
+  cookies: async () => ({ set: cookieSetMock, get: cookieGetMock }),
 }));
 
 // Mocks fuer "wichtel_groups"
@@ -45,6 +46,10 @@ const participantsUpdateSingleMock = vi.fn();
 const assignmentsSelectMock = vi.fn();
 const assignmentsEqMock = vi.fn();
 const assignmentsSingleMock = vi.fn();
+// claimParticipant: reine Existenz-Pruefung (select(..., { head: true }))
+// fuer die Gruppe - liefert nur eine Anzahl, nie Zeilen.
+const assignmentsCountEqMock = vi.fn();
+const assignmentsCountResultMock = vi.fn();
 
 // Mocks fuer "wichtel_wishes" - select(...).eq("participant_id", ...) ohne
 // .single() (Liste, sowohl fuer die eigene Wunschliste als auch - nach dem
@@ -130,7 +135,15 @@ vi.mock("@/lib/supabase/service", () => ({
       }
       if (table === "wichtel_assignments") {
         return {
-          select: (columns: string) => {
+          select: (columns: string, options?: { count?: string; head?: boolean }) => {
+            if (options?.head === true) {
+              return {
+                eq: (column: string, value: unknown) => {
+                  assignmentsCountEqMock(column, value);
+                  return Promise.resolve(assignmentsCountResultMock());
+                },
+              };
+            }
             assignmentsSelectMock(columns);
             return {
               eq: (column: string, value: unknown) => {
@@ -193,6 +206,7 @@ describe("getGroupForJoin", () => {
     participantsSelectMock.mockClear();
     participantsSelectEqMock.mockClear();
     participantsListResultMock.mockReset();
+    cookieGetMock.mockReset();
   });
 
   it("gibt null zurück für einen unbekannten Token", async () => {
@@ -205,7 +219,7 @@ describe("getGroupForJoin", () => {
 
   it("liefert alle Teilnehmer mit claimed = (claim_token !== null)", async () => {
     groupSingleMock.mockResolvedValue({
-      data: { id: "group-1", name: "Büro-Wichteln" },
+      data: { id: "group-1", name: "Büro-Wichteln", drawn_at: null },
       error: null,
     });
     participantsListResultMock.mockResolvedValue({
@@ -221,6 +235,8 @@ describe("getGroupForJoin", () => {
     expect(result).toEqual({
       groupId: "group-1",
       groupName: "Büro-Wichteln",
+      drawn: false,
+      ownClaimToken: null,
       participants: [
         { id: "p-1", name: "Anna", claimed: true },
         { id: "p-2", name: "Ben", claimed: false },
@@ -238,6 +254,58 @@ describe("getGroupForJoin", () => {
       "group_id",
       "group-1",
     );
+  });
+
+  it("meldet drawn = true, sobald die Gruppe ausgelost ist - ohne weitere Details zur Auslosung", async () => {
+    groupSingleMock.mockResolvedValue({
+      data: { id: "group-1", name: "Büro-Wichteln", drawn_at: "2026-12-01T10:00:00Z" },
+      error: null,
+    });
+    participantsListResultMock.mockResolvedValue({ data: [], error: null });
+
+    const result = await getGroupForJoin("token-1");
+
+    expect(result?.drawn).toBe(true);
+    expect(JSON.stringify(result)).not.toContain("2026-12-01");
+  });
+
+  it("gibt den eigenen Cookie-Token zurück, wenn er noch zu einer Person dieser Gruppe gehört", async () => {
+    groupSingleMock.mockResolvedValue({
+      data: { id: "group-1", name: "Büro-Wichteln", drawn_at: null },
+      error: null,
+    });
+    participantsListResultMock.mockResolvedValue({
+      data: [
+        { id: "p-1", name: "Anna", claim_token: "mein-token" },
+        { id: "p-2", name: "Ben", claim_token: "fremder-token" },
+      ],
+      error: null,
+    });
+    cookieGetMock.mockReturnValue({ value: "mein-token" });
+
+    const result = await getGroupForJoin("token-1");
+
+    expect(cookieGetMock).toHaveBeenCalledWith("wichtel_claim_group-1");
+    expect(result?.ownClaimToken).toBe("mein-token");
+    // Nur der eigene Token - nie der einer anderen Person.
+    expect(JSON.stringify(result)).not.toContain("fremder-token");
+  });
+
+  it("ignoriert einen veralteten Cookie-Token (nach Zurücksetzen/Entfernen), statt ihn weiterzugeben", async () => {
+    groupSingleMock.mockResolvedValue({
+      data: { id: "group-1", name: "Büro-Wichteln", drawn_at: null },
+      error: null,
+    });
+    participantsListResultMock.mockResolvedValue({
+      data: [{ id: "p-1", name: "Anna", claim_token: null }],
+      error: null,
+    });
+    cookieGetMock.mockReturnValue({ value: "alter-token" });
+
+    const result = await getGroupForJoin("token-1");
+
+    expect(result?.ownClaimToken).toBeNull();
+    expect(JSON.stringify(result)).not.toContain("alter-token");
   });
 });
 
@@ -262,6 +330,9 @@ describe("claimParticipant", () => {
     participantsUpdateIsMock.mockClear();
     participantsUpdateSelectMock.mockClear();
     participantsUpdateSingleMock.mockReset();
+    assignmentsCountEqMock.mockClear();
+    assignmentsCountResultMock.mockReset();
+    assignmentsCountResultMock.mockReturnValue({ count: 0, error: null });
   });
 
   it("ist rate-limitiert nach zu vielen Versuchen für denselben Token", async () => {
@@ -296,7 +367,7 @@ describe("claimParticipant", () => {
 
   it("gibt einen Fehler zurück, wenn participantId nicht zu dieser Gruppe gehört, kein Update", async () => {
     groupSingleMock.mockResolvedValue({
-      data: { id: "group-1" },
+      data: { id: "group-1", drawn_at: null },
       error: null,
     });
     participantsSingleResultMock.mockResolvedValue({
@@ -318,7 +389,7 @@ describe("claimParticipant", () => {
 
   it("gibt einen Fehler zurück, wenn participantId gar nicht existiert, kein Update", async () => {
     groupSingleMock.mockResolvedValue({
-      data: { id: "group-1" },
+      data: { id: "group-1", drawn_at: null },
       error: null,
     });
     participantsSingleResultMock.mockResolvedValue({
@@ -332,9 +403,72 @@ describe("claimParticipant", () => {
     expect(participantsUpdateMock).not.toHaveBeenCalled();
   });
 
+  it("lehnt einen Claim ab, sobald die Gruppe ausgelost ist - kein Update, kein Cookie", async () => {
+    groupSingleMock.mockResolvedValue({
+      data: { id: "group-1", drawn_at: "2026-12-01T10:00:00Z" },
+      error: null,
+    });
+    participantsSingleResultMock.mockResolvedValue({
+      data: { id: "p-1", group_id: "group-1" },
+      error: null,
+    });
+
+    const result = await claimParticipant("token-1", "p-1");
+
+    expect(result).toEqual({
+      error:
+        "Diese Gruppe wurde schon ausgelost. Es können keine neuen Namen mehr bestätigt werden.",
+    });
+    expect(groupSelectMock).toHaveBeenCalledWith("id, drawn_at");
+    expect(participantsUpdateMock).not.toHaveBeenCalled();
+    expect(cookieSetMock).not.toHaveBeenCalled();
+    expect(releaseAttemptMock).not.toHaveBeenCalled();
+  });
+
+  it(
+    "lehnt einen Claim ab, wenn es für die Gruppe schon Zuordnungen gibt - auch wenn drawn_at " +
+      "(z. B. per direktem RLS-Update der Organisator:in) wieder auf null steht",
+    async () => {
+      groupSingleMock.mockResolvedValue({
+        data: { id: "group-1", drawn_at: null },
+        error: null,
+      });
+      participantsSingleResultMock.mockResolvedValue({
+        data: { id: "p-1", group_id: "group-1" },
+        error: null,
+      });
+      assignmentsCountResultMock.mockReturnValue({ count: 3, error: null });
+
+      const result = await claimParticipant("token-1", "p-1");
+
+      expect(result).toEqual({
+        error:
+          "Diese Gruppe wurde schon ausgelost. Es können keine neuen Namen mehr bestätigt werden.",
+      });
+      expect(assignmentsCountEqMock).toHaveBeenCalledWith("group_id", "group-1");
+      // Nur die Anzahl - nie die Zuordnungs-Zeilen selbst.
+      expect(assignmentsSelectMock).not.toHaveBeenCalled();
+      expect(participantsUpdateMock).not.toHaveBeenCalled();
+      expect(cookieSetMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it("lehnt einen Claim ab, wenn die Zuordnungs-Prüfung fehlschlägt (im Zweifel sperren)", async () => {
+    groupSingleMock.mockResolvedValue({
+      data: { id: "group-1", drawn_at: null },
+      error: null,
+    });
+    assignmentsCountResultMock.mockReturnValue({ count: null, error: { message: "boom" } });
+
+    const result = await claimParticipant("token-1", "p-1");
+
+    expect(result?.error).toBeTruthy();
+    expect(participantsUpdateMock).not.toHaveBeenCalled();
+  });
+
   it("gibt eine Fehlermeldung zurück, wenn das Update 0 Zeilen betrifft (schon bestätigt)", async () => {
     groupSingleMock.mockResolvedValue({
-      data: { id: "group-1" },
+      data: { id: "group-1", drawn_at: null },
       error: null,
     });
     participantsSingleResultMock.mockResolvedValue({
@@ -361,7 +495,7 @@ describe("claimParticipant", () => {
 
   it("claimt erfolgreich, setzt das Cookie, gibt den claimToken zurück und gibt die Rate-Limit-Reservierung frei", async () => {
     groupSingleMock.mockResolvedValue({
-      data: { id: "group-1" },
+      data: { id: "group-1", drawn_at: null },
       error: null,
     });
     participantsSingleResultMock.mockResolvedValue({
@@ -387,7 +521,16 @@ describe("claimParticipant", () => {
     expect(cookieSetMock).toHaveBeenCalledWith(
       "wichtel_claim_group-1",
       "neuer-claim-token",
-      { httpOnly: true, sameSite: "lax", path: "/" },
+      {
+        httpOnly: true,
+        sameSite: "lax",
+        path: "/",
+        // Ein Jahr statt Sitzungs-Cookie: nach dem Losen gibt es kein
+        // Zuruecksetzen durch die Organisator:in mehr, der Cookie (bzw. der
+        // gespeicherte Link) ist dann der einzige Weg zurueck.
+        maxAge: 60 * 60 * 24 * 365,
+        secure: false,
+      },
     );
     // Erfolgreicher Claim gibt die Rate-Limit-Reservierung wieder frei (wie
     // ein erfolgreicher Login in auth.ts) - identifier ist der Einladungs-
@@ -398,7 +541,7 @@ describe("claimParticipant", () => {
 
   it("gibt bei zwei aufeinanderfolgenden erfolgreichen Claims (unterschiedliche Teilnehmer, gleicher Einladungs-Token) jeweils die eigene Reservierung frei", async () => {
     groupSingleMock.mockResolvedValue({
-      data: { id: "group-1" },
+      data: { id: "group-1", drawn_at: null },
       error: null,
     });
 

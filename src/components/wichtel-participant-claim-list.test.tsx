@@ -89,6 +89,34 @@ describe("WichtelParticipantClaimList", () => {
     );
   });
 
+  it("zeigt den persönlichen Link nach Erfolg als absolute URL mit Kopieren-Button", async () => {
+    const onClaim = vi.fn().mockResolvedValue({ claimToken: "token-123" });
+    render(<WichtelParticipantClaimList participants={participants} onClaim={onClaim} />);
+
+    fireEvent.click(screen.getByRole("button", { name: /Anna/ }));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: /bin ich/i }));
+
+    await waitFor(() =>
+      expect(
+        within(dialog).getByText(`${window.location.origin}/wichteln/p/token-123`),
+      ).not.toBeNull(),
+    );
+    expect(within(dialog).getByRole("button", { name: /link kopieren/i })).not.toBeNull();
+  });
+
+  it("zeigt nach dem Losen statt anklickbarer Namen nur einen Hinweis", () => {
+    const onClaim = vi.fn();
+    render(
+      <WichtelParticipantClaimList participants={participants} drawn onClaim={onClaim} />,
+    );
+
+    expect(screen.getByText("Diese Gruppe wurde schon ausgelost.")).not.toBeNull();
+    expect(screen.queryByRole("button", { name: /Anna/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Clara/ })).toBeNull();
+    expect(onClaim).not.toHaveBeenCalled();
+  });
+
   it("zeigt einen Fehler aus onClaim mit anim-in an, ohne den Dialog für andere Namen zu blockieren", async () => {
     const onClaim = vi
       .fn()

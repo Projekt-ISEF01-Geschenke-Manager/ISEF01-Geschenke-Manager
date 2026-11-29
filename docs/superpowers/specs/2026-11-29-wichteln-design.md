@@ -143,7 +143,8 @@ sensible Default-Entscheidungen geschlossen (statt offen zu bleiben):
 Cookie ist reine UX-Bequemlichkeit statt eigener Auth-Mechanismus,
 Namen müssen pro Gruppe eindeutig sein, ein Cookie pro Gruppe statt
 eines globalen, bestätigte Namen sind nicht mehr umbenennbar, und ein
-"Zugang zurücksetzen"-Rettungsweg für verlorene Cookies/Links. Lohnt
+"Zugang zurücksetzen"-Rettungsweg für verlorene Cookies/Links (nach dem
+finalen Review auf "nur vor dem Losen" beschränkt, siehe Admin-Dashboard). Lohnt
 sich beim Lesen gezielt zu prüfen.*
 
 ### Datenmodell
@@ -259,6 +260,13 @@ Die UI darf sich optisch an `gift-item`/`gift-form` orientieren
    Autorisierungs-Prinzip wie bei `toggleGiftStatusViaSharedLink`, ohne
    eine neue, eigene Session-Logik einzuführen.
 
+   Weitergeleitet wird nur, wenn der Cookie-Token noch zu einer
+   bestätigten Person genau dieser Gruppe gehört; ein veralteter Cookie
+   (nach Zurücksetzen/Entfernen) wird ignoriert und die normale
+   Namensliste angezeigt. Nach dem Losen zeigt die Beitreten-Seite keine
+   anklickbaren Namen mehr, sondern nur den Hinweis, dass schon ausgelost
+   wurde (`claimParticipant` lehnt dann ebenfalls ab).
+
 ### Persönliche Seite `/wichteln/p/[claimToken]`
 
 - Service-Role-Lookup über `claim_token`. Ungültig → generische 404.
@@ -285,16 +293,37 @@ Die UI darf sich optisch an `gift-item`/`gift-form` orientieren
   nie bestätigt, fällt einfach aus der Runde, blockiert sie aber nicht.
 - Gruppe löschen (vor dem Losen jederzeit; danach mit Warnhinweis, dass
   das auch alle Zuordnungen/Wunschlisten löscht).
-- **"Zugang zurücksetzen" pro Teilnehmer:in** (vor und nach dem Losen):
-  setzt nur `claim_token`/`claimed_at` auf `NULL` zurück — die
-  Organisator:in sieht dabei nie den Token selbst, nur den Namen in der
-  Liste. Die Person erscheint danach auf der Beitreten-Seite wieder als
-  unbestätigt und kann sich erneut über den Gruppen-Link bestätigen; da
-  `wichtel_wishes` und `wichtel_assignments` an die stabile
-  `participant_id` hängen (nicht an den Claim-Token), bleiben eigene
-  Wunschliste und — falls schon gelost — die eigene Zuordnung dabei
-  erhalten. Das ist der Rettungsweg für "Cookie gelöscht, Link verloren"
-  (bewusst kein E-Mail-Versand als Rettungsweg, siehe Non-Goals).
+- **"Zugang zurücksetzen" pro Teilnehmer:in** (**nur vor dem Losen**, nur
+  für bestätigte Namen, mit Bestätigungs-Popup): setzt nur
+  `claim_token`/`claimed_at` auf `NULL` zurück — die Organisator:in sieht
+  dabei nie den Token selbst, nur den Namen in der Liste. Die Person
+  erscheint danach auf der Beitreten-Seite wieder als unbestätigt und kann
+  sich erneut über den Gruppen-Link bestätigen; `wichtel_wishes` hängt an
+  der stabilen `participant_id` (nicht am Claim-Token), die eigene
+  Wunschliste bleibt dabei erhalten. Das ist der Rettungsweg für "Cookie
+  gelöscht, Link verloren" vor dem Losen (bewusst kein E-Mail-Versand als
+  Rettungsweg, siehe Non-Goals).
+
+  *Bewusste Umkehr (finales Branch-Review):* Ursprünglich sollte das
+  Zurücksetzen auch **nach** dem Losen funktionieren. Das widerspricht
+  aber der zentralen Zusage "nicht einmal die Organisator:in sieht fremde
+  Zuordnungen": Nach einem Zurücksetzen wäre der Name auf dem einen
+  Gruppen-Link wieder offen — und diesen Link hat die Organisator:in
+  selbst. Sie könnte den Namen bestätigen und, weil `wichtel_assignments`
+  an der `participant_id` hängt, die echte Zuordnung dieser Person lesen.
+  Ohne Konten lassen sich beide Ziele nicht gleichzeitig halten; die
+  Zusage hat Vorrang. Nach dem Losen lehnt `resetParticipantAccess` daher
+  ab (Button ausgeblendet), und `claimParticipant` nimmt nach dem Losen
+  generell keine Bestätigungen mehr an. Beide prüfen dafür nicht nur
+  `drawn_at` (das die Organisator:in über ihre eigene RLS-Update-Policy auf
+  `wichtel_groups` direkt zurücksetzen könnte), sondern zusätzlich, ob es
+  für die Gruppe schon `wichtel_assignments`-Zeilen gibt (nur die Anzahl).
+  Damit ist nach dem Losen der
+  **eigene gespeicherte Link** der Rettungsweg — deshalb ist der Cookie
+  ein Jahr gültig (statt nur für die Browser-Sitzung), der persönliche
+  Link wird als absolute URL mit Kopieren-Button angezeigt und steht
+  zusätzlich jederzeit auf der persönlichen Seite selbst (zum Speichern
+  für ein weiteres Gerät).
 - Einen bereits bestätigten Namen (`claim_token` gesetzt) kann die
   Organisator:in vor dem Losen zwar noch entfernen, aber **nicht mehr
   umbenennen** — ein Rename würde den schon ausgegebenen persönlichen

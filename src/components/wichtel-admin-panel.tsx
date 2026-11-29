@@ -399,6 +399,7 @@ function ParticipantRow({
   const [isRemovePending, startRemove] = useTransition();
   const [removeRef, startRemoveAnim, cancelRemoveAnim] = useRemoveAnimation<HTMLLIElement>();
 
+  const resetDialogRef = useRef<HTMLDialogElement>(null);
   const [resetError, setResetError] = useState<string | null>(null);
   const [resetDone, setResetDone] = useState(false);
   const [isResetPending, startReset] = useTransition();
@@ -427,6 +428,7 @@ function ParticipantRow({
   function handleResetAccess() {
     setResetError(null);
     setResetDone(false);
+    resetDialogRef.current?.close();
     startReset(async () => {
       // Rueckgabewert enthaelt (siehe resetParticipantAccess in
       // wichteln-admin.ts) nie den alten/neuen claim_token - entsprechend
@@ -478,14 +480,21 @@ function ParticipantRow({
       </div>
 
       <div className="flex shrink-0 flex-wrap gap-1.5">
-        <button
-          type="button"
-          onClick={handleResetAccess}
-          disabled={isResetPending}
-          className="btn btn-secondary btn-sm"
-        >
-          {isResetPending ? "Wird zurückgesetzt …" : "Zugang zurücksetzen"}
-        </button>
+        {/* Nur vor dem Losen und nur fuer bestaetigte Namen: Nach dem Losen
+            koennte die Organisator:in den wieder offenen Namen sonst ueber
+            den Gruppen-Link selbst bestaetigen und die fremde Zuordnung
+            lesen (Server-Action lehnt das ebenfalls ab); bei einem nie
+            bestaetigten Namen gibt es nichts zurueckzusetzen. */}
+        {!isDrawn && participant.claimed && (
+          <button
+            type="button"
+            onClick={() => resetDialogRef.current?.showModal()}
+            disabled={isResetPending}
+            className="btn btn-secondary btn-sm"
+          >
+            {isResetPending ? "Wird zurückgesetzt …" : "Zugang zurücksetzen"}
+          </button>
+        )}
         {!isDrawn && (
           <button
             type="button"
@@ -496,6 +505,34 @@ function ParticipantRow({
           </button>
         )}
       </div>
+
+      <Modal dialogRef={resetDialogRef} title="Zugang zurücksetzen">
+        <p className="text-sm">
+          Zugang von „{participant.name}“ wirklich zurücksetzen?
+        </p>
+        <p className="mt-2 text-xs text-muted">
+          Der bisherige persönliche Link funktioniert danach nicht mehr. Der
+          Name kann über den Gruppen-Link neu bestätigt werden, die Wünsche
+          bleiben erhalten. Nach dem Losen ist das nicht mehr möglich.
+        </p>
+        <div className="mt-4 flex justify-end gap-3">
+          <button
+            type="button"
+            onClick={() => resetDialogRef.current?.close()}
+            className="btn btn-secondary btn-sm"
+          >
+            Abbrechen
+          </button>
+          <button
+            type="button"
+            onClick={handleResetAccess}
+            disabled={isResetPending}
+            className="btn btn-primary btn-sm"
+          >
+            {isResetPending ? "Wird zurückgesetzt …" : "Zurücksetzen"}
+          </button>
+        </div>
+      </Modal>
 
       <Modal dialogRef={dialogRef} title="Teilnehmer:in entfernen">
         <p className="text-sm">

@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { Modal } from "@/components/modal";
+import { CopyableLink } from "@/components/copyable-link";
 import type { JoinGroupView, ClaimParticipantState } from "@/app/actions/wichteln-public";
 
 type Participant = NonNullable<JoinGroupView>["participants"][number];
@@ -14,9 +15,13 @@ type Participant = NonNullable<JoinGroupView>["participants"][number];
 // *-public-Aktionen ueblich (siehe wichteln-public.ts).
 export function WichtelParticipantClaimList({
   participants,
+  drawn = false,
   onClaim,
 }: {
   participants: Participant[];
+  // Nach dem Losen nimmt claimParticipant keine Bestaetigungen mehr an -
+  // die Namen werden dann gar nicht erst anklickbar angeboten.
+  drawn?: boolean;
   onClaim: (participantId: string) => Promise<ClaimParticipantState>;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -47,6 +52,19 @@ export function WichtelParticipantClaimList({
         setError(result?.error ?? "Das hat leider nicht geklappt.");
       }
     });
+  }
+
+  if (drawn) {
+    return (
+      <div className="surface-dashed flex flex-col gap-1 rounded-xl p-5">
+        <p className="font-semibold text-heading">Diese Gruppe wurde schon ausgelost.</p>
+        <p className="text-sm text-muted">
+          Es können keine Namen mehr bestätigt werden. Wenn du schon dabei
+          bist, öffne deinen persönlichen Link, den du beim Bestätigen
+          bekommen hast.
+        </p>
+      </div>
+    );
   }
 
   return (
@@ -108,12 +126,14 @@ export function WichtelParticipantClaimList({
         {claimToken && (
           <>
             <p className="text-sm">
-              Bestätigt! Das ist dein persönlicher Link - merk ihn dir gut
-              oder kopiere ihn, er wird hier nicht erneut angezeigt:
+              Bestätigt! Das ist dein persönlicher Link - speichere ihn gut
+              (z. B. als Lesezeichen). Nur mit ihm kommst du auf einem anderen
+              Gerät wieder auf deine Seite; du findest ihn dort auch jederzeit
+              wieder.
             </p>
-            <p className="mt-2 rounded-lg border border-input-border bg-input-bg px-2.5 py-1.5 text-sm break-all">
-              {`/wichteln/p/${claimToken}`}
-            </p>
+            <div className="mt-2">
+              <CopyableLink path={`/wichteln/p/${claimToken}`} />
+            </div>
             <div className="mt-4 flex justify-end">
               <Link href={`/wichteln/p/${claimToken}`} className="btn btn-primary btn-sm">
                 Weiter zu meiner Seite

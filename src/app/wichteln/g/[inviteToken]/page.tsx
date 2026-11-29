@@ -1,4 +1,3 @@
-import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -37,13 +36,13 @@ export default async function WichtelJoinPage({
   // bestaetigt (Cookie aus claimParticipant), bringt ein erneuter Besuch
   // des Einladungslinks sie direkt zurueck zu ihrer persoenlichen Seite,
   // statt ihr wieder die ganze Namensliste zu zeigen - reine Bequemlichkeit,
-  // kein Sicherheitsmechanismus (der Cookie ist der einzige Nachweis, wer
-  // man ist, siehe claimParticipant).
-  const existingClaimToken = (await cookies()).get(
-    `wichtel_claim_${group.groupId}`,
-  )?.value;
-  if (existingClaimToken) {
-    redirect(`/wichteln/p/${existingClaimToken}`);
+  // kein Sicherheitsmechanismus. getGroupForJoin liefert ownClaimToken nur,
+  // wenn der Cookie-Token noch zu einer bestaetigten Person GENAU DIESER
+  // Gruppe gehoert; ein veralteter Cookie (nach Zuruecksetzen/Entfernen)
+  // wird ignoriert und die normale Namensliste gezeigt, statt in eine 404
+  // ohne Rueckweg weiterzuleiten.
+  if (group.ownClaimToken) {
+    redirect(`/wichteln/p/${group.ownClaimToken}`);
   }
 
   const onClaim = claimParticipant.bind(null, inviteToken);
@@ -56,14 +55,17 @@ export default async function WichtelJoinPage({
           <h1 className="text-[34px] leading-tight font-bold text-h1">
             {group.groupName}
           </h1>
-          <p className="text-sm text-muted">
-            Welcher Name in dieser Liste bist du? Nach deiner Bestätigung
-            bekommst du einen persönlichen Link für deine Wunschliste.
-          </p>
+          {!group.drawn && (
+            <p className="text-sm text-muted">
+              Welcher Name in dieser Liste bist du? Nach deiner Bestätigung
+              bekommst du einen persönlichen Link für deine Wunschliste.
+            </p>
+          )}
         </div>
 
         <WichtelParticipantClaimList
           participants={group.participants}
+          drawn={group.drawn}
           onClaim={onClaim}
         />
       </main>

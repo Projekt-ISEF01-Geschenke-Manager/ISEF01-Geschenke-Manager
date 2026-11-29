@@ -153,6 +153,11 @@ const exclusionsDeleteResultMock = vi.fn();
 // TypeError auffliegen, nicht nur mit einer falschen Erwartung.
 const assignmentsInsertMock = vi.fn();
 const assignmentsInsertResultMock = vi.fn();
+// Einzige lesende Ausnahme: resetParticipantAccess prueft, OB es schon
+// Zuordnungen gibt - ausschliesslich als Anzahl (head: true). Die Mock-Kette
+// wirft bei jedem select ohne head: true, liefert also nie Zeilen.
+const assignmentsCountEqMock = vi.fn();
+const assignmentsCountResultMock = vi.fn();
 
 vi.mock("@/lib/supabase/service", () => ({
   createServiceClient: () => ({
@@ -299,6 +304,17 @@ vi.mock("@/lib/supabase/service", () => ({
             assignmentsInsertMock(values);
             return Promise.resolve(assignmentsInsertResultMock());
           },
+          select: (_columns: string, options?: { count?: string; head?: boolean }) => {
+            if (options?.head !== true) {
+              throw new Error("wichtel_assignments darf nur als Anzahl (head: true) gelesen werden");
+            }
+            return {
+              eq: (column: string, value: unknown) => {
+                assignmentsCountEqMock(column, value);
+                return Promise.resolve(assignmentsCountResultMock());
+              },
+            };
+          },
         };
       }
       throw new Error(`Unerwartete Tabelle (Service-Client) in Test: ${table}`);
@@ -380,6 +396,9 @@ function resetAllMocks() {
   exclusionsDeleteResultMock.mockReset();
   assignmentsInsertMock.mockClear();
   assignmentsInsertResultMock.mockReset();
+  assignmentsCountEqMock.mockClear();
+  assignmentsCountResultMock.mockReset();
+  assignmentsCountResultMock.mockReturnValue({ count: 0, error: null });
   drawAssignmentsMock.mockReset();
 }
 
@@ -1200,29 +1219,70 @@ describe("resetParticipantAccess", () => {
       });
       expect(participantsUpdateEqIdMock).toHaveBeenCalledWith("id", "p-1");
       expect(participantsUpdateEqGroupMock).toHaveBeenCalledWith("group_id", "group-1");
-      // wichtel_wishes/wichtel_assignments werden an keiner Stelle angefasst -
-      // sie haengen an der stabilen participant_id, nicht am Claim-Token.
+      // wichtel_wishes wird nicht angefasst (haengt an der stabilen
+      // participant_id), wichtel_assignments nur als Existenz-Pruefung fuer
+      // genau diese Gruppe (keine Zeilen, siehe Mock).
       expect(serviceFromCallsMock).not.toHaveBeenCalledWith("wichtel_wishes");
-      expect(serviceFromCallsMock).not.toHaveBeenCalledWith("wichtel_assignments");
+      expect(assignmentsCountEqMock).toHaveBeenCalledWith("group_id", "group-1");
+      expect(assignmentsInsertMock).not.toHaveBeenCalled();
     },
   );
 
-  it("funktioniert genauso NACH dem Losen (drawn_at gesetzt) - kein Gate", async () => {
+  it(
+    "lehnt das Zurücksetzen ab, wenn es schon Zuordnungen gibt - auch wenn drawn_at " +
+      "(z. B. per direktem RLS-Update der Organisator:in) wieder auf null steht",
+    async () => {
+      requireUserMock.mockResolvedValue(authResult());
+      authGroupsSingleResultMock.mockResolvedValue({
+        data: { id: "group-1", drawn_at: null },
+        error: null,
+      });
+      assignmentsCountResultMock.mockReturnValue({ count: 4, error: null });
+
+      const result = await resetParticipantAccess("group-1", "p-1");
+
+      expect(result).toEqual({
+        error: "Der Zugang kann nach dem Losen nicht mehr zurückgesetzt werden.",
+      });
+      expect(participantsUpdateMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it("lehnt das Zurücksetzen ab, wenn die Zuordnungs-Prüfung fehlschlägt (im Zweifel sperren)", async () => {
     requireUserMock.mockResolvedValue(authResult());
     authGroupsSingleResultMock.mockResolvedValue({
-      data: { id: "group-1", drawn_at: "2026-12-01T00:00:00Z" },
+      data: { id: "group-1", drawn_at: null },
       error: null,
     });
-    participantsUpdateResultMock.mockResolvedValue({ error: null });
+    assignmentsCountResultMock.mockReturnValue({ count: null, error: { message: "boom" } });
 
     const result = await resetParticipantAccess("group-1", "p-1");
 
-    expect(result).toBeUndefined();
-    expect(participantsUpdateMock).toHaveBeenCalledWith({
-      claim_token: null,
-      claimed_at: null,
-    });
+    expect(result?.error).toBeTruthy();
+    expect(participantsUpdateMock).not.toHaveBeenCalled();
   });
+
+  it(
+    "lehnt das Zurücksetzen NACH dem Losen (drawn_at gesetzt) ab, ohne den Service-Client anzufassen - " +
+      "sonst könnte die Organisator:in den Namen selbst neu bestätigen und die fremde Zuordnung lesen",
+    async () => {
+      requireUserMock.mockResolvedValue(authResult());
+      authGroupsSingleResultMock.mockResolvedValue({
+        data: { id: "group-1", drawn_at: "2026-12-01T00:00:00Z" },
+        error: null,
+      });
+      participantsUpdateResultMock.mockResolvedValue({ error: null });
+
+      const result = await resetParticipantAccess("group-1", "p-1");
+
+      expect(result).toEqual({
+        error: "Der Zugang kann nach dem Losen nicht mehr zurückgesetzt werden.",
+      });
+      expect(serviceFromCallsMock).not.toHaveBeenCalled();
+      expect(participantsUpdateMock).not.toHaveBeenCalled();
+      expect(revalidatePathMock).not.toHaveBeenCalled();
+    },
+  );
 });
 
 describe("deleteGroup", () => {
