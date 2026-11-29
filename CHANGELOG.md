@@ -5,6 +5,9 @@ ergänzt der Workflow [`.github/workflows/changelog.yml`](.github/workflows/chan
 hier automatisch einen Eintrag mit PR-Titel und -Nummer. Kein manueller
 Schritt vor dem Merge nötig.
 
+## 2026-11-29
+- Docs: README auf den aktuellen Projektstand bringen (#226)
+
 ## 2026-11-27
 - Fix: Link-Vorschau bei fehlendem Wert nachholen (#225)
 - Feature: Automatische Bild-Vorschau vom hinterlegten Link (#224)
