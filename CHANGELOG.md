@@ -6,6 +6,7 @@ hier automatisch einen Eintrag mit PR-Titel und -Nummer. Kein manueller
 Schritt vor dem Merge nötig.
 
 ## 2026-11-29
+- Feature: Wichteln (Secret-Santa-Verlosung) für Gruppen (#227)
 - Docs: README auf den aktuellen Projektstand bringen (#226)
 
 ## 2026-11-27
