@@ -2,7 +2,11 @@
 
 import { cookies } from "next/headers";
 import { createServiceClient } from "@/lib/supabase/service";
-import { checkAndRecordAttempt, RATE_LIMIT_MESSAGE } from "@/lib/rate-limit";
+import {
+  checkAndRecordAttempt,
+  releaseAttempt,
+  RATE_LIMIT_MESSAGE,
+} from "@/lib/rate-limit";
 
 // Oeffentliche, unauthentifizierte Aktionen fuer das Beitreten zu einer
 // Wichtel-Gruppe (Einladungslink). Wie bei toggleGiftStatusViaSharedLink
@@ -64,14 +68,21 @@ export async function claimParticipant(
   inviteToken: string,
   participantId: string,
 ): Promise<ClaimParticipantState> {
-  const { limited } = await checkAndRecordAttempt(
+  // maxAttempts bewusst bei 20 belassen (wie "shared-status-toggle") -
+  // identifier ist der Einladungs-Token, den sich alle Teilnehmenden einer
+  // Gruppe teilen. Ein erfolgreicher Claim gibt die Reservierung deshalb
+  // wieder frei (wie beim Login in auth.ts), damit ein legitimer Beitritt
+  // nicht selbst dazu beitraegt, den Rest der Gruppe auszusperren -
+  // fehlgeschlagene/boesartige Versuche zaehlen weiterhin gegen das Limit.
+  const rateLimit = await checkAndRecordAttempt(
     "wichteln-claim",
     inviteToken,
     { maxAttempts: 20 },
   );
-  if (limited) {
+  if (rateLimit.limited) {
     return { error: RATE_LIMIT_MESSAGE };
   }
+  const { attemptId } = rateLimit;
 
   const supabase = createServiceClient();
 
@@ -117,6 +128,8 @@ export async function claimParticipant(
   if (error || !data) {
     return { error: ALREADY_CLAIMED_ERROR };
   }
+
+  await releaseAttempt(attemptId);
 
   (await cookies()).set(`wichtel_claim_${group.id}`, data.claim_token, {
     httpOnly: true,
