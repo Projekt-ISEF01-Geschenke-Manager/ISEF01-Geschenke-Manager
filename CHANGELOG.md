@@ -6,6 +6,7 @@ hier automatisch einen Eintrag mit PR-Titel und -Nummer. Kein manueller
 Schritt vor dem Merge nötig.
 
 ## 2026-12-01
+- Feature: Subtiler Hinweis auf den persönlichen Wichtel-Link (#229)
 - Feature: Freier Namens-Beitritt beim Wichteln, Wunsch bearbeiten (#228)
 
 ## 2026-11-29
