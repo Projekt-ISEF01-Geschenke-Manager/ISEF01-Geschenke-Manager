@@ -236,6 +236,13 @@ export async function joinGroupWithNewName(
     };
   }
 
+  // Anders als bei claimParticipant wird die Reservierung hier bewusst NIE
+  // freigegeben, auch nicht bei Erfolg: Dort ist ein erfolgreicher Claim von
+  // Natur aus begrenzt (es gibt nur so viele vorgegebene Namen wie die
+  // Organisator:in eingetragen hat), hier legt jeder erfolgreiche Aufruf
+  // eine komplett NEUE, schon bestätigte Person an - ohne diese Bremse
+  // könnte jede:r mit dem Einladungslink beliebig viele erfundene, sofort
+  // auslosbare Identitäten anlegen.
   const rateLimit = await checkAndRecordAttempt(
     "wichteln-claim",
     inviteToken,
@@ -244,7 +251,6 @@ export async function joinGroupWithNewName(
   if (rateLimit.limited) {
     return { error: RATE_LIMIT_MESSAGE };
   }
-  const { attemptId } = rateLimit;
 
   const supabase = createServiceClient();
 
@@ -308,8 +314,6 @@ export async function joinGroupWithNewName(
     // freundliche Meldung statt der rohen DB-Fehlermeldung.
     return { error: nameTakenError(trimmedName) };
   }
-
-  await releaseAttempt(attemptId);
 
   (await cookies()).set(claimCookieName(group.id), data.claim_token, {
     httpOnly: true,

@@ -762,8 +762,7 @@ describe("joinGroupWithNewName", () => {
   );
 
   it(
-    "legt erfolgreich eine neue, schon bestätigte Person an, setzt das Cookie und " +
-      "gibt die Rate-Limit-Reservierung frei",
+    "legt erfolgreich eine neue, schon bestätigte Person an und setzt das Cookie",
     async () => {
       groupSingleMock.mockResolvedValue({
         data: { id: "group-1", drawn_at: null },
@@ -790,7 +789,27 @@ describe("joinGroupWithNewName", () => {
         "neuer-claim-token",
         expect.objectContaining({ maxAge: 60 * 60 * 24 * 365 }),
       );
-      expect(releaseAttemptMock).toHaveBeenCalledWith("attempt-1");
+    },
+  );
+
+  it(
+    "gibt die Rate-Limit-Reservierung NIE frei, auch nicht bei Erfolg - anders als " +
+      "claimParticipant legt jeder erfolgreiche Aufruf eine komplett neue Identität an, " +
+      "ohne diese Bremse könnte man beliebig viele erfundene, auslosbare Personen anlegen",
+    async () => {
+      groupSingleMock.mockResolvedValue({
+        data: { id: "group-1", drawn_at: null },
+        error: null,
+      });
+      participantsListResultMock.mockResolvedValue({ data: [], error: null });
+      participantsInsertSingleMock.mockResolvedValue({
+        data: { claim_token: "neuer-claim-token" },
+        error: null,
+      });
+
+      await joinGroupWithNewName("token-1", "Jamie");
+
+      expect(releaseAttemptMock).not.toHaveBeenCalled();
     },
   );
 });
