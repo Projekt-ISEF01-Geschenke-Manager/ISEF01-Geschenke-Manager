@@ -92,7 +92,9 @@ function WichtelWishRow({
           action={onSave}
           wishId={wish.id}
           initialValues={{ title: wish.title, link: wish.link }}
-          onCancel={() => setIsEditing(false)}
+          onCancel={() => {
+            setIsEditing(false);
+          }}
         />
       </li>
     );
@@ -117,7 +119,9 @@ function WichtelWishRow({
           {onSave && (
             <button
               type="button"
-              onClick={() => setIsEditing(true)}
+              onClick={() => {
+                setIsEditing(true);
+              }}
               disabled={isPending}
               className="btn btn-secondary btn-sm"
             >
