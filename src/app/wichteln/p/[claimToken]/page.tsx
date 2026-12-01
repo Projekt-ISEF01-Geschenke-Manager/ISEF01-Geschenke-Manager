@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { Bookmark } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { WichtelWishForm } from "@/components/wichtel-wish-form";
@@ -67,6 +68,16 @@ export default async function WichtelPersonalPage({
               freuen würdest.
             </p>
           )}
+          {/* Subtiler, immer sichtbarer Hinweis (ohne Scrollen) auf den
+              persönlichen Link weiter unten - der ist sonst leicht zu
+              übersehen, aber nach dem Losen der einzige Weg zurück. */}
+          <a
+            href="#dein-link"
+            className="flex w-fit items-center gap-1.5 text-xs text-muted"
+          >
+            <Bookmark className="h-3.5 w-3.5 shrink-0" />
+            Vergiss nicht, deinen persönlichen Link zu speichern (weiter unten)
+          </a>
         </div>
 
         {participant.phase === "assigned" && (
