@@ -2,7 +2,11 @@ import { notFound, redirect } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { WichtelParticipantClaimList } from "@/components/wichtel-participant-claim-list";
-import { getGroupForJoin, claimParticipant } from "@/app/actions/wichteln-public";
+import {
+  getGroupForJoin,
+  claimParticipant,
+  joinGroupWithNewName,
+} from "@/app/actions/wichteln-public";
 
 // Oeffentliche, unauthentifizierte Seite hinter dem Einladungslink einer
 // Wichtel-Gruppe - soll wie /teilen/[token] nicht in Suchmaschinen landen
@@ -46,6 +50,7 @@ export default async function WichtelJoinPage({
   }
 
   const onClaim = claimParticipant.bind(null, inviteToken);
+  const onJoinWithNewName = joinGroupWithNewName.bind(null, inviteToken);
 
   return (
     <>
@@ -57,8 +62,10 @@ export default async function WichtelJoinPage({
           </h1>
           {!group.drawn && (
             <p className="text-sm text-muted">
-              Welcher Name in dieser Liste bist du? Nach deiner Bestätigung
-              bekommst du einen persönlichen Link für deine Wunschliste.
+              Welcher Name in dieser Liste bist du? Steht er noch nicht
+              drin, trag ihn weiter unten selbst ein. Nach deiner
+              Bestätigung bekommst du einen persönlichen Link für deine
+              Wunschliste.
             </p>
           )}
         </div>
@@ -67,6 +74,7 @@ export default async function WichtelJoinPage({
           participants={group.participants}
           drawn={group.drawn}
           onClaim={onClaim}
+          onJoinWithNewName={onJoinWithNewName}
         />
       </main>
       <SiteFooter />

@@ -41,6 +41,12 @@ const participantsUpdateIsMock = vi.fn();
 const participantsUpdateSelectMock = vi.fn();
 const participantsUpdateSingleMock = vi.fn();
 
+// Mocks fuer den Insert-Pfad von "wichtel_participants" (joinGroupWithNewName
+// - neuer, selbst eingetragener Name statt Bestaetigen eines vorgegebenen).
+const participantsInsertMock = vi.fn();
+const participantsInsertSelectMock = vi.fn();
+const participantsInsertSingleMock = vi.fn();
+
 // Mocks fuer "wichtel_assignments" (select(...).eq(...).single(), fuer
 // getParticipantByClaimToken nach dem Losen).
 const assignmentsSelectMock = vi.fn();
@@ -65,6 +71,13 @@ const wishesDeleteMock = vi.fn();
 const wishesDeleteEqIdMock = vi.fn();
 const wishesDeleteEqParticipantMock = vi.fn();
 const wishesDeleteResultMock = vi.fn();
+
+// Mocks fuer den Update-Pfad von "wichtel_wishes" (upsertWish im
+// Bearbeiten-Modus - wishId gesetzt).
+const wishesUpdateMock = vi.fn();
+const wishesUpdateEqIdMock = vi.fn();
+const wishesUpdateEqParticipantMock = vi.fn();
+const wishesUpdateResultMock = vi.fn();
 
 function participantsEqChain(column: string, value: unknown) {
   participantsSelectEqMock(column, value);
@@ -131,6 +144,15 @@ vi.mock("@/lib/supabase/service", () => ({
               },
             };
           },
+          insert: (values: unknown) => {
+            participantsInsertMock(values);
+            return {
+              select: (cols: string) => {
+                participantsInsertSelectMock(cols);
+                return { single: participantsInsertSingleMock };
+              },
+            };
+          },
         };
       }
       if (table === "wichtel_assignments") {
@@ -183,6 +205,20 @@ vi.mock("@/lib/supabase/service", () => ({
               },
             };
           },
+          update: (values: unknown) => {
+            wishesUpdateMock(values);
+            return {
+              eq: (column: string, value: unknown) => {
+                wishesUpdateEqIdMock(column, value);
+                return {
+                  eq: (column2: string, value2: unknown) => {
+                    wishesUpdateEqParticipantMock(column2, value2);
+                    return Promise.resolve(wishesUpdateResultMock());
+                  },
+                };
+              },
+            };
+          },
         };
       }
       throw new Error(`Unerwartete Tabelle in Test: ${table}`);
@@ -193,6 +229,7 @@ vi.mock("@/lib/supabase/service", () => ({
 const {
   getGroupForJoin,
   claimParticipant,
+  joinGroupWithNewName,
   getParticipantByClaimToken,
   upsertWish,
   deleteWish,
@@ -586,6 +623,178 @@ describe("claimParticipant", () => {
   });
 });
 
+describe("joinGroupWithNewName", () => {
+  beforeEach(() => {
+    checkAndRecordAttemptMock.mockReset();
+    checkAndRecordAttemptMock.mockResolvedValue({
+      limited: false,
+      attemptId: "attempt-1",
+    });
+    releaseAttemptMock.mockReset();
+    cookieSetMock.mockClear();
+    groupSelectMock.mockClear();
+    groupEqMock.mockClear();
+    groupSingleMock.mockReset();
+    participantsSelectMock.mockClear();
+    participantsSelectEqMock.mockClear();
+    participantsListResultMock.mockReset();
+    participantsInsertMock.mockClear();
+    participantsInsertSelectMock.mockClear();
+    participantsInsertSingleMock.mockReset();
+    assignmentsCountEqMock.mockClear();
+    assignmentsCountResultMock.mockReset();
+    assignmentsCountResultMock.mockReturnValue({ count: 0, error: null });
+  });
+
+  it("lehnt einen leeren Namen ab, ohne Rate-Limit oder DB-Zugriff", async () => {
+    const result = await joinGroupWithNewName("token-1", "   ");
+
+    expect(result?.error).toBeTruthy();
+    expect(checkAndRecordAttemptMock).not.toHaveBeenCalled();
+    expect(groupSelectMock).not.toHaveBeenCalled();
+  });
+
+  it("lehnt einen zu langen Namen ab, ohne Rate-Limit oder DB-Zugriff", async () => {
+    const result = await joinGroupWithNewName("token-1", "x".repeat(81));
+
+    expect(result?.error).toBeTruthy();
+    expect(checkAndRecordAttemptMock).not.toHaveBeenCalled();
+  });
+
+  it("ist rate-limitiert nach zu vielen Versuchen für denselben Einladungs-Token", async () => {
+    checkAndRecordAttemptMock.mockResolvedValue({
+      limited: true,
+      attemptId: null,
+    });
+
+    const result = await joinGroupWithNewName("token-1", "Jamie");
+
+    expect(result?.error).toMatch(/zu viele versuche/i);
+    expect(checkAndRecordAttemptMock).toHaveBeenCalledWith(
+      "wichteln-claim",
+      "token-1",
+      { maxAttempts: 20 },
+    );
+    expect(groupSelectMock).not.toHaveBeenCalled();
+    expect(participantsInsertMock).not.toHaveBeenCalled();
+  });
+
+  it("gibt einen Fehler zurück für einen unbekannten inviteToken, kein Insert", async () => {
+    groupSingleMock.mockResolvedValue({ data: null, error: null });
+
+    const result = await joinGroupWithNewName("token-unbekannt", "Jamie");
+
+    expect(result?.error).toBeTruthy();
+    expect(participantsInsertMock).not.toHaveBeenCalled();
+  });
+
+  it("lehnt einen Beitritt ab, sobald die Gruppe ausgelost ist - kein Insert, kein Cookie", async () => {
+    groupSingleMock.mockResolvedValue({
+      data: { id: "group-1", drawn_at: "2026-12-01T10:00:00Z" },
+      error: null,
+    });
+
+    const result = await joinGroupWithNewName("token-1", "Jamie");
+
+    expect(result?.error).toMatch(/schon ausgelost/i);
+    expect(participantsInsertMock).not.toHaveBeenCalled();
+    expect(cookieSetMock).not.toHaveBeenCalled();
+  });
+
+  it(
+    "lehnt einen Beitritt ab, wenn es für die Gruppe schon Zuordnungen gibt - auch wenn " +
+      "drawn_at (z. B. per direktem RLS-Update der Organisator:in) wieder auf null steht",
+    async () => {
+      groupSingleMock.mockResolvedValue({
+        data: { id: "group-1", drawn_at: null },
+        error: null,
+      });
+      assignmentsCountResultMock.mockReturnValue({ count: 2, error: null });
+
+      const result = await joinGroupWithNewName("token-1", "Jamie");
+
+      expect(result?.error).toMatch(/schon ausgelost/i);
+      expect(assignmentsCountEqMock).toHaveBeenCalledWith("group_id", "group-1");
+      expect(participantsInsertMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it(
+    "lehnt einen in dieser Gruppe schon vergebenen Namen ab (Groß/Kleinschreibung " +
+      "ignorierend), ohne einen Insert zu versuchen",
+    async () => {
+      groupSingleMock.mockResolvedValue({
+        data: { id: "group-1", drawn_at: null },
+        error: null,
+      });
+      participantsListResultMock.mockResolvedValue({
+        data: [{ name: "Anna" }],
+        error: null,
+      });
+
+      const result = await joinGroupWithNewName("token-1", "anna");
+
+      expect(result?.error).toMatch(/schon vergeben/i);
+      expect(participantsSelectEqMock).toHaveBeenCalledWith("group_id", "group-1");
+      expect(participantsInsertMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it(
+    "fängt eine Race Condition beim Insert (unique(group_id, name) schlägt trotz " +
+      "Vorab-Prüfung zu) mit derselben freundlichen Meldung ab",
+    async () => {
+      groupSingleMock.mockResolvedValue({
+        data: { id: "group-1", drawn_at: null },
+        error: null,
+      });
+      participantsListResultMock.mockResolvedValue({ data: [], error: null });
+      participantsInsertSingleMock.mockResolvedValue({
+        data: null,
+        error: { message: "duplicate key value violates unique constraint" },
+      });
+
+      const result = await joinGroupWithNewName("token-1", "Jamie");
+
+      expect(result?.error).toMatch(/schon vergeben/i);
+      expect(cookieSetMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it(
+    "legt erfolgreich eine neue, schon bestätigte Person an, setzt das Cookie und " +
+      "gibt die Rate-Limit-Reservierung frei",
+    async () => {
+      groupSingleMock.mockResolvedValue({
+        data: { id: "group-1", drawn_at: null },
+        error: null,
+      });
+      participantsListResultMock.mockResolvedValue({
+        data: [{ name: "Anna" }],
+        error: null,
+      });
+      participantsInsertSingleMock.mockResolvedValue({
+        data: { claim_token: "neuer-claim-token" },
+        error: null,
+      });
+
+      const result = await joinGroupWithNewName("token-1", "  Jamie  ");
+
+      expect(result).toEqual({ claimToken: "neuer-claim-token" });
+      // Name wird getrimmt gespeichert.
+      expect(participantsInsertMock).toHaveBeenCalledWith(
+        expect.objectContaining({ group_id: "group-1", name: "Jamie" }),
+      );
+      expect(cookieSetMock).toHaveBeenCalledWith(
+        "wichtel_claim_group-1",
+        "neuer-claim-token",
+        expect.objectContaining({ maxAge: 60 * 60 * 24 * 365 }),
+      );
+      expect(releaseAttemptMock).toHaveBeenCalledWith("attempt-1");
+    },
+  );
+});
+
 describe("getParticipantByClaimToken", () => {
   beforeEach(() => {
     participantsSelectMock.mockClear();
@@ -735,8 +944,18 @@ describe("upsertWish", () => {
     participantsSingleResultMock.mockReset();
     wishesInsertMock.mockClear();
     wishesInsertResultMock.mockReset();
+    wishesUpdateMock.mockClear();
+    wishesUpdateEqIdMock.mockClear();
+    wishesUpdateEqParticipantMock.mockClear();
+    wishesUpdateResultMock.mockReset();
     revalidatePathMock.mockClear();
   });
+
+  function wishFormDataWithId(wishId: string, title?: string, link?: string) {
+    const fd = wishFormData(title, link);
+    fd.set("wishId", wishId);
+    return fd;
+  }
 
   it("lehnt einen leeren Titel ab, ohne Rate-Limit oder DB-Zugriff", async () => {
     const result = await upsertWish(
@@ -858,8 +1077,60 @@ describe("upsertWish", () => {
       // revalidatePath muss mit dem claimToken aus dem Argument laufen, nicht
       // z. B. mit der participantId oder einem anderen Wert.
       expect(revalidatePathMock).toHaveBeenCalledWith("/wichteln/p/token-1");
+      expect(wishesUpdateMock).not.toHaveBeenCalled();
     },
   );
+
+  it(
+    "bearbeitet (statt anzulegen), wenn ein wishId-Feld mitkommt - der " +
+      "participant_id-Filter im selben update()-Aufruf wie die wishId verhindert " +
+      "das Bearbeiten fremder Wünsche, gleiches Prinzip wie bei deleteWish",
+    async () => {
+      participantsSingleResultMock.mockResolvedValue({
+        data: { id: "p-1" },
+        error: null,
+      });
+      wishesUpdateResultMock.mockResolvedValue({ error: null });
+
+      const fd = wishFormDataWithId(
+        "wish-1",
+        "Neuer Titel",
+        "https://example.com/neu",
+      );
+
+      const result = await upsertWish("token-1", undefined, fd);
+
+      expect(result).toEqual({ success: true });
+      expect(wishesInsertMock).not.toHaveBeenCalled();
+      expect(wishesUpdateMock).toHaveBeenCalledWith({
+        title: "Neuer Titel",
+        link: "https://example.com/neu",
+      });
+      expect(wishesUpdateEqIdMock).toHaveBeenCalledWith("id", "wish-1");
+      expect(wishesUpdateEqParticipantMock).toHaveBeenCalledWith(
+        "participant_id",
+        "p-1",
+      );
+      expect(revalidatePathMock).toHaveBeenCalledWith("/wichteln/p/token-1");
+    },
+  );
+
+  it("gibt beim Bearbeiten den DB-Fehler zurück, ohne die Route neu zu validieren", async () => {
+    participantsSingleResultMock.mockResolvedValue({
+      data: { id: "p-1" },
+      error: null,
+    });
+    wishesUpdateResultMock.mockResolvedValue({ error: { message: "db down" } });
+
+    const result = await upsertWish(
+      "token-1",
+      undefined,
+      wishFormDataWithId("wish-1", "Titel"),
+    );
+
+    expect(result).toEqual({ error: "db down" });
+    expect(revalidatePathMock).not.toHaveBeenCalled();
+  });
 });
 
 describe("deleteWish", () => {

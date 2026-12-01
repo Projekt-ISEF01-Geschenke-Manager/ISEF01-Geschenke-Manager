@@ -91,4 +91,67 @@ describe("WichtelWishList", () => {
     await waitFor(() => expect(onDelete).toHaveBeenCalledWith("wish-1"));
     expect(screen.queryByText("Das hat nicht geklappt.")).toBeNull();
   });
+
+  it("zeigt im editable-Fall mit onSave zusätzlich einen Bearbeiten-Button pro Zeile", () => {
+    render(
+      <WichtelWishList wishes={wishes} editable onDelete={vi.fn()} onSave={vi.fn()} />,
+    );
+
+    expect(screen.getAllByRole("button", { name: /bearbeiten/i })).toHaveLength(2);
+  });
+
+  it("zeigt ohne onSave keinen Bearbeiten-Button (z. B. receiverWishes, nur lesend)", () => {
+    render(<WichtelWishList wishes={wishes} editable={false} />);
+
+    expect(screen.queryAllByRole("button", { name: /bearbeiten/i })).toHaveLength(0);
+  });
+
+  it(
+    "klappt beim Klick auf Bearbeiten ein vorausgefülltes Formular auf und ersetzt die " +
+      "Lösch-/Bearbeiten-Buttons durch Speichern/Abbrechen",
+    () => {
+      render(
+        <WichtelWishList wishes={wishes} editable onDelete={vi.fn()} onSave={vi.fn()} />,
+      );
+
+      fireEvent.click(screen.getAllByRole("button", { name: /bearbeiten/i })[0]);
+
+      const titleInput = screen.getByDisplayValue("Kopfhörer") as HTMLInputElement;
+      expect(titleInput).not.toBeNull();
+      expect(screen.getByDisplayValue("https://example.com/kopfhoerer")).not.toBeNull();
+      expect(screen.getByRole("button", { name: /änderungen speichern/i })).not.toBeNull();
+      expect(screen.getByRole("button", { name: /^abbrechen$/i })).not.toBeNull();
+      // Waehrend des Bearbeitens keine Loeschen-/Bearbeiten-Buttons fuer
+      // dieselbe Zeile mehr.
+      expect(screen.queryAllByRole("button", { name: /^löschen$/i })).toHaveLength(1);
+    },
+  );
+
+  it("sendet beim Speichern ein verstecktes wishId-Feld mit der ID des bearbeiteten Wunsches", async () => {
+    const onSave = vi.fn().mockResolvedValue({ success: true });
+    render(
+      <WichtelWishList wishes={wishes} editable onDelete={vi.fn()} onSave={onSave} />,
+    );
+
+    fireEvent.click(screen.getAllByRole("button", { name: /bearbeiten/i })[0]);
+    fireEvent.click(screen.getByRole("button", { name: /änderungen speichern/i }));
+
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    const [, formData] = onSave.mock.calls[0] as [unknown, FormData];
+    expect(formData.get("wishId")).toBe("wish-1");
+    expect(formData.get("title")).toBe("Kopfhörer");
+  });
+
+  it("verlässt den Bearbeiten-Modus beim Klick auf Abbrechen, ohne onSave aufzurufen", () => {
+    const onSave = vi.fn();
+    render(
+      <WichtelWishList wishes={wishes} editable onDelete={vi.fn()} onSave={onSave} />,
+    );
+
+    fireEvent.click(screen.getAllByRole("button", { name: /bearbeiten/i })[0]);
+    fireEvent.click(screen.getByRole("button", { name: /^abbrechen$/i }));
+
+    expect(onSave).not.toHaveBeenCalled();
+    expect(screen.getAllByRole("button", { name: /bearbeiten/i })).toHaveLength(2);
+  });
 });

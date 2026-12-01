@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useRef, useState, useTransition, type FormEvent } from "react";
 import Link from "next/link";
 import { Modal } from "@/components/modal";
 import { CopyableLink } from "@/components/copyable-link";
@@ -17,18 +17,28 @@ export function WichtelParticipantClaimList({
   participants,
   drawn = false,
   onClaim,
+  onJoinWithNewName,
 }: {
   participants: Participant[];
   // Nach dem Losen nimmt claimParticipant keine Bestaetigungen mehr an -
   // die Namen werden dann gar nicht erst anklickbar angeboten.
   drawn?: boolean;
   onClaim: (participantId: string) => Promise<ClaimParticipantState>;
+  // Optional: eigenen, noch nicht in der Liste stehenden Namen eintragen
+  // (joinGroupWithNewName) - wird nur angeboten, solange noch nicht
+  // ausgelost wurde, genau wie das Bestaetigen eines vorgegebenen Namens.
+  onJoinWithNewName?: (name: string) => Promise<ClaimParticipantState>;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [selected, setSelected] = useState<Participant | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [claimToken, setClaimToken] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  const [ownName, setOwnName] = useState("");
+  const [joinError, setJoinError] = useState<string | null>(null);
+  const [joinedClaimToken, setJoinedClaimToken] = useState<string | null>(null);
+  const [isJoinPending, startJoinTransition] = useTransition();
 
   function openDialog(participant: Participant) {
     // Zustand vom letzten Versuch (Fehler oder bereits erhaltener Link)
@@ -50,6 +60,22 @@ export function WichtelParticipantClaimList({
         setClaimToken(result.claimToken);
       } else {
         setError(result?.error ?? "Das hat leider nicht geklappt.");
+      }
+    });
+  }
+
+  function submitOwnName(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!onJoinWithNewName) return;
+    const trimmedName = ownName.trim();
+    if (!trimmedName) return;
+    setJoinError(null);
+    startJoinTransition(async () => {
+      const result = await onJoinWithNewName(trimmedName);
+      if (result?.claimToken) {
+        setJoinedClaimToken(result.claimToken);
+      } else {
+        setJoinError(result?.error ?? "Das hat leider nicht geklappt.");
       }
     });
   }
@@ -125,25 +151,69 @@ export function WichtelParticipantClaimList({
           </>
         )}
 
-        {claimToken && (
-          <>
-            <p className="text-sm">
-              Bestätigt! Das ist dein persönlicher Link - speichere ihn gut
-              (z. B. als Lesezeichen). Nur mit ihm kommst du auf einem anderen
-              Gerät wieder auf deine Seite; du findest ihn dort auch jederzeit
-              wieder.
-            </p>
-            <div className="mt-2">
-              <CopyableLink path={`/wichteln/p/${claimToken}`} />
-            </div>
-            <div className="mt-4 flex justify-end">
-              <Link href={`/wichteln/p/${claimToken}`} className="btn btn-primary btn-sm">
-                Weiter zu meiner Seite
-              </Link>
-            </div>
-          </>
-        )}
+        {claimToken && <WichtelJoinSuccess claimToken={claimToken} />}
       </Modal>
+
+      {onJoinWithNewName && (
+        <div className="surface-dashed flex flex-col gap-3 rounded-2xl p-5">
+          {joinedClaimToken ? (
+            <WichtelJoinSuccess claimToken={joinedClaimToken} />
+          ) : (
+            <>
+              <p className="text-sm font-semibold text-heading">
+                Dein Name steht noch nicht in der Liste?
+              </p>
+              <form onSubmit={submitOwnName} className="flex flex-wrap items-end gap-3">
+                <label className="flex flex-1 flex-col gap-1 text-sm">
+                  Dein Name
+                  <input
+                    type="text"
+                    value={ownName}
+                    onChange={(event) => {
+                      setOwnName(event.target.value);
+                    }}
+                    placeholder="z. B. Jamie"
+                    className="rounded-lg border border-input-border bg-input-bg focus:border-focus-ring focus:ring-3 focus:ring-focus-ring/25 focus:outline-none px-3 py-2 text-base sm:text-sm"
+                  />
+                </label>
+                <button
+                  type="submit"
+                  disabled={isJoinPending || !ownName.trim()}
+                  className="btn btn-primary"
+                >
+                  {isJoinPending ? "Wird eingetragen …" : "Beitreten"}
+                </button>
+              </form>
+              {joinError && (
+                <p className="anim-in text-xs text-danger">{joinError}</p>
+              )}
+            </>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
+// Bestaetigungs-Anzeige nach dem Beitreten - gleich fuer das Bestaetigen
+// eines vorgegebenen Namens (Modal oben) und das Eintragen eines eigenen,
+// neuen Namens (onJoinWithNewName unten).
+function WichtelJoinSuccess({ claimToken }: { claimToken: string }) {
+  return (
+    <>
+      <p className="text-sm">
+        Bestätigt! Das ist dein persönlicher Link - speichere ihn gut (z. B.
+        als Lesezeichen). Nur mit ihm kommst du auf einem anderen Gerät
+        wieder auf deine Seite; du findest ihn dort auch jederzeit wieder.
+      </p>
+      <div className="mt-2">
+        <CopyableLink path={`/wichteln/p/${claimToken}`} />
+      </div>
+      <div className="mt-4 flex justify-end">
+        <Link href={`/wichteln/p/${claimToken}`} className="btn btn-primary btn-sm">
+          Weiter zu meiner Seite
+        </Link>
+      </div>
     </>
   );
 }

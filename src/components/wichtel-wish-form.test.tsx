@@ -56,4 +56,77 @@ describe("WichtelWishForm", () => {
 
     await waitFor(() => expect(action).toHaveBeenCalled());
   });
+
+  it(
+    "zeigt im Bearbeiten-Modus (wishId gesetzt) die initialValues vorausgefüllt, " +
+      "einen Abbrechen-Button und 'Änderungen speichern' statt 'Wunsch speichern'",
+    () => {
+      render(
+        <WichtelWishForm
+          action={vi.fn()}
+          wishId="wish-1"
+          initialValues={{ title: "Kopfhörer", link: "https://example.com" }}
+          onCancel={vi.fn()}
+        />,
+      );
+
+      expect(screen.getByDisplayValue("Kopfhörer")).not.toBeNull();
+      expect(screen.getByDisplayValue("https://example.com")).not.toBeNull();
+      expect(screen.getByRole("button", { name: /änderungen speichern/i })).not.toBeNull();
+      expect(screen.getByRole("button", { name: /^abbrechen$/i })).not.toBeNull();
+    },
+  );
+
+  it("schickt im Bearbeiten-Modus die wishId als verstecktes Feld mit", async () => {
+    const action = vi.fn().mockResolvedValue({ success: true });
+    render(
+      <WichtelWishForm
+        action={action}
+        wishId="wish-1"
+        initialValues={{ title: "Kopfhörer", link: null }}
+        onCancel={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /änderungen speichern/i }));
+
+    await waitFor(() => expect(action).toHaveBeenCalled());
+    const [, formData] = action.mock.calls[0] as [unknown, FormData];
+    expect(formData.get("wishId")).toBe("wish-1");
+  });
+
+  it("ruft onCancel beim Klick auf Abbrechen auf, ohne die action aufzurufen", () => {
+    const action = vi.fn();
+    const onCancel = vi.fn();
+    render(
+      <WichtelWishForm
+        action={action}
+        wishId="wish-1"
+        initialValues={{ title: "Kopfhörer", link: null }}
+        onCancel={onCancel}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /^abbrechen$/i }));
+
+    expect(onCancel).toHaveBeenCalled();
+    expect(action).not.toHaveBeenCalled();
+  });
+
+  it("ruft onCancel statt das Formular zu leeren auf, wenn im Bearbeiten-Modus erfolgreich gespeichert wurde", async () => {
+    const action = vi.fn().mockResolvedValue({ success: true });
+    const onCancel = vi.fn();
+    render(
+      <WichtelWishForm
+        action={action}
+        wishId="wish-1"
+        initialValues={{ title: "Kopfhörer", link: null }}
+        onCancel={onCancel}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /änderungen speichern/i }));
+
+    await waitFor(() => expect(onCancel).toHaveBeenCalled());
+  });
 });

@@ -47,7 +47,10 @@ export default async function WichtelPersonalPage({
   // dem claimToken aus der URL binden, wie WichtelParticipantClaimList
   // (Task 6) es mit claimParticipant/inviteToken tut - keine eigene
   // Revalidierungs-Logik auf dieser Seite noetig.
-  const addWish = upsertWish.bind(null, claimToken);
+  // saveWish uebernimmt sowohl Neuanlegen als auch Bearbeiten (upsertWish
+  // unterscheidet anhand des "wishId"-Felds in formData, siehe
+  // wichteln-public.ts) - deshalb dieser Name statt "addWish".
+  const saveWish = upsertWish.bind(null, claimToken);
   const removeWish = deleteWish.bind(null, claimToken);
 
   return (
@@ -58,17 +61,22 @@ export default async function WichtelPersonalPage({
           <h1 className="text-[34px] leading-tight font-bold text-h1">
             Hallo {participant.name}
           </h1>
-          {participant.phase === "waiting" ? (
+          {participant.phase === "waiting" && (
             <p className="text-sm text-muted">
               Warte auf Auslosung - trag hier schon mal ein, worüber du dich
               freuen würdest.
             </p>
-          ) : (
-            <p className="text-sm text-muted">
-              Du beschenkst: <strong>{participant.receiverName}</strong>
-            </p>
           )}
         </div>
+
+        {participant.phase === "assigned" && (
+          <div className="surface reveal flex flex-col gap-1 rounded-2xl p-5">
+            <p className="text-sm text-muted">Du beschenkst</p>
+            <p className="text-2xl leading-tight font-bold text-accent">
+              {participant.receiverName}
+            </p>
+          </div>
+        )}
 
         {participant.phase === "assigned" && (
           <section className="flex flex-col gap-3">
@@ -86,7 +94,7 @@ export default async function WichtelPersonalPage({
           <p className="text-sm text-muted">
             Die darf jederzeit weiter wachsen - auch nach der Auslosung noch.
           </p>
-          <WichtelWishForm action={addWish} />
+          <WichtelWishForm action={saveWish} />
           <WichtelWishList
             wishes={
               participant.phase === "waiting"
@@ -94,6 +102,7 @@ export default async function WichtelPersonalPage({
                 : participant.myWishes
             }
             editable
+            onSave={saveWish}
             onDelete={removeWish}
           />
         </section>
