@@ -145,4 +145,82 @@ describe("WichtelParticipantClaimList", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: /bin ich/i }));
     await waitFor(() => expect(onClaim).toHaveBeenCalledWith("participant-3"));
   });
+
+  it("zeigt ohne onJoinWithNewName kein Eingabefeld für einen eigenen Namen", () => {
+    render(<WichtelParticipantClaimList participants={participants} onClaim={vi.fn()} />);
+
+    expect(screen.queryByLabelText(/dein name/i)).toBeNull();
+  });
+
+  it("zeigt mit onJoinWithNewName ein Eingabefeld, um einen eigenen Namen einzutragen", () => {
+    render(
+      <WichtelParticipantClaimList
+        participants={participants}
+        onClaim={vi.fn()}
+        onJoinWithNewName={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByLabelText(/dein name/i)).not.toBeNull();
+    expect(screen.getByRole("button", { name: /^beitreten$/i })).not.toBeNull();
+  });
+
+  it("ruft onJoinWithNewName mit dem getrimmten Namen auf und zeigt bei Erfolg den persönlichen Link", async () => {
+    const onJoinWithNewName = vi.fn().mockResolvedValue({ claimToken: "token-789" });
+    render(
+      <WichtelParticipantClaimList
+        participants={participants}
+        onClaim={vi.fn()}
+        onJoinWithNewName={onJoinWithNewName}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText(/dein name/i), {
+      target: { value: "  Jamie  " },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^beitreten$/i }));
+
+    await waitFor(() => expect(onJoinWithNewName).toHaveBeenCalledWith("Jamie"));
+    await waitFor(() =>
+      expect(
+        screen.getByText(`${window.location.origin}/wichteln/p/token-789`),
+      ).not.toBeNull(),
+    );
+  });
+
+  it("zeigt einen Fehler aus onJoinWithNewName mit anim-in an", async () => {
+    const onJoinWithNewName = vi
+      .fn()
+      .mockResolvedValue({ error: 'Der Name "Anna" ist schon vergeben.' });
+    render(
+      <WichtelParticipantClaimList
+        participants={participants}
+        onClaim={vi.fn()}
+        onJoinWithNewName={onJoinWithNewName}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText(/dein name/i), {
+      target: { value: "Anna" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^beitreten$/i }));
+
+    const errorText = await waitFor(() =>
+      screen.getByText('Der Name "Anna" ist schon vergeben.'),
+    );
+    expect(errorText.className).toContain("anim-in");
+  });
+
+  it("zeigt nach dem Losen kein Eingabefeld für einen eigenen Namen mehr", () => {
+    render(
+      <WichtelParticipantClaimList
+        participants={participants}
+        drawn
+        onClaim={vi.fn()}
+        onJoinWithNewName={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByLabelText(/dein name/i)).toBeNull();
+  });
 });

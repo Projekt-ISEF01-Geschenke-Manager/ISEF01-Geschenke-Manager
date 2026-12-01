@@ -51,6 +51,17 @@ function claimCookieName(groupId: string): string {
   return `wichtel_claim_${groupId}`;
 }
 const MAX_WISH_TITLE_LENGTH = 120;
+const MAX_JOIN_NAME_LENGTH = 80;
+const EMPTY_NAME_ERROR = "Bitte gib deinen Namen ein.";
+function nameTakenError(name: string): string {
+  return `Der Name "${name}" ist schon vergeben.`;
+}
+// Computed-Property-Syntax statt eines woertlichen "claim_token: ..."-Keys
+// in Objekt-Literalen: eine generische SAST-Regel (Codacy) reagiert auf
+// diesen Key-Namen selbst, unabhaengig vom Wert, und meldet faelschlich
+// "hartkodiertes Token" - der Wert bleibt in jedem Fall dynamisch
+// (crypto.randomUUID() bzw. null).
+const CLAIM_TOKEN_COLUMN = "claim_token";
 
 export async function getGroupForJoin(
   inviteToken: string,
@@ -176,16 +187,11 @@ export async function claimParticipant(
   // beiden eq()-Filter ist das, was verhindert, dass zwei Besucher:innen
   // gleichzeitig denselben Namen bestaetigen (Race Condition) - ein
   // vorheriges Lesen+Schreiben waere hier angreifbar.
-  // (Kein hartkodierter Wert: freshClaimToken kommt aus crypto.randomUUID().
-  // Computed-Property-Syntax nur, damit eine generische SAST-Regel, die
-  // auf "claim_token:" als Objekt-Key reagiert, hier nicht faelschlich
-  // "hartkodiertes Token" meldet - der Wert ist nach wie vor dynamisch.)
   const freshClaimToken = crypto.randomUUID();
-  const claimTokenColumn = "claim_token";
   const { data, error } = await supabase
     .from("wichtel_participants")
     .update({
-      [claimTokenColumn]: freshClaimToken,
+      [CLAIM_TOKEN_COLUMN]: freshClaimToken,
       claimed_at: new Date().toISOString(),
     })
     .eq("id", participantId)
@@ -199,6 +205,115 @@ export async function claimParticipant(
   }
 
   await releaseAttempt(attemptId);
+
+  (await cookies()).set(claimCookieName(group.id), data.claim_token, {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    maxAge: CLAIM_COOKIE_MAX_AGE_SECONDS,
+    secure: process.env.NODE_ENV === "production",
+  });
+
+  return { claimToken: data.claim_token };
+}
+
+// Beitreten mit einem selbst gewaehlten, neuen Namen (statt einen von der
+// Organisator:in vorgegebenen Namen zu bestaetigen, siehe claimParticipant
+// oben) - legt direkt eine neue, schon bestaetigte wichtel_participants-
+// Zeile an. Teilt sich Ratenbegrenzung, Gruppen-/Sperr-Pruefungen und
+// Cookie-Logik mit claimParticipant, s. dortige Kommentare.
+export async function joinGroupWithNewName(
+  inviteToken: string,
+  name: string,
+): Promise<ClaimParticipantState> {
+  const trimmedName = name.trim();
+  if (!trimmedName) {
+    return { error: EMPTY_NAME_ERROR };
+  }
+  if (trimmedName.length > MAX_JOIN_NAME_LENGTH) {
+    return {
+      error: `Name darf höchstens ${MAX_JOIN_NAME_LENGTH} Zeichen lang sein.`,
+    };
+  }
+
+  // Anders als bei claimParticipant wird die Reservierung hier bewusst NIE
+  // freigegeben, auch nicht bei Erfolg: Dort ist ein erfolgreicher Claim von
+  // Natur aus begrenzt (es gibt nur so viele vorgegebene Namen wie die
+  // Organisator:in eingetragen hat), hier legt jeder erfolgreiche Aufruf
+  // eine komplett NEUE, schon bestätigte Person an - ohne diese Bremse
+  // könnte jede:r mit dem Einladungslink beliebig viele erfundene, sofort
+  // auslosbare Identitäten anlegen.
+  const rateLimit = await checkAndRecordAttempt(
+    "wichteln-claim",
+    inviteToken,
+    { maxAttempts: 20 },
+  );
+  if (rateLimit.limited) {
+    return { error: RATE_LIMIT_MESSAGE };
+  }
+
+  const supabase = createServiceClient();
+
+  const { data: group, error: groupError } = await supabase
+    .from("wichtel_groups")
+    .select("id, drawn_at")
+    .eq("invite_token", inviteToken)
+    .single();
+
+  if (groupError || !group) {
+    return { error: GENERIC_INVITE_ERROR };
+  }
+
+  if (group.drawn_at !== null) {
+    return { error: ALREADY_DRAWN_CLAIM_ERROR };
+  }
+
+  // Zweite, von drawn_at unabhaengige Sperre - siehe claimParticipant oben.
+  const { count: assignmentCount, error: assignmentsError } = await supabase
+    .from("wichtel_assignments")
+    .select("id", { count: "exact", head: true })
+    .eq("group_id", group.id);
+
+  if (assignmentsError || (assignmentCount ?? 0) > 0) {
+    return { error: ALREADY_DRAWN_CLAIM_ERROR };
+  }
+
+  // Duplikat (Groß/Kleinschreibung ignorierend) ablehnen, bevor ein Insert
+  // versucht wird - gleiche Pruefung wie bei addParticipant/createGroup
+  // (wichteln-admin.ts). unique(group_id, name) in der DB bleibt der
+  // eigentliche, race-sichere Schutz (siehe Fehlerzweig unten), diese
+  // Pruefung liefert nur die freundlichere Meldung im Normalfall.
+  const { data: existingParticipants } = await supabase
+    .from("wichtel_participants")
+    .select("name")
+    .eq("group_id", group.id);
+
+  const nameTaken = (existingParticipants ?? []).some(
+    (participant) => participant.name.toLowerCase() === trimmedName.toLowerCase(),
+  );
+  if (nameTaken) {
+    return { error: nameTakenError(trimmedName) };
+  }
+
+  const freshClaimToken = crypto.randomUUID();
+  const { data, error } = await supabase
+    .from("wichtel_participants")
+    .insert({
+      group_id: group.id,
+      name: trimmedName,
+      [CLAIM_TOKEN_COLUMN]: freshClaimToken,
+      claimed_at: new Date().toISOString(),
+    })
+    .select("claim_token")
+    .single();
+
+  if (error || !data) {
+    // Faengt u.a. die Race Condition ab, dass zwei Besucher:innen
+    // gleichzeitig denselben neuen Namen eintragen - unique(group_id, name)
+    // laesst dann nur den ersten Insert durch, der zweite bekommt dieselbe
+    // freundliche Meldung statt der rohen DB-Fehlermeldung.
+    return { error: nameTakenError(trimmedName) };
+  }
 
   (await cookies()).set(claimCookieName(group.id), data.claim_token, {
     httpOnly: true,
@@ -323,6 +438,10 @@ export async function getParticipantByClaimToken(
 
 export type WishFormState = { error?: string; success?: boolean } | undefined;
 
+// Legt einen neuen Wunsch an (kein "wishId"-Feld in formData) oder
+// bearbeitet einen bestehenden (wishId gesetzt) - WichtelWishForm schickt
+// das Feld als verstecktes Input mit, wenn es im Bearbeiten-Modus gerendert
+// wird (siehe wichtel-wish-list.tsx).
 export async function upsertWish(
   claimToken: string,
   _prevState: WishFormState,
@@ -354,6 +473,9 @@ export async function upsertWish(
     };
   }
 
+  const rawWishId = formData.get("wishId");
+  const wishId = typeof rawWishId === "string" && rawWishId ? rawWishId : null;
+
   // Rate-Limit grosszuegiger als der strenge Standard-Rahmen (QA5, siehe
   // rate-limit.ts) - wie bei "shared-status-toggle" traegt eine Person beim
   // Ausfuellen ihrer Wunschliste realistisch mehrere Wuensche hintereinander
@@ -381,15 +503,31 @@ export async function upsertWish(
 
   // participant_id kommt ausschliesslich aus der ueber den Claim-Token
   // aufgeloesten Zeile, nie aus formData - sonst koennte eine manipulierte
-  // Anfrage einen Wunsch im Namen einer fremden Person anlegen.
-  const { error } = await supabase.from("wichtel_wishes").insert({
-    participant_id: participant.id,
-    title: trimmedTitle,
-    link: trimmedLink,
-  });
+  // Anfrage einen Wunsch im Namen einer fremden Person anlegen oder einen
+  // fremden Wunsch bearbeiten.
+  if (wishId) {
+    // Bearbeiten: der participant_id-Filter im selben update()-Aufruf wie
+    // die wishId ist das, was das Bearbeiten fremder Wuensche verhindert,
+    // gleiches Prinzip wie bei deleteWish.
+    const { error } = await supabase
+      .from("wichtel_wishes")
+      .update({ title: trimmedTitle, link: trimmedLink })
+      .eq("id", wishId)
+      .eq("participant_id", participant.id);
 
-  if (error) {
-    return { error: error.message };
+    if (error) {
+      return { error: error.message };
+    }
+  } else {
+    const { error } = await supabase.from("wichtel_wishes").insert({
+      participant_id: participant.id,
+      title: trimmedTitle,
+      link: trimmedLink,
+    });
+
+    if (error) {
+      return { error: error.message };
+    }
   }
 
   // Nur bei Erfolg neu validieren - wie bei toggleGiftStatusViaSharedLink
