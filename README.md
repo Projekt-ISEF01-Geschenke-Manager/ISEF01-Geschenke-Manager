@@ -42,6 +42,31 @@ Geschwistern), damit niemand dasselbe Geschenk doppelt kauft.
 | Gemeinsames Abhaken | Besucher:innen können Ideen ebenfalls als besorgt markieren, optional mit Namensangabe ("Max hat das schon besorgt"); serverseitig geprüft, dass nur Ideen der freigegebenen Personen geändert werden können; eigenes Rate-Limiting |
 | Widerruf | Link jederzeit widerrufbar |
 
+### Wichteln
+
+| Feature | Details |
+| --- | --- |
+| Gruppen anlegen | Name, optionales Budget, optionaler Termin. Teilnehmer:innen vorab eintragen oder einfach per Link selbst beitreten lassen |
+| Beitreten per Link | Ein Einladungslink pro Gruppe, kein Konto nötig. Einen vorgegebenen Namen bestätigen oder direkt einen eigenen Namen eintragen |
+| Ausschlüsse | Vor dem Losen festlegen, welche zwei Personen nicht einander zugelost werden sollen (z. B. Partner) |
+| Auslosung | Zufällige Zuordnung ohne Selbstzuordnung; Teilnehmerliste und Ausschlüsse sind danach festgeschrieben |
+| Zuordnung & Wunschliste | Nach dem Losen sieht jede:r ausschließlich die eigene Zuordnung; eigene Wunschliste anlegen, bearbeiten und löschen – auch nach dem Losen |
+| Persönlicher Zugang | Dauerhafter, jederzeit abrufbarer persönlicher Link statt Konto; "Zugang zurücksetzen" vor dem Losen für vergessene Links |
+| Geheimhaltung | Weder die Organisator:in noch andere Teilnehmer:innen können eine fremde Zuordnung einsehen – technisch über Datenbankrechte abgesichert, nicht nur über die Oberfläche |
+
+**Umgesetzt:** Gruppen anlegen und verwalten, Beitreten über einen vorgegebenen oder
+frei gewählten Namen, Ausschlusspaare, zufällige Auslosung, eigene Wunschliste
+(anlegen/bearbeiten/löschen, auch nach dem Losen), persönlicher Zugang per Link statt
+Konto, Zugang vor dem Losen zurücksetzbar, Geheimhaltung der Zuordnung technisch
+abgesichert (keine Datenbankrechte für Organisator:in/andere Teilnehmer:innen auf die
+Zuordnungstabelle, nur geprüfte Server-Funktionen).
+
+**Noch offen:** Kein Bestätigungsschritt beim freien Eintragen eines eigenen Namens
+(ein Tippfehler legt sofort einen festen Namen an); selbst eingetragene
+Teilnehmer:innen sind in der Organisator:innen-Ansicht nicht gekennzeichnet; kein
+Versand des persönlichen Links per E-Mail (nur über das Cookie bzw. einen manuell
+gespeicherten Link); die Auslosung läuft nicht als eine einzelne Datenbanktransaktion.
+
 ### Einstellungen
 
 | Feature | Details |
@@ -62,9 +87,12 @@ Geschwistern), damit niemand dasselbe Geschenk doppelt kauft.
 ## Stand des Projekts
 
 Der MVP (IM-4.1) ist umgesetzt. Aus den folgenden Ausbaustufen sind unter anderem
-E-Mail-Erinnerungen, Bild-Upload und automatische Linkvorschau verfügbar. Bild-Upload
-und Linkvorschau sind bereits in `main` gemergt. Die zugehörigen Issues sind auf
-GitHub noch offen. ([#95](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/95), [#223](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/223))
+E-Mail-Erinnerungen, Bild-Upload, automatische Linkvorschau und Wichteln verfügbar.
+Bild-Upload, Linkvorschau und Wichteln sind bereits in `main` gemergt. Die
+zugehörigen Issues sind auf GitHub noch offen.
+([#95](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/95),
+[#223](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/223),
+[#178](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/178))
 
 ### Offene Punkte
 
@@ -74,7 +102,7 @@ GitHub noch offen. ([#95](https://github.com/Projekt-ISEF01-Geschenke-Manager/IS
 | Gesamtliste | Eine personenübergreifende Liste. Der Navigationseintrag ist deaktiviert. |
 | Aufgaben | Eine Checkliste für offene Aufgaben zu Geschenkideen. ([#94](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/94)) |
 | Ideenvorschläge | Regelbasierte Vorschläge aus früheren Geschenken. Auf der Personenseite gibt es dafür einen Platzhalter. ([#85](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/85)) |
-| Wichteln | Wichtelrunden für Gruppen. ([#178](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/178)) |
+| Wichteln (Feinschliff) | Siehe "Noch offen" im Abschnitt [Wichteln](#wichteln) oben – die Grundfunktion steht, ein paar kleinere Punkte sind bewusst zurückgestellt. ([#178](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/178)) |
 | Impressum | Name, Anschrift und Kontaktmöglichkeit der verantwortlichen Stelle ergänzen. |
 
 Die [Änderungshistorie](CHANGELOG.md) listet gemergte Änderungen. Die
@@ -126,16 +154,19 @@ npm run test:mutation
 ```
 src/
   app/                    Next.js App Router (Seiten, Server Actions)
-    actions/              Server Actions für Konto, Personen, Ideen, Freigaben, Einstellungen und Admin
+    actions/              Server Actions für Konto, Personen, Ideen, Freigaben, Einstellungen, Admin und Wichteln
     api/cron/daily/        Täglicher Cron-Endpunkt, per CRON_SECRET geschützt
-    dashboard/            Übersicht, Personendetails, geteilte Links und Einstellungen
+    dashboard/            Übersicht, Personendetails, geteilte Links, Wichtel-Gruppen und Einstellungen
     teilen/[token]/       Öffentliche, anonyme Ansicht geteilter Ideen
+    wichteln/g/[inviteToken]/   Öffentliche Beitreten-Seite einer Wichtel-Gruppe
+    wichteln/p/[claimToken]/    Öffentliche, persönliche Seite (Zuordnung + eigene Wunschliste)
   components/             UI-Komponenten
   lib/
     supabase/             Supabase-Client (Browser, Server, Service-Role)
     cron/                 Kontenbereinigung, Geschenkverlauf, Erinnerungsmails
     link-preview.ts       Serverseitiger Abruf von Linkvorschaubildern
-    rate-limit.ts         Zentrales Rate-Limiting (Login/Registrierung/Reset/geteilte Ansicht)
+    rate-limit.ts         Zentrales Rate-Limiting (Login/Registrierung/Reset/geteilte Ansicht/Wichteln)
+    wichtel-draw.ts       Zufällige Zuordnung ohne Selbstzuordnung, mit Ausschlusspaaren
   proxy.ts                Next.js 16 Nachfolger von middleware.ts - hält die Auth-Session aktuell
 supabase/
   migrations/             SQL-Migrationen (per Supabase-CLI oder Dashboard-SQL-Editor anzuwenden)
