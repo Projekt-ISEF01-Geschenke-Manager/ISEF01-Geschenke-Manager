@@ -10,6 +10,10 @@ const giftsSelectMock = vi.fn();
 // explizit den unbestätigten Fall. Der Vorname/"Angemeldet als"-Teil lebt
 // jetzt im Dashboard-Layout (siehe layout.test.tsx), nicht mehr hier.
 let emailConfirmedAt: string | null = "2026-10-01T00:00:00.000Z";
+// Standardmäßig ungesetzt (nie gespeichert), damit der Default-Fall
+// "remind_christmas war noch nie explizit false" mitgetestet wird - nur
+// ein ausdrückliches false in einem Test schaltet die Zeile ab.
+let userMetadata: Record<string, unknown> | undefined;
 
 vi.mock("@/lib/supabase/server", () => ({
   requireUser: async () => ({
@@ -29,6 +33,7 @@ vi.mock("@/lib/supabase/server", () => ({
     },
     user: {
       email_confirmed_at: emailConfirmedAt,
+      user_metadata: userMetadata,
     },
   }),
 }));
@@ -56,6 +61,7 @@ beforeEach(() => {
   occasionsOrderMock.mockReset();
   giftsSelectMock.mockReset();
   emailConfirmedAt = "2026-10-01T00:00:00.000Z";
+  userMetadata = undefined;
 });
 
 afterEach(() => {
@@ -164,6 +170,106 @@ describe("DashboardPage", () => {
     render(element);
 
     expect(screen.getByText("1 von 2 Personen besorgt")).not.toBeNull();
+  });
+
+  it("zeigt den naechsten Mail-Termin, wenn E-Mail bestaetigt ist und user_metadata fehlt", async () => {
+    peopleOrderMock.mockResolvedValue({
+      data: [
+        {
+          id: "person-1",
+          name: "Oma Erna",
+          birthday_day: null,
+          birthday_month: null,
+          birthday_year: null,
+          interests: [],
+        },
+      ],
+    });
+    occasionsOrderMock.mockResolvedValue({
+      data: [{ id: "occasion-weihnachten", name: "Weihnachten" }],
+    });
+    giftsSelectMock.mockResolvedValue({
+      data: [
+        {
+          person_id: "person-1",
+          status: "idea",
+          occasion_id: "occasion-weihnachten",
+        },
+      ],
+    });
+
+    const element = await DashboardPage();
+    render(element);
+
+    expect(
+      screen.getByText("Nächste Erinnerung per E-Mail: 1. November, 8:00 Uhr"),
+    ).not.toBeNull();
+  });
+
+  it("blendet den naechsten Mail-Termin aus, wenn die E-Mail nicht bestaetigt ist", async () => {
+    emailConfirmedAt = null;
+    peopleOrderMock.mockResolvedValue({
+      data: [
+        {
+          id: "person-1",
+          name: "Oma Erna",
+          birthday_day: null,
+          birthday_month: null,
+          birthday_year: null,
+          interests: [],
+        },
+      ],
+    });
+    occasionsOrderMock.mockResolvedValue({
+      data: [{ id: "occasion-weihnachten", name: "Weihnachten" }],
+    });
+    giftsSelectMock.mockResolvedValue({
+      data: [
+        {
+          person_id: "person-1",
+          status: "idea",
+          occasion_id: "occasion-weihnachten",
+        },
+      ],
+    });
+
+    const element = await DashboardPage();
+    render(element);
+
+    expect(screen.queryByText(/Nächste Erinnerung per E-Mail/)).toBeNull();
+  });
+
+  it("blendet den naechsten Mail-Termin aus, wenn remind_christmas=false gesetzt ist", async () => {
+    userMetadata = { remind_christmas: false };
+    peopleOrderMock.mockResolvedValue({
+      data: [
+        {
+          id: "person-1",
+          name: "Oma Erna",
+          birthday_day: null,
+          birthday_month: null,
+          birthday_year: null,
+          interests: [],
+        },
+      ],
+    });
+    occasionsOrderMock.mockResolvedValue({
+      data: [{ id: "occasion-weihnachten", name: "Weihnachten" }],
+    });
+    giftsSelectMock.mockResolvedValue({
+      data: [
+        {
+          person_id: "person-1",
+          status: "idea",
+          occasion_id: "occasion-weihnachten",
+        },
+      ],
+    });
+
+    const element = await DashboardPage();
+    render(element);
+
+    expect(screen.queryByText(/Nächste Erinnerung per E-Mail/)).toBeNull();
   });
 
   it("blendet den Weihnachtsstatus aus, wenn niemand eine Weihnachts-Idee hat", async () => {

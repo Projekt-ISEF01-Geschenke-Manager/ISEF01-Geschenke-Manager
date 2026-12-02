@@ -4,12 +4,13 @@ import { requireUser } from "@/lib/supabase/server";
 import { resendConfirmation } from "@/app/actions/auth";
 import { DashboardOverview, type UpcomingEntry } from "@/components/dashboard-overview";
 import { type PersonCard } from "@/components/person-search-list";
-import { formatBirthday } from "@/lib/format";
+import { formatBirthday, monthName } from "@/lib/format";
 import {
   CHRISTMAS_DAY,
   CHRISTMAS_MONTH,
   daysUntilNextOccurrence,
   formatDaysUntil,
+  nextChristmasReminderDate,
 } from "@/lib/upcoming";
 
 export const instant = false;
@@ -75,6 +76,16 @@ export default async function DashboardPage() {
   const weihnachtenPurchasedCount = [...weihnachtenPurchasedByPerson.values()].filter(
     Boolean,
   ).length;
+
+  // Die Zeile darf nur erscheinen, wenn tatsaechlich noch eine Mail kommt
+  // (siehe sendChristmasStatusOverview): bestaetigte Adresse und nicht
+  // explizit abbestellt.
+  const showNextReminder =
+    !!user.email_confirmed_at && user.user_metadata?.remind_christmas !== false;
+  const nextReminder = nextChristmasReminderDate(today);
+  const nextReminderText = showNextReminder
+    ? `Nächste Erinnerung per E-Mail: ${nextReminder.day}. ${monthName(nextReminder.month)}, 8:00 Uhr`
+    : null;
 
   for (const person of people ?? []) {
     if (!person.birthday_day || !person.birthday_month) continue;
@@ -170,6 +181,7 @@ export default async function DashboardPage() {
                     year: christmasYear,
                     peopleCount: weihnachtenPeopleCount,
                     purchasedCount: weihnachtenPurchasedCount,
+                    nextReminderText,
                   }
                 : null
             }
