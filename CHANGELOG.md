@@ -6,6 +6,7 @@ hier automatisch einen Eintrag mit PR-Titel und -Nummer. Kein manueller
 Schritt vor dem Merge nötig.
 
 ## 2026-12-02
+- Feature: Nächster Weihnachts-Erinnerungstermin im Dashboard (#231)
 - Docs: README auf aktuellen Projektstand gebracht (#230)
 
 ## 2026-12-01
