@@ -1,22 +1,21 @@
 import "server-only";
 import { createServiceClient } from "@/lib/supabase/service";
 import { EMAIL_COLORS, renderEmailLayout } from "@/lib/email-layout";
+import { CHRISTMAS_REMINDER_DATES } from "@/lib/upcoming";
 
 const USERS_PER_PAGE = 200;
 
 // Drei Zieltage pro Saison statt eines Datumsbereichs (A7, #2): je frueher
 // im Nov./Dez. ein Erinnerungsschub, desto frueher kann noch eingekauft
 // werden - 1. Nov. (frueher Hinweis), 1. Dez. (Monatsbeginn) und 15. Dez.
-// (letzte Zaehlung vor Weihnachten). getMonth() ist 0-basiert (10 =
-// November, 11 = Dezember).
-const CHRISTMAS_TARGET_DATES = [
-  { month: 10, day: 1 },
-  { month: 11, day: 1 },
-  { month: 11, day: 15 },
-] as const;
-
+// (letzte Zaehlung vor Weihnachten). CHRISTMAS_REMINDER_DATES (1-basierter
+// Monat) kommt aus upcoming.ts, damit diese Termine und die
+// Dashboard-Anzeige "Naechste Erinnerung per E-Mail" dieselbe Quelle
+// nutzen - getMonth() ist 0-basiert, daher der +1 im Vergleich.
 function isTargetDate(now: Date): boolean {
-  return CHRISTMAS_TARGET_DATES.some((d) => now.getMonth() === d.month && now.getDate() === d.day);
+  return CHRISTMAS_REMINDER_DATES.some(
+    (d) => now.getMonth() + 1 === d.month && now.getDate() === d.day,
+  );
 }
 
 // Schluessel fuer die Dedup-Markierung - bewusst der EXAKTE Kalendertag

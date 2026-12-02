@@ -3,6 +3,7 @@ import {
   daysUntilNextOccurrence,
   findRecentOccurrence,
   formatDaysUntil,
+  nextChristmasReminderDate,
 } from "./upcoming";
 
 describe("daysUntilNextOccurrence", () => {
@@ -55,6 +56,28 @@ describe("findRecentOccurrence", () => {
     const today = new Date(2027, 0, 1); // 01.01.2027
     const result = findRecentOccurrence(24, 12, today, 10);
     expect(result).toEqual(new Date(2026, 11, 24));
+  });
+});
+
+describe("nextChristmasReminderDate", () => {
+  it("gibt den naechsten Zieltermin dieser Saison zurueck", () => {
+    const from = new Date(2026, 9, 26); // 26.10.2026
+    expect(nextChristmasReminderDate(from)).toEqual({ day: 1, month: 11 });
+  });
+
+  it("springt zum naechsten Zieltermin innerhalb der Saison", () => {
+    const from = new Date(2026, 10, 5); // 05.11.2026, 1.11. schon vorbei
+    expect(nextChristmasReminderDate(from)).toEqual({ day: 1, month: 12 });
+  });
+
+  it("gibt den heutigen Tag zurueck, wenn heute selbst ein Zieltermin ist", () => {
+    const from = new Date(2026, 10, 1); // 01.11.2026
+    expect(nextChristmasReminderDate(from)).toEqual({ day: 1, month: 11 });
+  });
+
+  it("springt ins naechste Jahr, wenn alle drei Termine dieser Saison vorbei sind", () => {
+    const from = new Date(2026, 11, 20); // 20.12.2026, 15.12. schon vorbei
+    expect(nextChristmasReminderDate(from)).toEqual({ day: 1, month: 11 });
   });
 });
 
