@@ -96,8 +96,12 @@ export default async function DashboardPage() {
     user.app_metadata?.is_test_account !== true &&
     hasEligibleWeihnachtenRecipient;
   const nextReminder = nextChristmasReminderDate(today);
-  const nextReminderText = showNextReminder
-    ? `Nächste Erinnerung per E-Mail: ${nextReminder.day}. ${monthName(nextReminder.month)}, 8:00 Uhr`
+  // Nur der Datums-/Uhrzeit-Teil wird hier gebaut - der feste Label-Text
+  // lebt in dashboard-overview.tsx, damit die Komponente den Wert in ein
+  // eigenes, nicht umbrechendes Element setzen kann (sonst bricht "15." und
+  // "Dezember" auf schmalen Bildschirmen in zwei Zeilen auseinander).
+  const nextReminderDate = showNextReminder
+    ? `${nextReminder.day}. ${monthName(nextReminder.month)}, 8:00 Uhr`
     : null;
 
   for (const person of people ?? []) {
@@ -194,7 +198,7 @@ export default async function DashboardPage() {
                     year: christmasYear,
                     peopleCount: weihnachtenPeopleCount,
                     purchasedCount: weihnachtenPurchasedCount,
-                    nextReminderText,
+                    nextReminderDate,
                   }
                 : null
             }

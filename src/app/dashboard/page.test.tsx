@@ -207,9 +207,13 @@ describe("DashboardPage", () => {
     const element = await DashboardPage();
     render(element);
 
-    expect(
-      screen.getByText("Nächste Erinnerung per E-Mail: 1. November, 8:00 Uhr"),
-    ).not.toBeNull();
+    expect(screen.getByText(/Nächste Erinnerung per E-Mail:/)).not.toBeNull();
+
+    // Datum und Uhrzeit duerfen nie mitten im Wert umbrechen (z. B. "15." auf
+    // einer Zeile, "Dezember" auf der naechsten) - daher steht der Wert in
+    // einem eigenen, nicht umbrechenden Element.
+    const dateValue = screen.getByText("1. November, 8:00 Uhr");
+    expect(dateValue.className).toContain("whitespace-nowrap");
   });
 
   it("blendet den naechsten Mail-Termin aus, wenn die E-Mail nicht bestaetigt ist", async () => {

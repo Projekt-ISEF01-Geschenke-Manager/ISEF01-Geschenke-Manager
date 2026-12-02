@@ -24,7 +24,7 @@ type WeihnachtenStatus = {
   year: number;
   peopleCount: number;
   purchasedCount: number;
-  nextReminderText: string | null;
+  nextReminderDate: string | null;
 };
 
 // Besitzt den Zustand der beiden Popups (Person/Idee anlegen) - ein
@@ -162,8 +162,11 @@ export function DashboardOverview({
                 >
                   Status je Person ansehen
                 </a>
-                {weihnachten.nextReminderText && (
-                  <p className="text-sm text-muted">{weihnachten.nextReminderText}</p>
+                {weihnachten.nextReminderDate && (
+                  <p className="text-sm text-muted">
+                    Nächste Erinnerung per E-Mail:{" "}
+                    <span className="whitespace-nowrap">{weihnachten.nextReminderDate}</span>
+                  </p>
                 )}
               </div>
             )}
