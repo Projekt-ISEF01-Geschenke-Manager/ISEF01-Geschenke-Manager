@@ -5,6 +5,39 @@
 export const CHRISTMAS_MONTH = 12;
 export const CHRISTMAS_DAY = 24;
 
+// Die drei Versandtage der Weihnachts-Statusmail (A7, #2) - gemeinsame
+// Quelle fuer den Cron-Job (send-christmas-status.ts) und die
+// Dashboard-Anzeige ("Naechste Erinnerung per E-Mail"), damit beide nie
+// unterschiedliche Termine zeigen koennen.
+export const CHRISTMAS_REMINDER_DATES: ReadonlyArray<{ month: number; day: number }> = [
+  { month: 11, day: 1 },
+  { month: 12, day: 1 },
+  { month: 12, day: 15 },
+];
+
+// Naechster Versandtermin ab "from" - gleiches Jahresumbruch-Muster wie
+// daysUntilNextOccurrence: pro Zieltag den naechsten Kandidaten bilden
+// (dieses Jahr, oder naechstes Jahr falls der Tag dieses Jahr schon
+// vorbei ist) und den fruehesten der drei zurueckgeben. Sind alle drei
+// Termine der laufenden Saison vorbei, landet das automatisch beim 1.
+// November des Folgejahres.
+export function nextChristmasReminderDate(from: Date): { day: number; month: number } {
+  const today = new Date(from.getFullYear(), from.getMonth(), from.getDate());
+
+  let best: Date | null = null;
+  for (const { month, day } of CHRISTMAS_REMINDER_DATES) {
+    let candidate = new Date(today.getFullYear(), month - 1, day);
+    if (candidate < today) {
+      candidate = new Date(today.getFullYear() + 1, month - 1, day);
+    }
+    if (!best || candidate < best) {
+      best = candidate;
+    }
+  }
+
+  return { day: best!.getDate(), month: best!.getMonth() + 1 };
+}
+
 // Naechstes Vorkommen eines Tag/Monat-Datums (Geburtstag, Weihnachten) ab
 // "from", in ganzen Tagen. Liegt der Tag dieses Jahr schon in der
 // Vergangenheit, wird das naechste Jahr genommen.
