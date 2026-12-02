@@ -35,7 +35,7 @@ export default async function DashboardPage() {
 
   const { data: people } = await supabase
     .from("people")
-    .select("id, name, birthday_day, birthday_month, birthday_year, interests")
+    .select("id, name, birthday_day, birthday_month, birthday_year, interests, reminders_enabled")
     .order("name");
 
   const { data: occasions } = await supabase
@@ -78,10 +78,23 @@ export default async function DashboardPage() {
   ).length;
 
   // Die Zeile darf nur erscheinen, wenn tatsaechlich noch eine Mail kommt
-  // (siehe sendChristmasStatusOverview): bestaetigte Adresse und nicht
-  // explizit abbestellt.
+  // (siehe sendChristmasStatusOverview) - dieselben vier Bedingungen wie
+  // dort: bestaetigte Adresse, nicht explizit abbestellt, kein
+  // Test-Account, und mindestens eine Weihnachten-Person hat
+  // reminders_enabled nicht auf false (sonst bliebe nach dem
+  // people.reminders_enabled-Filter des Cron-Jobs niemand mehr uebrig,
+  // dem die Mail-Zeilen gelten koennten).
+  const remindersEnabledPeople = new Set(
+    (people ?? []).filter((p) => p.reminders_enabled !== false).map((p) => p.id),
+  );
+  const hasEligibleWeihnachtenRecipient = [...weihnachtenPurchasedByPerson.keys()].some((id) =>
+    remindersEnabledPeople.has(id),
+  );
   const showNextReminder =
-    !!user.email_confirmed_at && user.user_metadata?.remind_christmas !== false;
+    !!user.email_confirmed_at &&
+    user.user_metadata?.remind_christmas !== false &&
+    user.app_metadata?.is_test_account !== true &&
+    hasEligibleWeihnachtenRecipient;
   const nextReminder = nextChristmasReminderDate(today);
   const nextReminderText = showNextReminder
     ? `Nächste Erinnerung per E-Mail: ${nextReminder.day}. ${monthName(nextReminder.month)}, 8:00 Uhr`

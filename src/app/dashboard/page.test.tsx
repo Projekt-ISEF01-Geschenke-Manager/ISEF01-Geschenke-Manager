@@ -14,6 +14,10 @@ let emailConfirmedAt: string | null = "2026-10-01T00:00:00.000Z";
 // "remind_christmas war noch nie explizit false" mitgetestet wird - nur
 // ein ausdrückliches false in einem Test schaltet die Zeile ab.
 let userMetadata: Record<string, unknown> | undefined;
+// Standardmäßig kein Test-Account - eigener Test prueft explizit den
+// is_test_account-Fall (die Weihnachts-Statusmail wird an solche Konten
+// nie verschickt, siehe send-christmas-status.ts).
+let appMetadata: Record<string, unknown> | undefined;
 
 vi.mock("@/lib/supabase/server", () => ({
   requireUser: async () => ({
@@ -34,6 +38,7 @@ vi.mock("@/lib/supabase/server", () => ({
     user: {
       email_confirmed_at: emailConfirmedAt,
       user_metadata: userMetadata,
+      app_metadata: appMetadata,
     },
   }),
 }));
@@ -62,6 +67,7 @@ beforeEach(() => {
   giftsSelectMock.mockReset();
   emailConfirmedAt = "2026-10-01T00:00:00.000Z";
   userMetadata = undefined;
+  appMetadata = undefined;
 });
 
 afterEach(() => {
@@ -236,6 +242,10 @@ describe("DashboardPage", () => {
     const element = await DashboardPage();
     render(element);
 
+    // Der Weihnachtsstatus-Block selbst (Fortschrittsbalken) bleibt
+    // sichtbar - nur die neue Zeile haengt an der E-Mail-Bestaetigung,
+    // nicht die ganze Sektion.
+    expect(screen.getByText("0 von 1 Person besorgt")).not.toBeNull();
     expect(screen.queryByText(/Nächste Erinnerung per E-Mail/)).toBeNull();
   });
 
@@ -269,6 +279,80 @@ describe("DashboardPage", () => {
     const element = await DashboardPage();
     render(element);
 
+    expect(screen.getByText("0 von 1 Person besorgt")).not.toBeNull();
+    expect(screen.queryByText(/Nächste Erinnerung per E-Mail/)).toBeNull();
+  });
+
+  it("blendet den naechsten Mail-Termin aus, wenn das Konto ein Test-Account ist", async () => {
+    appMetadata = { is_test_account: true };
+    peopleOrderMock.mockResolvedValue({
+      data: [
+        {
+          id: "person-1",
+          name: "Oma Erna",
+          birthday_day: null,
+          birthday_month: null,
+          birthday_year: null,
+          interests: [],
+          reminders_enabled: true,
+        },
+      ],
+    });
+    occasionsOrderMock.mockResolvedValue({
+      data: [{ id: "occasion-weihnachten", name: "Weihnachten" }],
+    });
+    giftsSelectMock.mockResolvedValue({
+      data: [
+        {
+          person_id: "person-1",
+          status: "idea",
+          occasion_id: "occasion-weihnachten",
+        },
+      ],
+    });
+
+    const element = await DashboardPage();
+    render(element);
+
+    expect(screen.getByText("0 von 1 Person besorgt")).not.toBeNull();
+    expect(screen.queryByText(/Nächste Erinnerung per E-Mail/)).toBeNull();
+  });
+
+  it("blendet den naechsten Mail-Termin aus, wenn alle Weihnachten-Personen reminders_enabled=false haben", async () => {
+    peopleOrderMock.mockResolvedValue({
+      data: [
+        {
+          id: "person-1",
+          name: "Oma Erna",
+          birthday_day: null,
+          birthday_month: null,
+          birthday_year: null,
+          interests: [],
+          reminders_enabled: false,
+        },
+      ],
+    });
+    occasionsOrderMock.mockResolvedValue({
+      data: [{ id: "occasion-weihnachten", name: "Weihnachten" }],
+    });
+    giftsSelectMock.mockResolvedValue({
+      data: [
+        {
+          person_id: "person-1",
+          status: "idea",
+          occasion_id: "occasion-weihnachten",
+        },
+      ],
+    });
+
+    const element = await DashboardPage();
+    render(element);
+
+    // Der Block bleibt sichtbar (die Person hat eine Weihnachts-Idee),
+    // aber die Mail-Zeile nicht: send-christmas-status.ts filtert
+    // reminders_enabled=false-Personen komplett raus, bei dieser Person
+    // bliebe also niemand uebrig - es wuerde keine Mail verschickt.
+    expect(screen.getByText("0 von 1 Person besorgt")).not.toBeNull();
     expect(screen.queryByText(/Nächste Erinnerung per E-Mail/)).toBeNull();
   });
 
