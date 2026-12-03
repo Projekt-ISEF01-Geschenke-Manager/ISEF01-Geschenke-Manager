@@ -4,6 +4,8 @@ import { useRef, useState } from "react";
 import { PersonForm } from "./person-form";
 import { GiftForm } from "./gift-form";
 import { PersonSearchList, type PersonCard } from "./person-search-list";
+import { OccasionListCard } from "./occasion-list-card";
+import { OccasionForm, type EditableOccasion } from "./occasion-form";
 import { Modal } from "./modal";
 import { Toast } from "./toast";
 import { monthAbbreviation } from "@/lib/format";
@@ -36,17 +38,20 @@ export function DashboardOverview({
   people,
   personCards,
   occasions,
+  customOccasions,
   upcoming,
   weihnachten,
 }: {
   people: Option[];
   personCards: PersonCard[];
   occasions: Option[];
+  customOccasions: EditableOccasion[];
   upcoming: UpcomingEntry[];
   weihnachten: WeihnachtenStatus | null;
 }) {
   const personDialogRef = useRef<HTMLDialogElement>(null);
   const giftDialogRef = useRef<HTMLDialogElement>(null);
+  const occasionDialogRef = useRef<HTMLDialogElement>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const openPersonModal = () => {
@@ -54,6 +59,9 @@ export function DashboardOverview({
   };
   const openGiftModal = () => {
     giftDialogRef.current?.showModal();
+  };
+  const openOccasionModal = () => {
+    occasionDialogRef.current?.showModal();
   };
 
   function handlePersonSaved() {
@@ -64,6 +72,11 @@ export function DashboardOverview({
   function handleGiftSaved() {
     giftDialogRef.current?.close();
     setToastMessage("Idee wurde erfasst");
+  }
+
+  function handleOccasionSaved() {
+    occasionDialogRef.current?.close();
+    setToastMessage("Anlass wurde hinzugefügt");
   }
 
   const showAnlaesseCard = upcoming.length > 0 || (weihnachten && weihnachten.peopleCount > 0);
@@ -93,17 +106,25 @@ export function DashboardOverview({
               + Idee erfassen
             </button>
           )}
+          <button
+            type="button"
+            onClick={openOccasionModal}
+            className="btn btn-outline"
+          >
+            + Anlass anlegen
+          </button>
         </div>
       </div>
 
       {/* Zwei Spalten, die auf schmalen Bildschirmen untereinander
-          umbrechen: Anlässe-Karte flex:1 1 320px/max-width 380px,
+          umbrechen: Anlässe-Spalte flex:1 1 320px/max-width 380px,
           Personenbereich flex:999 1 560px. */}
       <div className="flex flex-wrap items-start gap-6">
+        <div className="flex min-w-0 flex-1 basis-[320px] flex-col gap-6 max-lg:max-w-full lg:max-w-[380px]">
         {showAnlaesseCard && (
           <section
             aria-labelledby="anlaesse"
-            className="flex min-w-0 flex-1 basis-[320px] flex-col gap-4 surface reveal rounded-2xl p-6 max-lg:max-w-full lg:max-w-[380px]"
+            className="flex flex-col gap-4 surface reveal rounded-2xl p-6"
           >
             <h2 id="anlaesse" className="text-xl font-bold text-heading">
               Nächste Anlässe
@@ -170,6 +191,9 @@ export function DashboardOverview({
           </section>
         )}
 
+        <OccasionListCard occasions={customOccasions} />
+        </div>
+
         <PersonSearchList people={personCards} onAddPerson={openPersonModal} />
       </div>
 
@@ -178,6 +202,9 @@ export function DashboardOverview({
       </Modal>
       <Modal dialogRef={giftDialogRef} title="Idee erfassen">
         <GiftForm people={people} occasions={occasions} onSuccess={handleGiftSaved} />
+      </Modal>
+      <Modal dialogRef={occasionDialogRef} title="Anlass anlegen">
+        <OccasionForm onSuccess={handleOccasionSaved} />
       </Modal>
 
       <Toast

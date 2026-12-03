@@ -92,8 +92,11 @@ erDiagram
 | `id` | uuid | Primärschlüssel |
 | `user_id` | uuid | Besitzer:in |
 | `name` | text | z. B. "Weihnachten", "Geburtstag", oder frei benannt |
+| `recurring_day` / `recurring_month` | smallint | Wiederkehrendes Tag/Monat-Datum eines eigenen Anlasses (#93, #199), z. B. für "Muttertag" |
 
 **Entscheidung:** Anlässe sind pro Nutzer:in global (nicht pro Person), weil "Weihnachten" für alle Personen gleichzeitig gilt. "Weihnachten" und "Geburtstag" werden automatisch bei Registrierung angelegt (siehe Abschnitt 4), zusätzliche Anlässe kann man frei hinzufügen.
+
+**`recurring_day`/`recurring_month` (#93, #199):** Tag eines wiederkehrenden Datums (1-31), z. B. fuer eigene Anlaesse wie "Muttertag". NULL bei "Weihnachten"/"Geburtstag" (eigene feste Logik) und bei Altlasten ohne Datum. Zusammen mit recurring_month Pflicht, sobald ein eigener Anlass ueber die App angelegt wird. Monat des wiederkehrenden Datums (1-12), siehe recurring_day.
 
 ### `gifts`
 

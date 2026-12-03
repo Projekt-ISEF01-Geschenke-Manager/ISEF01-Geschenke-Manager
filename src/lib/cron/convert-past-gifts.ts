@@ -1,6 +1,7 @@
 import "server-only";
 import { createServiceClient } from "@/lib/supabase/service";
 import { CHRISTMAS_DAY, CHRISTMAS_MONTH, findRecentOccurrence } from "@/lib/upcoming";
+import { SYSTEM_OCCASION_NAMES } from "@/lib/occasion-constants";
 
 function toIsoDate(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(
@@ -10,7 +11,11 @@ function toIsoDate(date: Date): string {
 
 type GiftRow = {
   id: string;
-  occasions: { name: string } | null;
+  occasions: {
+    name: string;
+    recurring_day: number | null;
+    recurring_month: number | null;
+  } | null;
   people: { birthday_day: number | null; birthday_month: number | null } | null;
 };
 
@@ -33,7 +38,9 @@ export async function convertPastGifts(now: Date = new Date()): Promise<void> {
 
   const { data, error } = await supabase
     .from("gifts")
-    .select("id, occasions(name), people(birthday_day, birthday_month)")
+    .select(
+      "id, occasions(name, recurring_day, recurring_month), people(birthday_day, birthday_month)",
+    )
     .eq("status", "purchased");
 
   if (error) {
@@ -57,6 +64,23 @@ export async function convertPastGifts(now: Date = new Date()): Promise<void> {
       );
       if (birthdayDate) {
         updates.push({ id: gift.id, giftDate: toIsoDate(birthdayDate) });
+      }
+      continue;
+    }
+
+    if (
+      occasionName &&
+      !SYSTEM_OCCASION_NAMES.includes(occasionName as (typeof SYSTEM_OCCASION_NAMES)[number]) &&
+      gift.occasions?.recurring_day &&
+      gift.occasions?.recurring_month
+    ) {
+      const recentDate = findRecentOccurrence(
+        gift.occasions.recurring_day,
+        gift.occasions.recurring_month,
+        now,
+      );
+      if (recentDate) {
+        updates.push({ id: gift.id, giftDate: toIsoDate(recentDate) });
       }
     }
   }

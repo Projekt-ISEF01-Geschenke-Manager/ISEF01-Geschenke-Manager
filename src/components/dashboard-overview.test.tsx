@@ -34,6 +34,25 @@ vi.mock("./gift-form", () => ({
     </div>
   ),
 }));
+// OccasionListCard hat einen eigenen Test (occasion-list-card.test.tsx) - hier
+// interessiert nur, dass sie immer gerendert wird, auch ohne "Nächste
+// Anlässe". OccasionForm wird hier nochmal eigenständig gemockt, weil das
+// Header-Popup (anders als bei OccasionListCard) OccasionForm direkt nutzt.
+vi.mock("./occasion-list-card", () => ({
+  OccasionListCard: ({ occasions }: { occasions: { id: string; name: string }[] }) => (
+    <div>OccasionListCard-Platzhalter für {occasions.length} Anlass/Anlässe</div>
+  ),
+}));
+vi.mock("./occasion-form", () => ({
+  OccasionForm: ({ onSuccess }: { onSuccess?: () => void }) => (
+    <div>
+      OccasionForm-Platzhalter
+      <button type="button" onClick={onSuccess}>
+        Anlass-Erfolg simulieren
+      </button>
+    </div>
+  ),
+}));
 
 const people = [
   { id: "1", name: "Jakob" },
@@ -81,6 +100,7 @@ describe("DashboardOverview", () => {
         people={people}
         personCards={personCards}
         occasions={[]}
+        customOccasions={[]}
         upcoming={[]}
         weihnachten={null}
       />,
@@ -103,6 +123,7 @@ describe("DashboardOverview", () => {
         people={people}
         personCards={personCards}
         occasions={[]}
+        customOccasions={[]}
         upcoming={[]}
         weihnachten={null}
       />,
@@ -122,6 +143,7 @@ describe("DashboardOverview", () => {
         people={people}
         personCards={personCards}
         occasions={[]}
+        customOccasions={[]}
         upcoming={[]}
         weihnachten={null}
       />,
@@ -141,6 +163,7 @@ describe("DashboardOverview", () => {
         people={[]}
         personCards={[]}
         occasions={[]}
+        customOccasions={[]}
         upcoming={[]}
         weihnachten={null}
       />,
@@ -155,6 +178,7 @@ describe("DashboardOverview", () => {
         people={people}
         personCards={personCards}
         occasions={[]}
+        customOccasions={[]}
         upcoming={[]}
         weihnachten={null}
       />,
@@ -176,6 +200,7 @@ describe("DashboardOverview", () => {
         people={people}
         personCards={personCards}
         occasions={[]}
+        customOccasions={[]}
         upcoming={[]}
         weihnachten={null}
       />,
@@ -186,5 +211,45 @@ describe("DashboardOverview", () => {
 
     expect(closeMock).toHaveBeenCalledTimes(1);
     expect(screen.getByText("Idee wurde erfasst")).not.toBeNull();
+  });
+
+  it('zeigt die "Eigene Anlässe"-Karte immer, auch ohne "Nächste Anlässe"', () => {
+    render(
+      <DashboardOverview
+        people={[]}
+        personCards={[]}
+        occasions={[]}
+        customOccasions={[]}
+        upcoming={[]}
+        weihnachten={null}
+      />,
+    );
+
+    expect(
+      screen.getByText("OccasionListCard-Platzhalter für 0 Anlass/Anlässe"),
+    ).not.toBeNull();
+  });
+
+  it('öffnet das Anlass-Popup über "+ Anlass anlegen" in der Kopfzeile und zeigt eine Bestätigung nach dem Speichern', () => {
+    render(
+      <DashboardOverview
+        people={people}
+        personCards={personCards}
+        occasions={[]}
+        customOccasions={[]}
+        upcoming={[]}
+        weihnachten={null}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "+ Anlass anlegen" }));
+
+    expect(showModalMock).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("OccasionForm-Platzhalter")).not.toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Anlass-Erfolg simulieren" }));
+
+    expect(closeMock).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Anlass wurde hinzugefügt")).not.toBeNull();
   });
 });
