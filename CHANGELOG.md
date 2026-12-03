@@ -5,6 +5,9 @@ ergänzt der Workflow [`.github/workflows/changelog.yml`](.github/workflows/chan
 hier automatisch einen Eintrag mit PR-Titel und -Nummer. Kein manueller
 Schritt vor dem Merge nötig.
 
+## 2026-12-03
+- Feature: Eigene Anlässe mit Datum anlegen und bearbeiten (#234)
+
 ## 2026-12-02
 - Feature: Nächster Weihnachts-Erinnerungstermin im Dashboard (#231)
 - Docs: README auf aktuellen Projektstand gebracht (#230)
