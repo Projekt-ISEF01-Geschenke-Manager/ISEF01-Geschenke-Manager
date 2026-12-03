@@ -4,6 +4,8 @@ import { requireUser } from "@/lib/supabase/server";
 import { resendConfirmation } from "@/app/actions/auth";
 import { DashboardOverview, type UpcomingEntry } from "@/components/dashboard-overview";
 import { type PersonCard } from "@/components/person-search-list";
+import { type EditableOccasion } from "@/components/occasion-form";
+import { SYSTEM_OCCASION_NAMES } from "@/lib/occasion-constants";
 import { formatBirthday, monthName } from "@/lib/format";
 import {
   CHRISTMAS_DAY,
@@ -40,8 +42,19 @@ export default async function DashboardPage() {
 
   const { data: occasions } = await supabase
     .from("occasions")
-    .select("id, name")
+    .select("id, name, recurring_day, recurring_month")
     .order("name");
+
+  const customOccasions: EditableOccasion[] = (occasions ?? [])
+    .filter(
+      (o) => !SYSTEM_OCCASION_NAMES.includes(o.name as (typeof SYSTEM_OCCASION_NAMES)[number]),
+    )
+    .map((o) => ({
+      id: o.id,
+      name: o.name,
+      recurringDay: o.recurring_day,
+      recurringMonth: o.recurring_month,
+    }));
 
   const { data: gifts } = await supabase
     .from("gifts")
@@ -187,6 +200,7 @@ export default async function DashboardPage() {
             people={(people ?? []).map((p) => ({ id: p.id, name: p.name }))}
             personCards={personCards}
             occasions={occasions ?? []}
+            customOccasions={customOccasions}
             upcoming={upcoming}
             weihnachten={
               weihnachtenPeopleCount > 0

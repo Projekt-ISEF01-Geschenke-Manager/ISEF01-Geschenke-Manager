@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, fireEvent } from "@testing-library/react";
 
 const peopleOrderMock = vi.fn();
 const occasionsOrderMock = vi.fn();
@@ -57,6 +57,13 @@ vi.mock("next/server", () => ({
 
 const { default: DashboardPage } = await import("./page");
 
+// jsdom implementiert <dialog> nur als normales Element, showModal()/close()
+// existieren dort nicht einmal als No-op-Stubs - gleiches Muster wie
+// dashboard-overview.test.tsx, hier gebraucht fuer den Test, der das
+// Idee-Popup oeffnet.
+let showModalMock: ReturnType<typeof vi.fn<() => void>>;
+let closeMock: ReturnType<typeof vi.fn<(returnValue?: string) => void>>;
+
 // Fixer "heute"-Zeitpunkt, damit die Tage-bis-Berechnungen deterministisch
 // sind (siehe src/lib/upcoming.ts).
 beforeEach(() => {
@@ -68,11 +75,23 @@ beforeEach(() => {
   emailConfirmedAt = "2026-10-01T00:00:00.000Z";
   userMetadata = undefined;
   appMetadata = undefined;
+  showModalMock = vi.fn(function (this: HTMLDialogElement) {
+    this.setAttribute("open", "");
+  });
+  closeMock = vi.fn(function (this: HTMLDialogElement) {
+    this.removeAttribute("open");
+  });
+  HTMLDialogElement.prototype.showModal = showModalMock;
+  HTMLDialogElement.prototype.close = closeMock;
 });
 
 afterEach(() => {
   vi.useRealTimers();
   cleanup();
+  // @ts-expect-error - jsdom kennt showModal()/close() nativ nicht, Stubs entfernen
+  delete HTMLDialogElement.prototype.showModal;
+  // @ts-expect-error - siehe oben
+  delete HTMLDialogElement.prototype.close;
 });
 
 describe("DashboardPage", () => {
@@ -368,6 +387,52 @@ describe("DashboardPage", () => {
 
     expect(screen.queryByText(/^Weihnachten \d{4}$/)).toBeNull();
   });
+
+  it(
+    "filtert Weihnachten/Geburtstag aus der 'Eigene Anlässe'-Karte heraus, " +
+      "laesst sie aber im Ideen-Formular-Dropdown",
+    async () => {
+      peopleOrderMock.mockResolvedValue({
+        data: [
+          {
+            id: "person-1",
+            name: "Oma Erna",
+            birthday_day: null,
+            birthday_month: null,
+            birthday_year: null,
+            interests: [],
+          },
+        ],
+      });
+      occasionsOrderMock.mockResolvedValue({
+        data: [
+          { id: "occasion-weihnachten", name: "Weihnachten", recurring_day: null, recurring_month: null },
+          { id: "occasion-geburtstag", name: "Geburtstag", recurring_day: null, recurring_month: null },
+          { id: "occasion-custom", name: "Muttertag", recurring_day: 12, recurring_month: 5 },
+        ],
+      });
+      giftsSelectMock.mockResolvedValue({ data: [] });
+
+      const element = await DashboardPage();
+      render(element);
+
+      const heading = screen.getByText("Eigene Anlässe");
+      const list = heading.nextElementSibling;
+      expect(list?.textContent).toContain("Muttertag");
+      expect(list?.textContent).toContain("12. Mai");
+      expect(list?.textContent).not.toContain("Weihnachten");
+      expect(list?.textContent).not.toContain("Geburtstag");
+
+      // Das Dropdown im Ideen-Formular soll weiterhin alle Anlaesse
+      // enthalten, inklusive Weihnachten/Geburtstag (nur die "Eigene
+      // Anlässe"-Karte blendet die Systemanlaesse aus).
+      fireEvent.click(screen.getByRole("button", { name: "+ Idee erfassen" }));
+      const options = screen.getAllByRole("option").map((o) => o.textContent);
+      expect(options).toContain("Weihnachten");
+      expect(options).toContain("Geburtstag");
+      expect(options).toContain("Muttertag");
+    },
+  );
 });
 
 describe("E-Mail-Bestätigungs-Banner", () => {
