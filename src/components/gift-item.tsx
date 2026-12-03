@@ -127,14 +127,14 @@ export function GiftItem({
             name="title"
             required
             placeholder="Titel der Idee"
-            defaultValue={updateState?.values?.title}
+            defaultValue={updateState?.values?.title ?? gift.title}
             className="rounded-lg border border-input-border bg-input-bg focus:border-focus-ring focus:ring-3 focus:ring-focus-ring/25 focus:outline-none px-2.5 py-1.5 text-base sm:text-sm"
           />
           <input
             type="url"
             name="link"
             placeholder="https://…"
-            defaultValue={updateState?.values?.link}
+            defaultValue={updateState?.values?.link ?? gift.link ?? ""}
             className="rounded-lg border border-input-border bg-input-bg focus:border-focus-ring focus:ring-3 focus:ring-focus-ring/25 focus:outline-none px-2.5 py-1.5 text-base sm:text-sm"
           />
           <input
@@ -161,7 +161,7 @@ export function GiftItem({
           <div className="relative">
             <select
               name="occasionId"
-              defaultValue={updateState?.values?.occasionId ?? ""}
+              defaultValue={updateState?.values?.occasionId ?? gift.occasion_id ?? ""}
               className="w-full appearance-none rounded-lg border border-input-border bg-input-bg focus:border-focus-ring focus:ring-3 focus:ring-focus-ring/25 focus:outline-none px-2.5 py-1.5 pr-9 text-base sm:text-sm"
             >
               <option value="">Ohne Anlass</option>
