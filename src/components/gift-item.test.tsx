@@ -127,6 +127,27 @@ describe("GiftItem – Bearbeiten (Issue #154)", () => {
     );
   });
 
+  it("zeigt beim erneuten Öffnen nach erfolgreichem Speichern weiterhin Titel und Link an (Issue #233)", async () => {
+    // updateGift liefert bei Erfolg nur {success: true} ohne values zurueck -
+    // das Formular darf sich beim naechsten Oeffnen trotzdem nicht leeren.
+    updateGiftMock.mockResolvedValue({ success: true });
+    render(<GiftItem gift={gift} occasions={occasions} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Bearbeiten" }));
+    fireEvent.click(screen.getByRole("button", { name: "Speichern" }));
+
+    await waitFor(() =>
+      expect(screen.queryByDisplayValue("Kräutergarten-Set")).toBeNull(),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Bearbeiten" }));
+
+    expect(screen.getByDisplayValue("Kräutergarten-Set")).not.toBeNull();
+    expect(
+      screen.getByDisplayValue("https://shop-beispiel.de/kraeutergarten"),
+    ).not.toBeNull();
+  });
+
   it("öffnet ein eigenes Bestätigungs-Popup statt sofort zu löschen", () => {
     render(<GiftItem gift={gift} occasions={occasions} />);
 
