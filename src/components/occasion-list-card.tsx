@@ -49,7 +49,9 @@ export function OccasionListCard({ occasions }: { occasions: EditableOccasion[] 
               </div>
               <button
                 type="button"
-                onClick={() => openEditModal(occasion)}
+                onClick={() => {
+                  openEditModal(occasion);
+                }}
                 className="btn btn-secondary btn-sm shrink-0"
               >
                 Bearbeiten
