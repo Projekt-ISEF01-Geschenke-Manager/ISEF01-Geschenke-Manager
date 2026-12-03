@@ -6,6 +6,7 @@ hier automatisch einen Eintrag mit PR-Titel und -Nummer. Kein manueller
 Schritt vor dem Merge nötig.
 
 ## 2026-12-03
+- Fix: Bild-Upload-Feld beim Bearbeiten einer Idee als erkennbaren Button gestalten (#236)
 - Fix: Bearbeiten-Formular einer Idee bleibt nach dem Speichern vorausgefüllt (#235)
 - Feature: Eigene Anlässe mit Datum anlegen und bearbeiten (#234)
 
