@@ -137,6 +137,49 @@ describe("updateOccasion", () => {
     expect(updateEqMock).not.toHaveBeenCalled();
   });
 
+  it('lehnt den bestehenden System-Anlass auch bei anderer Schreibweise ab ("weihnachten"), kein Update', async () => {
+    selectEqSingleMock.mockResolvedValue({ data: { name: "weihnachten" }, error: null });
+    const state = await updateOccasion("occ-1", undefined, formData(validFields));
+    expect(state?.error).toBe("Dieser Anlass kann nicht bearbeitet werden.");
+    expect(updateEqMock).not.toHaveBeenCalled();
+  });
+
+  it('lehnt ein Umbenennen in "Weihnachten" ab, kein Update', async () => {
+    const state = await updateOccasion(
+      "occ-1",
+      undefined,
+      formData({ ...validFields, name: "Weihnachten" }),
+    );
+    expect(state?.error).toBe("Dieser Name ist reserviert.");
+    expect(updateEqMock).not.toHaveBeenCalled();
+  });
+
+  it("meldet 'Anlass nicht gefunden.', wenn es die occasionId gar nicht gibt, kein Update", async () => {
+    selectEqSingleMock.mockResolvedValue({ data: null, error: null });
+    const state = await updateOccasion("occ-fremd", undefined, formData(validFields));
+    expect(state?.error).toBe("Anlass nicht gefunden.");
+    expect(updateEqMock).not.toHaveBeenCalled();
+  });
+
+  it("prüft vor dem Update auf vorhandene Namen bei anderen Anlässen (case-insensitiv/getrimmt), kein Update bei Treffer", async () => {
+    selectEqNeqMock.mockResolvedValue({ data: [{ name: " jubiläum " }], error: null });
+    const state = await updateOccasion(
+      "occ-1",
+      undefined,
+      formData({ ...validFields, name: "Jubiläum" }),
+    );
+    expect(state?.error).toBe("Diesen Anlass gibt es schon.");
+    expect(updateEqMock).not.toHaveBeenCalled();
+    expect(selectEqNeqMock).toHaveBeenCalledWith(
+      "occasions",
+      "name",
+      "user_id",
+      "user-1",
+      "id",
+      "occ-1",
+    );
+  });
+
   it("lehnt leeren Namen ab wie createOccasion, kein Update", async () => {
     const state = await updateOccasion(
       "occ-1",

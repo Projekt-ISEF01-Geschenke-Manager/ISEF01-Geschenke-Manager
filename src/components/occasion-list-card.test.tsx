@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { cleanup, render, screen, fireEvent } from "@testing-library/react";
+import { cleanup, render, screen, fireEvent, within } from "@testing-library/react";
 import { OccasionListCard } from "./occasion-list-card";
 import type { EditableOccasion } from "./occasion-form";
 
@@ -19,6 +19,12 @@ vi.mock("./occasion-form", () => ({
   }) => (
     <div>
       OccasionForm-Platzhalter für {occasion ? occasion.name : "neuen Anlass"}
+      {/* Unkontrolliertes Feld mit defaultValue wie im echten OccasionForm -
+          nur eine Text-Interpolation wuerde den Remount-Bug beim Wechsel
+          zwischen zwei Anlaessen (siehe Test unten) nicht abbilden, weil
+          Text-Kinder bei jedem Render aktualisiert werden, defaultValue
+          aber nur beim ersten Mount greift. */}
+      <input aria-label="Name (Platzhalter)" defaultValue={occasion?.name ?? ""} readOnly />
       <button type="button" onClick={onSuccess}>
         Erfolg simulieren
       </button>
@@ -94,5 +100,33 @@ describe("OccasionListCard", () => {
     fireEvent.click(screen.getByRole("button", { name: "Erfolg simulieren" }));
 
     expect(closeMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("baut das Bearbeiten-Formular beim Wechsel zwischen zwei Anlässen neu auf, statt die Felder des vorherigen Anlasses stehen zu lassen", () => {
+    const occasions: EditableOccasion[] = [
+      { id: "occ-1", name: "Muttertag", recurringDay: 12, recurringMonth: 5 },
+      { id: "occ-2", name: "Jahrestag", recurringDay: 1, recurringMonth: 9 },
+    ];
+    render(<OccasionListCard occasions={occasions} />);
+
+    const [editMuttertag, editJahrestag] = screen.getAllByRole("button", {
+      name: "Bearbeiten",
+    });
+    // Das Anlege-Modal (ohne occasion-Prop) ist immer mitgerendert und hat
+    // sein eigenes "Name (Platzhalter)"-Feld - deshalb gezielt im
+    // Bearbeiten-Dialog suchen, nicht ueber den ganzen Screen.
+    const editDialog = () => screen.getByRole("dialog", { name: "Anlass bearbeiten", hidden: true });
+
+    fireEvent.click(editMuttertag);
+    expect(within(editDialog()).getByLabelText("Name (Platzhalter)")).toHaveProperty(
+      "value",
+      "Muttertag",
+    );
+
+    fireEvent.click(editJahrestag);
+    expect(within(editDialog()).getByLabelText("Name (Platzhalter)")).toHaveProperty(
+      "value",
+      "Jahrestag",
+    );
   });
 });

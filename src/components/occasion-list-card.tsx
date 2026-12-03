@@ -66,6 +66,7 @@ export function OccasionListCard({ occasions }: { occasions: EditableOccasion[] 
       <Modal dialogRef={editDialogRef} title="Anlass bearbeiten">
         {editingOccasion && (
           <OccasionForm
+            key={editingOccasion.id}
             occasion={editingOccasion}
             onSuccess={() => editDialogRef.current?.close()}
           />
