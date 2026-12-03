@@ -256,6 +256,22 @@ describe("GiftItem – Bearbeiten (Issue #154)", () => {
     await waitFor(() => expect(updateGiftMock).toHaveBeenCalled());
   });
 
+  it("zeigt den Bild-Upload als erkennbaren Button statt als Eingabefeld (Issue #232)", () => {
+    render(<GiftItem gift={{ ...gift, image_url: null }} occasions={occasions} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Bearbeiten" }));
+
+    const imagePicker = screen.getByLabelText("Bild");
+    expect(imagePicker.className).toContain("sr-only");
+    expect(screen.getByText("Bild auswählen").className).toContain("btn");
+    expect(screen.getByText("Kein Bild ausgewählt")).not.toBeNull();
+
+    const file = new File(["bild-inhalt"], "bild.png", { type: "image/png" });
+    fireEvent.change(imagePicker, { target: { files: [file] } });
+
+    expect(screen.getByText("bild.png")).not.toBeNull();
+  });
+
   it("lehnt ein zu großes Bild schon im Formular ab, ohne updateGift aufzurufen", () => {
     render(<GiftItem gift={{ ...gift, image_url: null }} occasions={occasions} />);
 

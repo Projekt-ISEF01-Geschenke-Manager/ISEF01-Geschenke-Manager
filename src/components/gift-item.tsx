@@ -83,6 +83,7 @@ export function GiftItem({
   // Blockiert zusaetzlich das Abschicken, bis ein gueltiges Bild ausgewaehlt
   // oder die Auswahl entfernt wird.
   const [imageError, setImageError] = useState<string | null>(null);
+  const [imageFileName, setImageFileName] = useState<string | null>(null);
   if (updateState !== lastUpdateState) {
     setLastUpdateState(updateState);
     if (updateState?.success && isEditing) {
@@ -137,22 +138,40 @@ export function GiftItem({
             defaultValue={updateState?.values?.link ?? gift.link ?? ""}
             className="rounded-lg border border-input-border bg-input-bg focus:border-focus-ring focus:ring-3 focus:ring-focus-ring/25 focus:outline-none px-2.5 py-1.5 text-base sm:text-sm"
           />
-          <input
-            type="file"
-            name="image"
-            aria-label="Bild"
-            accept="image/jpeg,image/png,image/webp,image/gif"
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              if (file && file.size > MAX_GIFT_IMAGE_BYTES) {
-                setImageError("Das Bild darf höchstens 4 MB groß sein.");
-                event.target.value = "";
-              } else {
-                setImageError(null);
-              }
-            }}
-            className="rounded-lg border border-input-border bg-input-bg text-sm focus:border-focus-ring focus:ring-3 focus:ring-focus-ring/25 focus:outline-none px-2.5 py-1.5"
-          />
+          {/* Natives Datei-Feld bleibt erhalten (Groessen-Pruefung,
+              FormData-Eintrag) - visuell per "peer"+sr-only hinter einem
+              erkennbaren btn-Button versteckt (gleiches Muster wie die
+              Personen-Auswahl in share-link-form.tsx). Vorher sah das
+              Feld wie ein Texteingabefeld statt wie ein Button aus
+              (Issue #232). */}
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="cursor-pointer">
+              <input
+                type="file"
+                name="image"
+                aria-label="Bild"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (file && file.size > MAX_GIFT_IMAGE_BYTES) {
+                    setImageError("Das Bild darf höchstens 4 MB groß sein.");
+                    setImageFileName(null);
+                    event.target.value = "";
+                  } else {
+                    setImageError(null);
+                    setImageFileName(file?.name ?? null);
+                  }
+                }}
+                className="peer sr-only"
+              />
+              <span className="btn btn-secondary btn-sm peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus-ring">
+                Bild auswählen
+              </span>
+            </label>
+            <span className="truncate text-xs text-muted">
+              {imageFileName ?? "Kein Bild ausgewählt"}
+            </span>
+          </div>
           {imageError ? (
             <p className="anim-in text-xs text-danger">{imageError}</p>
           ) : (
@@ -276,6 +295,7 @@ export function GiftItem({
               onClick={() => {
                 setIsEditing(true);
                 setImageError(null);
+                setImageFileName(null);
               }}
               className="btn btn-secondary btn-sm"
             >
