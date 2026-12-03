@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { SYSTEM_OCCASION_NAMES } from "@/lib/occasion-constants";
 
 const revalidatePathMock = vi.fn();
 vi.mock("next/cache", () => ({
@@ -33,9 +34,7 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 
-const { createOccasion, updateOccasion, SYSTEM_OCCASION_NAMES } = await import(
-  "./occasions"
-);
+const { createOccasion, updateOccasion } = await import("./occasions");
 
 function formData(fields: Record<string, string>) {
   const fd = new FormData();

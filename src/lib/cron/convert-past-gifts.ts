@@ -1,7 +1,7 @@
 import "server-only";
 import { createServiceClient } from "@/lib/supabase/service";
 import { CHRISTMAS_DAY, CHRISTMAS_MONTH, findRecentOccurrence } from "@/lib/upcoming";
-import { SYSTEM_OCCASION_NAMES } from "@/app/actions/occasions";
+import { SYSTEM_OCCASION_NAMES } from "@/lib/occasion-constants";
 
 function toIsoDate(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(

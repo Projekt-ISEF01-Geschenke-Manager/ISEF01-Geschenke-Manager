@@ -2,12 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-
-// Namen, die der Registrierungs-Trigger automatisch anlegt (siehe initiale
-// Migration) und die deshalb ihre eigene, feste Datums-Logik behalten
-// (Weihnachten: fest 24.12.; Geburtstag: people.birthday_day/month) - nicht
-// über diese Actions umbenennbar/bearbeitbar.
-export const SYSTEM_OCCASION_NAMES = ["Weihnachten", "Geburtstag"] as const;
+import { SYSTEM_OCCASION_NAMES } from "@/lib/occasion-constants";
 
 // Server Actions sind als Endpunkte aufrufbar, nicht nur ueber das eigene
 // Formular - formData.get() kann daher null oder eine File liefern statt
