@@ -91,6 +91,63 @@ describe("convertPastGifts", () => {
     expect(updateMock).not.toHaveBeenCalled();
   });
 
+  it("verschiebt ein besorgtes Geschenk zu einem eigenen Anlass, dessen Datum gestern lag", async () => {
+    giftsEqMock.mockResolvedValue({
+      data: [
+        gift({
+          id: "eigener-anlass-vorbei",
+          occasions: { name: "Muttertag", recurring_day: 14, recurring_month: 11 },
+          people: null,
+        }),
+      ],
+      error: null,
+    });
+    const today = new Date(2026, 10, 15); // 15.11.2026, Muttertag (14.11.) war gestern
+
+    await convertPastGifts(today);
+
+    expect(updateMock).toHaveBeenCalledWith({
+      status: "given",
+      gift_date: "2026-11-14",
+    });
+  });
+
+  it("lässt ein Geschenk zu einem eigenen Anlass mit zukünftigem Datum unangetastet", async () => {
+    giftsEqMock.mockResolvedValue({
+      data: [
+        gift({
+          id: "eigener-anlass-zukunft",
+          occasions: { name: "Muttertag", recurring_day: 1, recurring_month: 5 },
+          people: null,
+        }),
+      ],
+      error: null,
+    });
+    const today = new Date(2026, 10, 15); // 15.11.2026, Muttertag (1.5.) liegt noch in der Zukunft
+
+    await convertPastGifts(today);
+
+    expect(updateMock).not.toHaveBeenCalled();
+  });
+
+  it("lässt ein Geschenk zu einem eigenen Anlass ohne Datum unangetastet (kein Crash)", async () => {
+    giftsEqMock.mockResolvedValue({
+      data: [
+        gift({
+          id: "eigener-anlass-ohne-datum",
+          occasions: { name: "Jubiläum", recurring_day: null, recurring_month: null },
+          people: null,
+        }),
+      ],
+      error: null,
+    });
+    const today = new Date(2026, 10, 15);
+
+    await convertPastGifts(today);
+
+    expect(updateMock).not.toHaveBeenCalled();
+  });
+
   it("lässt Geschenke mit eigenem Anlass oder ohne Anlass unangetastet", async () => {
     giftsEqMock.mockResolvedValue({
       data: [
