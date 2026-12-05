@@ -1048,3 +1048,17 @@ html[data-reduce-motion="true"] .skeleton::after {
 html[data-reduce-motion="true"] .tabbar-glider {
   transition: none;
 }
+
+/* Druck (Gesamtliste A11, gilt aber fuer jede Seite): Scroll-Reveal-
+   Elemente, die noch nicht ins Bild gescrollt wurden, haben opacity: 0
+   und waeren auf dem Papier leer - im Druck deshalb immer sichtbar.
+   Seitenhintergrund weiss, auch im Dark-Mode und bei jeder Palette. */
+@media print {
+  .reveal {
+    opacity: 1 !important;
+    animation: none !important;
+  }
+  body {
+    background: #fff !important;
+  }
+}
