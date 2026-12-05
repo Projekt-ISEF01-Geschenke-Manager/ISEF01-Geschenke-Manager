@@ -18,6 +18,20 @@ afterEach(() => {
 });
 
 describe("DashboardNav", () => {
+  it("Gesamtliste ist aktiv auf /dashboard/gesamtliste", () => {
+    pathname = "/dashboard/gesamtliste";
+    render(<DashboardNav />);
+
+    // Kein "bald"-Platzhalter mehr, sondern ein echter Link (A11, #5) -
+    // doppelt vorhanden (Desktop-Nav + mobile Tabbar), beide aktiv.
+    const links = screen.getAllByRole("link", { name: /Gesamtliste/i });
+    expect(links.length).toBeGreaterThan(0);
+    for (const link of links) {
+      expect(link.getAttribute("href")).toBe("/dashboard/gesamtliste");
+      expect(link.getAttribute("aria-current")).toBe("page");
+    }
+  });
+
   it("markiert 'Geteilte Links' als aktiv auf /dashboard/teilen", () => {
     pathname = "/dashboard/teilen";
     render(<DashboardNav />);
