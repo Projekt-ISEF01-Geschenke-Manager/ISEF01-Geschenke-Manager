@@ -16,6 +16,10 @@ export function SiteFooter() {
           </Link>
         </span>
       </div>
+      <p className="mx-auto max-w-5xl px-4 pb-5 text-center text-xs sm:text-left">
+        Hinweis: Diese Website ist ein Studienprojekt. Alle angezeigten Daten sind fiktiv und
+        dienen ausschließlich Demonstrationszwecken.
+      </p>
     </footer>
   );
 }
