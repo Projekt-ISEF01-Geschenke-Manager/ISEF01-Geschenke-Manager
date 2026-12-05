@@ -98,7 +98,7 @@ export default function ImpressumPage() {
           </p>
         </section>
 
-        <p className="text-sm text-muted">Stand: [Monat Jahr]</p>
+        <p className="text-sm text-muted">Stand: Dezember 2026</p>
       </main>
       <SiteFooter />
     </>
