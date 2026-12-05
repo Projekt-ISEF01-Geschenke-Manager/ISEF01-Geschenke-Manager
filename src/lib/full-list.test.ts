@@ -159,6 +159,15 @@ describe("renderFullListHtml", () => {
     expect(html.toLowerCase()).not.toContain("<script");
   });
 
+  it("enthaelt ein CSP-Meta-Tag, das Skripte und externe Inhalte verbietet", () => {
+    const html = renderFullListHtml([], { generatedOn: "05.12.2026" });
+    expect(html).toContain(
+      `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">`,
+    );
+    // muss vor dem <style>-Block stehen, sonst greift es dort nicht
+    expect(html.indexOf("Content-Security-Policy")).toBeLessThan(html.indexOf("<style>"));
+  });
+
   it("zeigt bei frueheren Geschenken keinen Link", () => {
     const html = renderFullListHtml(
       buildFullList(

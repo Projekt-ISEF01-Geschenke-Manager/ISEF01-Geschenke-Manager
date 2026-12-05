@@ -188,6 +188,7 @@ ${listHtml("Frühere Geschenke", person.pastGifts, pastGiftHtml, "Noch keine Ges
 // keine Dateien von aussen, Gestaltung direkt im <style>-Block. Dadurch
 // laesst sie sich speichern, per Doppelklick oeffnen und sauber drucken.
 // Jeder Wert aus der Datenbank laeuft durch escapeHtml (QA5).
+// Zusaetzlich verbietet ein CSP-Meta-Tag Skripte und externe Inhalte.
 export function renderFullListHtml(
   people: FullListPerson[],
   options: { generatedOn: string },
@@ -202,6 +203,10 @@ export function renderFullListHtml(
 <html lang="de">
 <head>
 <meta charset="utf-8">
+<!-- Defense in Depth (QA5): die Datei darf nichts laden und kein Skript
+     ausfuehren - nur der eigene style-Block ist erlaubt. Greift auch,
+     wenn die gespeicherte Datei spaeter per Doppelklick geoeffnet wird. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Giftwise – Gesamtliste</title>
 <style>
