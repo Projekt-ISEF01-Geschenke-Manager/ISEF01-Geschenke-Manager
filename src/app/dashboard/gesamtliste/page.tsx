@@ -1,12 +1,14 @@
 import Link from "next/link";
-import { Download } from "lucide-react";
+import { Download, TriangleAlert } from "lucide-react";
 import { requireUser } from "@/lib/supabase/server";
 import { PrintButton } from "@/components/print-button";
 import {
+  FullListLoadError,
   fullListDate,
   loadFullList,
   type FullListIdea,
   type FullListPastGift,
+  type FullListPerson,
 } from "@/lib/full-list";
 
 export const instant = false;
@@ -70,7 +72,16 @@ function PastGiftList({ gifts }: { gifts: FullListPastGift[] }) {
 // kommen aus dashboard/layout.tsx.
 export default async function FullListPage() {
   const { supabase } = await requireUser();
-  const people = await loadFullList(supabase);
+  // Nur loadFullList im try/catch: requireUser leitet per redirect() weiter,
+  // und das ist intern ebenfalls ein Fehler, der nicht abgefangen werden darf.
+  // null = Laden fehlgeschlagen -> Hinweis statt Liste, keine Buttons.
+  let people: FullListPerson[] | null;
+  try {
+    people = await loadFullList(supabase);
+  } catch (error) {
+    if (!(error instanceof FullListLoadError)) throw error;
+    people = null;
+  }
   const today = fullListDate(new Date()).display;
 
   return (
@@ -81,21 +92,32 @@ export default async function FullListPage() {
             Gesamtliste
           </h1>
           <p className={`text-sm ${MUTED}`}>
-            Stand: {today} · {people.length} {people.length === 1 ? "Person" : "Personen"}
+            Stand: {today}
+            {people && ` · ${people.length} ${people.length === 1 ? "Person" : "Personen"}`}
           </p>
         </div>
-        <div className="flex flex-wrap gap-3 print:hidden">
-          {/* Normales <a> statt <Link>: die Adresse liefert eine Datei zum
-              Herunterladen, keine Seite. */}
-          <a href="/dashboard/gesamtliste/export" className="btn btn-outline">
-            <Download className="h-4 w-4 shrink-0" />
-            Als HTML-Datei speichern
-          </a>
-          <PrintButton />
-        </div>
+        {people && (
+          <div className="flex flex-wrap gap-3 print:hidden">
+            {/* Normales <a> statt <Link>: die Adresse liefert eine Datei zum
+                Herunterladen, keine Seite. */}
+            <a href="/dashboard/gesamtliste/export" className="btn btn-outline">
+              <Download className="h-4 w-4 shrink-0" />
+              Als HTML-Datei speichern
+            </a>
+            <PrintButton />
+          </div>
+        )}
       </div>
 
-      {people.length === 0 ? (
+      {people === null ? (
+        <p
+          role="alert"
+          className="flex items-start gap-2 rounded-lg border border-danger-line bg-danger-bg px-4 py-3 text-sm text-danger"
+        >
+          <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
+          Die Gesamtliste konnte gerade nicht geladen werden. Bitte lade die Seite neu.
+        </p>
+      ) : people.length === 0 ? (
         <div className="surface-dashed flex flex-col items-start gap-3 rounded-2xl p-6">
           <p className={`text-sm ${MUTED}`}>Noch keine Personen angelegt.</p>
           <Link href="/dashboard" className="btn btn-primary btn-sm print:hidden">

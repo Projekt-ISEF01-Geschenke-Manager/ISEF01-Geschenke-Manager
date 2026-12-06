@@ -1,7 +1,11 @@
-import { describe, it, expect } from "vitest";
+import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   buildFullList,
+  FULL_LIST_PAGE_SIZE,
+  FullListLoadError,
   fullListDate,
+  loadFullList,
   renderFullListHtml,
   type GiftRow,
   type PersonRow,
@@ -186,5 +190,126 @@ describe("fullListDate", () => {
     const date = fullListDate(new Date("2026-12-04T23:30:00Z"));
     expect(date.display).toBe("05.12.2026");
     expect(date.iso).toBe("2026-12-05");
+  });
+});
+
+// Nachbau von supabase.from(t).select().order().range(): liefert je Tabelle
+// genau den angefragten Ausschnitt der Testzeilen (wie PostgREST) und merkt
+// sich alle range- und order-Aufrufe. failOnPage: auf dieser Seite (0 = erste)
+// einen Fehler melden.
+type FakeTable = { rows: unknown[]; failOnPage?: number };
+
+function fakeSupabase(tables: { people: FakeTable; gifts: FakeTable }) {
+  const ranges: Record<string, [number, number][]> = { people: [], gifts: [] };
+  const orders: Record<string, string[]> = { people: [], gifts: [] };
+  const client = {
+    from: (table: "people" | "gifts") => ({
+      select: () => ({
+        order: (column: string) => {
+          orders[table].push(column);
+          return {
+            range: async (from: number, to: number) => {
+              ranges[table].push([from, to]);
+              const { rows, failOnPage } = tables[table];
+              if (failOnPage === from / FULL_LIST_PAGE_SIZE) {
+                return { data: null, error: { message: "connection refused" } };
+              }
+              return { data: rows.slice(from, to + 1), error: null };
+            },
+          };
+        },
+      }),
+    }),
+  };
+  return { supabase: client as unknown as SupabaseClient, ranges, orders };
+}
+
+function manyPeople(count: number): PersonRow[] {
+  return Array.from({ length: count }, (_, i) => person({ id: `p${i}`, name: `Person ${i}` }));
+}
+
+describe("loadFullList", () => {
+  let consoleError: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(() => {
+    // console.error im Test stumm schalten, aber Aufrufe pruefbar halten
+    consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    consoleError.mockRestore();
+  });
+
+  it("wirft FullListLoadError, wenn people nicht geladen werden kann", async () => {
+    const { supabase } = fakeSupabase({
+      people: { rows: [], failOnPage: 0 },
+      gifts: { rows: [] },
+    });
+    await expect(loadFullList(supabase)).rejects.toBeInstanceOf(FullListLoadError);
+    // protokolliert nur Tabelle + Supabase-Meldung
+    expect(consoleError).toHaveBeenCalledWith(
+      'Gesamtliste: Laden von "people" fehlgeschlagen:',
+      "connection refused",
+    );
+  });
+
+  it("wirft FullListLoadError, wenn gifts nicht geladen werden kann", async () => {
+    const { supabase } = fakeSupabase({
+      people: { rows: [person({})] },
+      gifts: { rows: [], failOnPage: 0 },
+    });
+    await expect(loadFullList(supabase)).rejects.toBeInstanceOf(FullListLoadError);
+  });
+
+  it("wirft auch bei einem Fehler auf einer spaeteren Seite (nie halbe Liste)", async () => {
+    const { supabase } = fakeSupabase({
+      people: { rows: manyPeople(2500), failOnPage: 1 },
+      gifts: { rows: [] },
+    });
+    await expect(loadFullList(supabase)).rejects.toBeInstanceOf(FullListLoadError);
+  });
+
+  it("laedt mehr als 1000 Zeilen vollstaendig ueber mehrere Seiten", async () => {
+    const { supabase, ranges, orders } = fakeSupabase({
+      people: { rows: manyPeople(2500) },
+      gifts: { rows: [] },
+    });
+    const list = await loadFullList(supabase);
+    expect(list).toHaveLength(2500);
+    expect(ranges.people).toEqual([
+      [0, 999],
+      [1000, 1999],
+      [2000, 2999],
+    ]);
+    expect(orders.people).toEqual(["id", "id", "id"]);
+  });
+
+  it("fragt bei genau 1000 Zeilen noch eine (leere) zweite Seite ab", async () => {
+    const { supabase, ranges } = fakeSupabase({
+      people: { rows: manyPeople(1000) },
+      gifts: { rows: [] },
+    });
+    const list = await loadFullList(supabase);
+    expect(list).toHaveLength(1000);
+    expect(ranges.people).toEqual([
+      [0, 999],
+      [1000, 1999],
+    ]);
+  });
+
+  it("laedt auch Geschenke seitenweise und ordnet sie zu", async () => {
+    const gifts = Array.from({ length: 1500 }, (_, i) =>
+      gift({ title: `Idee ${i}`, created_at: `2026-01-01T00:00:${String(i % 60).padStart(2, "0")}Z` }),
+    );
+    const { supabase, ranges } = fakeSupabase({
+      people: { rows: [person({})] },
+      gifts: { rows: gifts },
+    });
+    const [anna] = await loadFullList(supabase);
+    expect(anna.ideas).toHaveLength(1500);
+    expect(ranges.gifts).toEqual([
+      [0, 999],
+      [1000, 1999],
+    ]);
   });
 });

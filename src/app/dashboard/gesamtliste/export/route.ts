@@ -1,5 +1,11 @@
 import { requireUser } from "@/lib/supabase/server";
-import { fullListDate, loadFullList, renderFullListHtml } from "@/lib/full-list";
+import {
+  FullListLoadError,
+  fullListDate,
+  loadFullList,
+  renderFullListHtml,
+  type FullListPerson,
+} from "@/lib/full-list";
 
 // A11 "speicherbar": liefert die Gesamtliste als eigenstaendige HTML-Datei
 // zum Herunterladen. Nur eingeloggt (requireUser leitet sonst zur
@@ -9,7 +15,26 @@ import { fullListDate, loadFullList, renderFullListHtml } from "@/lib/full-list"
 // verbietet ein CSP-Meta-Tag in der Datei Skripte (Defense in Depth).
 export async function GET() {
   const { supabase } = await requireUser();
-  const people = await loadFullList(supabase);
+  // Nur loadFullList im try/catch (requireUser-Redirect nicht abfangen).
+  // Bei einem Ladefehler bewusst OHNE Content-Disposition: der Browser zeigt
+  // nur den Hinweis an und speichert keine (unvollstaendige) Datei.
+  let people: FullListPerson[];
+  try {
+    people = await loadFullList(supabase);
+  } catch (error) {
+    if (!(error instanceof FullListLoadError)) throw error;
+    return new Response(
+      "Die Gesamtliste konnte gerade nicht geladen werden. Bitte versuche es später erneut.",
+      {
+        status: 500,
+        headers: {
+          "Content-Type": "text/plain; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff",
+        },
+      },
+    );
+  }
   const date = fullListDate(new Date());
   const html = renderFullListHtml(people, { generatedOn: date.display });
 

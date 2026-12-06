@@ -109,21 +109,63 @@ export function buildFullList(personRows: PersonRow[], giftRows: GiftRow[]): Ful
     });
 }
 
+// Supabase (PostgREST) liefert pro Abfrage hoechstens 1000 Zeilen und
+// schneidet den Rest ohne Fehlermeldung ab. Deshalb wird in Seiten genau
+// dieser Groesse geladen, bis eine Seite kuerzer ist (= Tabelle zu Ende).
+export const FULL_LIST_PAGE_SIZE = 1000;
+
+// Eigene Fehlerklasse, damit Seite und Download gezielt nur diesen Fall
+// abfangen (und z. B. den Redirect von requireUser nicht verschlucken).
+export class FullListLoadError extends Error {
+  constructor(table: string) {
+    super(`Gesamtliste: Tabelle "${table}" konnte nicht geladen werden`);
+    this.name = "FullListLoadError";
+  }
+}
+
+// Laedt alle Zeilen einer Tabelle seitenweise. Stabile Sortierung nach id,
+// damit zwischen den Seiten keine Zeile doppelt kommt oder fehlt. Fehler
+// auf irgendeiner Seite -> Abbruch, nie eine halbe Liste. Protokolliert
+// wird nur Tabelle + Supabase-Fehlermeldung, keine Nutzerdaten.
+async function fetchAllRows<T>(
+  supabase: SupabaseClient,
+  table: string,
+  columns: string,
+): Promise<T[]> {
+  const rows: T[] = [];
+  for (let from = 0; ; from += FULL_LIST_PAGE_SIZE) {
+    const { data, error } = await supabase
+      .from(table)
+      .select(columns)
+      .order("id")
+      .range(from, from + FULL_LIST_PAGE_SIZE - 1);
+
+    if (error) {
+      console.error(`Gesamtliste: Laden von "${table}" fehlgeschlagen:`, error.message);
+      throw new FullListLoadError(table);
+    }
+
+    const page = (data ?? []) as T[];
+    rows.push(...page);
+    if (page.length < FULL_LIST_PAGE_SIZE) return rows;
+  }
+}
+
 // Laedt Personen und Geschenke der eingeloggten Person. RLS sorgt dafuer,
-// dass nur eigene Daten zurueckkommen.
+// dass nur eigene Daten zurueckkommen. Wirft FullListLoadError, wenn eine
+// Abfrage fehlschlaegt. Die Anzeige-Sortierung macht buildFullList.
 export async function loadFullList(supabase: SupabaseClient): Promise<FullListPerson[]> {
-  const { data: people } = await supabase
-    .from("people")
-    .select("id, name, birthday_day, birthday_month, birthday_year, interests, notes");
-
-  const { data: gifts } = await supabase
-    .from("gifts")
-    .select("person_id, title, description, link, status, gift_date, created_at, occasions(name)");
-
-  return buildFullList(
-    (people ?? []) as PersonRow[],
-    (gifts ?? []) as unknown as GiftRow[],
+  const people = await fetchAllRows<PersonRow>(
+    supabase,
+    "people",
+    "id, name, birthday_day, birthday_month, birthday_year, interests, notes",
   );
+  const gifts = await fetchAllRows<GiftRow>(
+    supabase,
+    "gifts",
+    "person_id, title, description, link, status, gift_date, created_at, occasions(name)",
+  );
+  return buildFullList(people, gifts);
 }
 
 // Datum "heute" in deutscher Zeit - der Server (Vercel) laeuft in UTC und
