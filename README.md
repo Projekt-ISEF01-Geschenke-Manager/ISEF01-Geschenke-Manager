@@ -6,31 +6,36 @@ Geschenkideen übers Jahr sammeln, vor dem Geburtstag wiederfinden und mit der F
 
 ## Projektstand
 
-Der MVP (IM-4.1) ist umgesetzt. Stand vom 6. Dezember 2026.
+Der MVP (IM-4.1) ist umgesetzt. Von den zwölf Anforderungen für Thema E
+„Geschenke-Manager“ im ISEF01-Projektbericht sind **zehn im Code abgedeckt,
+eine ist teilweise umgesetzt und eine ist offen**. Stand vom 6. Dezember 2026.
 
 ### ✅ Umgesetzt in `main`
 
 | Bereich | Was schon funktioniert |
 | --- | --- |
 | Konto | Registrierung mit E-Mail-Bestätigung, Anmeldung und Passwort-Reset. |
-| Personen & Geschenkideen | Geburtstage, Interessen und Notizen hinterlegen. Ideen mit Anlass, Link oder Bild sammeln und als besorgt markieren. |
-| Eigene Anlässe & Verlauf | Jährliche Termine anlegen und bearbeiten. Nach dem Anlass erscheinen besorgte Geschenke im Verlauf. Frühere Geschenke lassen sich nachtragen. |
+| Personen & Geschenkideen | Geburtstage, Interessen und Notizen hinterlegen. Ideen per Schnelleingabe mit Text, Link und Anlass erfassen, beim Bearbeiten ein Bild ergänzen und Ideen als besorgt markieren. |
+| Anlässe & Geschenkverlauf | Geburtstag und Weihnachten sind fest vorgegeben. Eigene jährlich wiederkehrende Anlässe lassen sich ergänzen. Nach einem datierten Anlass übernimmt der tägliche Job besorgte Geschenke mit Anlassdatum in den Verlauf. Frühere Geschenke lassen sich auch manuell nachtragen. Auf der Personenseite stehen Ideen und Geschenkverlauf nebeneinander bzw. untereinander. |
 | [Gesamtliste](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/pull/238) | Personen, Geschenkideen und frühere Geschenke auf einer Seite ansehen, drucken oder als HTML-Datei herunterladen. |
 | Teilen | Per widerrufbarem Link können andere ohne Konto Ideen abhaken und ihren Namen dazuschreiben. |
-| Wichteln | Gruppen mit Budget, Termin und Ausschlusspaaren anlegen. Über einen persönlichen Link die eigene Zuordnung ansehen und die Wunschliste bearbeiten. |
-| Erinnerungen | Geburtstags- und Weihnachtsmails getrennt schalten, Personen ausnehmen und bei anstehendem Weihnachtsversand den nächsten Termin im Dashboard sehen. |
+| Erinnerungen | Die Geburtstagsmail listet am Monatsersten die Geburtstage des nächsten Monats mit bereits erfassten Ideen. Die Weihnachtsmail zeigt am 1. November, 1. Dezember und 15. Dezember den Kaufstatus je eingeplanter Person. Beide Mailtypen lassen sich getrennt schalten und einzelne Personen ausnehmen. |
 | Darstellung | Mobile und Desktop-Ansicht mit sechs Farbpaletten, Hell- und Dunkelmodus sowie reduzierbaren Animationen. |
 | Rechtliches | Das [Impressum](https://gift-wise.de/impressum) nennt Anbieter und Kontakt. Die [Datenschutzerklärung](https://gift-wise.de/datenschutz) beschreibt die aktuellen Funktionen, Dienstleister und Datenübermittlungen. |
 
-### Noch offen
+### Für die Abgabe noch offen
 
 | Status | Bereich | Was bis zum Abschluss fehlt |
 | --- | --- | --- |
-| ⬜ Offen | [Aufgabenliste](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/94) | Offene Aufgaben zu Geschenkideen als Checkliste verwalten. |
-| ⬜ Offen | [Ideenvorschläge](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/85) | Passende Ideen aus früheren Geschenken ableiten. |
-| ⬜ Offen | [Wichtel-Beitritt](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/178) | Namen beim freien Beitritt bestätigen und selbst eingetragene Personen in der Gruppenverwaltung kennzeichnen. |
-| ⬜ Offen | [Wichtel-Link](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/178) | Persönlichen Zugangslink per E-Mail verschicken. |
-| ⬜ Offen | [Wichtel-Auslosung](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/178) | Alle Zuordnungen in einer einzigen Datenbanktransaktion speichern. |
+| 🟡 Teilweise umgesetzt | [Anlass, Kaufstatus & Aufgaben](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/94) | Anlass und Kaufstatus lassen sich bereits speichern. Konkrete Aufgaben pro Geschenkidee sollen sich noch erfassen und abhaken lassen. |
+| ⬜ Offen | [Ideenvorschläge](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/85) | Aus früheren Geschenken und vorhandenen Ideen automatisch Vorschläge erzeugen und ausgewählte Vorschläge in die Ideenliste übernehmen. |
+
+## Zusatzfunktion · Wichteln
+
+Wichteln ist eine freiwillige Erweiterung außerhalb des Abgabeumfangs. Gruppen
+können ein Budget, einen Termin und Ausschlusspaare festlegen. Nach der Auslosung
+sehen Teilnehmende über ihren persönlichen Link die eigene Zuordnung und können
+ihre Wunschliste bearbeiten. Ideen zur Weiterentwicklung stehen in [Issue #178](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/178).
 
 ## Qualitätssicherung
 
