@@ -8,133 +8,204 @@ export default function DatenschutzPage() {
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-10">
         <h1 className="text-2xl font-semibold">Datenschutzerklärung</h1>
         <p className="mt-4 text-muted">
-          Diese Erklärung informiert dich darüber, welche Daten Giftwise
-          verarbeitet, zu welchem Zweck und welche Rechte du dabei hast
-          (Art. 13 DSGVO).
+          Hier erfährst du, welche personenbezogenen Daten Giftwise verarbeitet,
+          wofür sie verwendet werden und welche Rechte du hast.
         </p>
 
-        <h2 className="mt-8 text-lg font-semibold">1. Verantwortliche Stelle</h2>
+        <h2 className="mt-8 text-lg font-semibold">1. Verantwortlicher und Kontakt</h2>
         <p className="mt-2 text-muted">
-          Verantwortlich im Sinne der DSGVO ist die im{" "}
-          <a href="/impressum" className="underline">
-            Impressum
-          </a>{" "}
-          genannte Person.
+          Verantwortlich für die Datenverarbeitung ist Jakob Höynck. Die
+          Postanschrift findest du im <a href="/impressum" className="underline">Impressum</a>.
+          Per E-Mail erreichst du mich unter{" "}
+          <a href="mailto:kontakt@gift-wise.de" className="underline">kontakt@gift-wise.de</a>.
+          Wenn du mir schreibst, verarbeite ich deine Absenderadresse und den
+          Inhalt deiner Nachricht, um deine Anfrage zu bearbeiten. IONOS leitet
+          eingehende Nachrichten an mein Postfach weiter. Je nach Anliegen
+          erfolgt die Verarbeitung nach Art. 6 Abs. 1 lit. b, c oder f DSGVO.
+          Das berechtigte Interesse besteht darin, Anfragen zu beantworten.
         </p>
 
-        <h2 className="mt-8 text-lg font-semibold">
-          2. Registrierung, Login und Account-Daten
-        </h2>
+        <h2 className="mt-8 text-lg font-semibold">2. Hosting, Konto und Sicherheit</h2>
         <p className="mt-2 text-muted">
-          Für die Nutzung von Giftwise ist ein Account nötig. Dabei
-          verarbeiten wir deine E-Mail-Adresse und dein Passwort (verschlüsselt
-          gespeichert). Die Registrierung erfordert eine
-          Bestätigung über einen Link, den du per E-Mail erhältst; erst danach
-          ist dein Account nutzbar. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b
-          DSGVO (Erfüllung des Nutzungsverhältnisses).
+          Beim Aufruf der App verarbeitet Vercel technische Anfragedaten wie
+          IP-Adresse, Zeitpunkt und aufgerufene URL. Die Verarbeitung dient
+          der Auslieferung der App, der Fehlersuche und dem Schutz vor Missbrauch
+          (Art. 6 Abs. 1 lit. f DSGVO).
         </p>
         <p className="mt-2 text-muted">
-          Um Missbrauch zu verhindern (z. B. automatisierte Login- oder
-          Registrierungsversuche), begrenzen wir die Anzahl der Versuche je
-          E-Mail-Adresse in einem kurzen Zeitfenster. Dabei wird kurzzeitig
-          die E-Mail-Adresse, die Art des Versuchs und der Zeitpunkt
-          gespeichert. Rechtsgrundlage ist unser berechtigtes Interesse an
-          einem sicheren Betrieb (Art. 6 Abs. 1 lit. f DSGVO).
-        </p>
-
-        <h2 className="mt-8 text-lg font-semibold">
-          3. Personen, Anlässe und Geschenkideen
-        </h2>
-        <p className="mt-2 text-muted">
-          Giftwise speichert die Daten, die du selbst einträgst: Namen und
-          optional Geburtstag, Interessen und Notizen zu Personen, für die du
-          Geschenke planst, sowie Anlässe und Geschenkideen (Titel,
-          Beschreibung, Link, Status). Diese Daten sind ausschließlich für
-          dich sichtbar – andere Nutzer:innen haben keinen Zugriff darauf.
+          Für ein Konto verarbeitet Supabase deine E-Mail-Adresse, einen
+          Passwort-Hash, Sitzungsdaten und Kontoeinstellungen wie die gewählte
+          Farbpalette und deine Erinnerungsoptionen. Du erhältst eine E-Mail zur
+          Bestätigung deiner Registrierung und kannst per E-Mail dein Passwort
+          zurücksetzen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.
         </p>
         <p className="mt-2 text-muted">
-          Wichtig: Diese Daten betreffen meist andere, reale Personen (z. B.
-          Familie oder Freunde), die selbst keinen Account bei Giftwise haben.
-          Du trägst diese Daten freiwillig ein, um die App zu nutzen; wir
-          erheben sie nicht direkt bei den betroffenen Personen. Bitte trage
-          hier nur Informationen ein, bei denen du dazu berechtigt bist.
+          Zum Schutz vor Missbrauch begrenzt Giftwise unter anderem Anmelde-,
+          Registrierungs- und Resetversuche sowie bestimmte Aktionen beim Teilen
+          und Wichteln. Dazu erfasst die App die Art und den Zeitpunkt des
+          Versuchs sowie eine Kennung, etwa die eingegebene E-Mail-Adresse.
+          Das berechtigte Interesse ist der sichere Betrieb (Art. 6 Abs. 1 lit. f DSGVO).
         </p>
 
-        <h2 className="mt-8 text-lg font-semibold">4. Geschenkideen teilen</h2>
+        <h2 className="mt-8 text-lg font-semibold">3. Personen, Anlässe und Geschenkideen</h2>
         <p className="mt-2 text-muted">
-          Wenn du einen Freigabe-Link erstellst, können die von dir
-          ausgewählten Personen und deren Geschenkideen über diesen Link
-          angesehen werden, ohne sich anzumelden. Der Link enthält einen
-          zufällig erzeugten, nicht erratbaren Code; wer ihn nicht kennt, kann
-          die Inhalte nicht sehen. Du kannst einen Freigabe-Link jederzeit
-          widerrufen.
+          Giftwise speichert die von dir angelegten Personen mit Namen und
+          optional mit Geburtstag, Interessen und Notizen. Dazu kommen deine
+          Anlässe, Geschenkideen, Kaufstatus und der Geschenkverlauf. Die
+          Verarbeitung dient deiner Geschenkplanung (Art. 6 Abs. 1 lit. b DSGVO
+          für deine eigenen Daten). Informationen über andere Personen stammen
+          aus deinen Eingaben. Soweit diese Daten verarbeitet werden, ist das
+          berechtigte Interesse, die von dir gewünschte Geschenkplanung und
+          Zusammenarbeit zu ermöglichen (Art. 6 Abs. 1 lit. f DSGVO).
+          Bitte trage nur dafür erforderliche Angaben ein.
+        </p>
+        <p className="mt-2 text-muted">
+          Hochgeladene Geschenkbilder werden bei Supabase gespeichert und können
+          von Personen mit der direkten Bild-URL abgerufen werden. Für
+          Linkvorschauen ruft der Giftwise-Server die eingegebene URL ab. Beim
+          Anzeigen eines externen Vorschaubilds kann dein Browser den
+          Bildanbieter direkt kontaktieren. Dabei erhält dieser insbesondere
+          die IP-Adresse und die angefragte Bild-URL. Die Vorschau dient dazu,
+          verlinkte Geschenkideen leichter zu erkennen (Art. 6 Abs. 1 lit. f DSGVO).
+        </p>
+        <p className="mt-2 text-muted">
+          In der Gesamtliste kannst du deine gespeicherten Angaben als HTML-Datei
+          herunterladen oder drucken. Heruntergeladene Dateien werden auf deinem
+          Gerät gespeichert und bleiben dort, bis du sie löschst.
         </p>
 
-        <h2 className="mt-8 text-lg font-semibold">5. Cookies</h2>
+        <h2 className="mt-8 text-lg font-semibold">4. Freigabelinks und Wichteln</h2>
         <p className="mt-2 text-muted">
-          Giftwise verwendet nur ein technisch notwendiges Cookie, das deine
-          Anmeldung (Session) aufrechterhält. Es dient keinem Tracking und
-          keiner Werbung, daher ist dafür keine Einwilligung erforderlich
-          (§ 25 Abs. 2 TTDSG, Art. 6 Abs. 1 lit. f DSGVO).
+          Über einen Freigabelink können Personen ohne Konto die freigegebenen
+          Namen und Geschenkideen ansehen und Ideen als besorgt oder offen
+          markieren. Sie können beim Abhaken freiwillig einen Namen angeben,
+          der mit dem Status für andere Besucher:innen sichtbar ist. Du kannst
+          einen Freigabelink jederzeit widerrufen.
+        </p>
+        <p className="mt-2 text-muted">
+          Beim Wichteln verarbeitet Giftwise Gruppendaten, Teilnehmendennamen,
+          optionale Ausschlusspaare, die ausgelosten Zuordnungen und Wunschlisten.
+          Namen können von der Gruppenleitung eingetragen oder beim Beitritt
+          angegeben werden. Einladungslinks ermöglichen den Beitritt ohne Konto.
+          Persönliche Zugangslinks zeigen die eigene Zuordnung und ermöglichen
+          das Bearbeiten der eigenen Wunschliste. Die Daten dienen der
+          Durchführung der gewünschten Freigabe oder Wichtelrunde (Art. 6
+          Abs. 1 lit. b DSGVO für das Nutzungsverhältnis). Bei Angaben über
+          andere Personen ist das berechtigte Interesse, die gemeinsame
+          Geschenkplanung oder Wichtelrunde zu organisieren (Art. 6 Abs. 1
+          lit. f DSGVO).
         </p>
 
-        <h2 className="mt-8 text-lg font-semibold">
-          6. Eingesetzte Dienstleister
-        </h2>
+        <h2 className="mt-8 text-lg font-semibold">5. Erinnerungen per E-Mail</h2>
         <p className="mt-2 text-muted">
-          Für den Betrieb von Giftwise setzen wir folgende Dienstleister als
-          Auftragsverarbeiter ein:
+          Für Geburtstags- und Weihnachts-Erinnerungen erhält Resend deine
+          E-Mail-Adresse und den Nachrichteninhalt. Geburtstagsmails enthalten
+          beispielsweise Namen und die jeweiligen Geburtstagsdaten.
+          Die Erinnerungen sind Teil der Geschenkplanung (Art. 6 Abs. 1 lit. b
+          DSGVO für den Versand an dich). Bei Angaben zu anderen Personen ist
+          das berechtigte Interesse, dich an die von dir erfassten Anlässe zu
+          erinnern (Art. 6 Abs. 1 lit. f DSGVO). Beide Mailtypen lassen sich
+          in den Einstellungen getrennt deaktivieren. Du kannst auch einzelne
+          Personen von Erinnerungen ausschließen.
         </p>
+
+        <h2 className="mt-8 text-lg font-semibold">6. Cookies und Browserspeicher</h2>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-muted">
+          <li>Supabase-Sitzungscookies halten deine Anmeldung aufrecht.</li>
           <li>
-            <strong>Supabase</strong> – Datenbank und Authentifizierung;
-            speichert sämtliche oben genannten Daten
+            Das Wichtel-Cookie speichert den persönlichen Zugang für die
+            jeweilige Gruppe bis zu einem Jahr im Browser.
           </li>
           <li>
-            <strong>Vercel</strong> – Hosting der Webanwendung
-          </li>
-          <li>
-            <strong>Resend</strong> – Versand der Bestätigungs-E-Mail bei der
-            Registrierung
+            Im lokalen Browserspeicher bleiben Farbschema, Farbpalette und die
+            Einstellung für reduzierte Animationen, bis du sie änderst oder
+            deine Browserdaten löschst.
           </li>
         </ul>
         <p className="mt-2 text-muted">
-          Mit allen Dienstleistern bestehen bzw. werden Vereinbarungen zur
-          Auftragsverarbeitung getroffen.
+          Für den Zugriff auf den Browser gilt § 25 TDDDG. Soweit die
+          Speicherung für eine von dir ausdrücklich gewünschte Funktion
+          unbedingt erforderlich ist, gilt die Ausnahme des § 25 Abs. 2
+          Nr. 2 TDDDG. Die Verarbeitung personenbezogener Sitzungs- und
+          Zugangsdaten dient der Bereitstellung der jeweiligen Funktion
+          (Art. 6 Abs. 1 lit. b DSGVO).
         </p>
 
-        <h2 className="mt-8 text-lg font-semibold">7. Speicherdauer</h2>
+        <h2 className="mt-8 text-lg font-semibold">7. Dienstleister und Drittlandübermittlungen</h2>
+        <ul className="mt-2 list-disc space-y-2 pl-5 text-muted">
+          <li>
+            <strong>Vercel Inc. (USA)</strong> hostet die App. Die
+            Serverfunktionen sind für Washington, D.C. (USA) konfiguriert.
+            Dabei können Anfragedaten und Betriebsprotokolle außerhalb des
+            EWR verarbeitet werden. Vercels Vertrag zur Auftragsverarbeitung
+            enthält für entsprechende Übermittlungen EU-Standardvertragsklauseln.{" "}
+            <a href="https://vercel.com/legal/dpa" className="underline">Vercel-DPA</a>
+          </li>
+          <li>
+            <strong>Supabase Pte. Ltd. (Singapur)</strong> stellt Datenbank,
+            Authentifizierung und Bildspeicher bereit. Als Projektregion
+            ist Frankfurt am Main, Deutschland, eingestellt. Laut Supabase können
+            Verarbeitung und Zugriffe etwa für Support und Betrieb auch in
+            Singapur oder den USA stattfinden. Supabase nennt dafür
+            EU-Standardvertragsklauseln.{" "}
+            <a href="https://supabase.com/legal/privacy-resources/data-residency-and-transfers-faq" className="underline">
+              Supabase zu Datenstandorten und Übermittlungen
+            </a>
+          </li>
+          <li>
+            <strong>Resend (USA)</strong> versendet Erinnerungsmails und die
+            Konto-E-Mails von Supabase Auth. Für gift-wise.de ist bei Resend
+            die Versandregion EU West (Irland) eingestellt. Resend speichert
+            E-Mail-Inhalte und Zustellprotokolle laut eigenen Angaben in den USA.
+            Resend nennt EU-Standardvertragsklauseln und
+            seine Teilnahme am EU-US Data Privacy Framework.{" "}
+            <a href="https://resend.com/security/gdpr" className="underline">
+              Resend zur DSGVO
+            </a>
+          </li>
+        </ul>
         <p className="mt-2 text-muted">
-          Account- und Nutzungsdaten speichern wir, solange dein Account
-          besteht. Die Daten zur Missbrauchsprävention (Abschnitt 2) werden
-          nach kurzer Zeit automatisch gelöscht. Nach einer Löschung deines
-          Accounts (siehe Abschnitt 8) werden auch die zugehörigen Daten
-          gelöscht.
+          Informationen zu den Garantien für Drittlandübermittlungen und eine
+          Kopie der einschlägigen Standardvertragsklauseln (Art. 46 DSGVO)
+          kannst du über die Kontaktadresse in Abschnitt 1 anfragen.
         </p>
 
-        <h2 className="mt-8 text-lg font-semibold">
-          8. Deine Rechte
-        </h2>
+        <h2 className="mt-8 text-lg font-semibold">8. Speicherdauer und Löschung</h2>
         <p className="mt-2 text-muted">
-          Du hast das Recht auf Auskunft über deine gespeicherten Daten
-          (Art. 15 DSGVO), auf Berichtigung (Art. 16 DSGVO), auf Löschung
-          (Art. 17 DSGVO), auf Einschränkung der Verarbeitung (Art. 18
-          DSGVO), auf Datenübertragbarkeit (Art. 20 DSGVO) sowie auf
-          Widerspruch gegen die Verarbeitung (Art. 21 DSGVO). Eine
-          eigenständige Löschfunktion für deinen Account bieten wir aktuell
-          noch nicht an; wende dich dafür bitte an die im Impressum genannte
-          Kontaktadresse.
+          Kontodaten und damit verknüpfte Inhalte bleiben grundsätzlich
+          gespeichert, solange dein Konto besteht oder bis die jeweiligen
+          Inhalte gelöscht werden. Unbestätigte Konten werden beim täglichen
+          Bereinigungslauf nach sieben Tagen gelöscht. Bei erfolgreichen
+          Prüfungen des Missbrauchsschutzes räumt die Datenbank Einträge auf,
+          die älter als 24 Stunden sind.
         </p>
         <p className="mt-2 text-muted">
-          Außerdem hast du das Recht, dich bei einer Datenschutz-Aufsichtsbehörde
-          zu beschweren, wenn du der Meinung bist, dass die Verarbeitung
-          deiner Daten gegen die DSGVO verstößt.
+          Vercel speichert Laufzeitprotokolle im Hobby-Tarif laut Anbieter
+          eine Stunde. Supabase gibt für API- und Datenbankprotokolle im
+          Free-Tarif einen Tag an. Dieser Supabase-Tarif umfasst keine
+          automatischen Datenbank-Backups.
+          Resend gibt für seine Tarife Free, Pro und Scale eine Speicherfrist
+          von 30 Tagen für E-Mail-Daten und Zustellprotokolle an. Nachrichten
+          an die Kontaktadresse bleiben gespeichert, solange sie für die
+          Bearbeitung oder aufgrund gesetzlicher Pflichten benötigt werden.
+          Wenn du dein Konto löschen lassen möchtest, schreib an die
+          Kontaktadresse in Abschnitt 1.
         </p>
 
-        <h2 className="mt-8 text-lg font-semibold">9. Stand</h2>
+        <h2 className="mt-8 text-lg font-semibold">9. Deine Rechte</h2>
         <p className="mt-2 text-muted">
-          Diese Datenschutzerklärung wurde zuletzt am 21.11.2026 aktualisiert.
+          Du kannst unter den jeweiligen gesetzlichen Voraussetzungen
+          Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung
+          und Datenübertragbarkeit verlangen (Art. 15 bis 20 DSGVO).
+          Gegen eine Verarbeitung auf Grundlage berechtigter Interessen
+          kannst du aus Gründen deiner besonderen Situation Widerspruch
+          einlegen (Art. 21 DSGVO). Diese Rechte gelten auch, wenn eine
+          andere Person Angaben über dich eingetragen hat. Du kannst dich
+          zudem bei einer Datenschutzaufsichtsbehörde beschweren
+          (Art. 77 DSGVO).
         </p>
+
+        <p className="mt-8 text-sm text-muted">Stand 6. Dezember 2026</p>
       </main>
       <SiteFooter />
     </>
