@@ -17,8 +17,7 @@ export function SiteFooter() {
         </span>
       </div>
       <p className="mx-auto max-w-5xl px-4 pb-2 text-center text-xs sm:text-left">
-        Hinweis: Diese Website ist ein Studienprojekt. Alle angezeigten Daten sind fiktiv und
-        dienen ausschließlich Demonstrationszwecken.
+        Giftwise ist als Studienprojekt an der IU Internationalen Hochschule entstanden.
       </p>
     </footer>
   );

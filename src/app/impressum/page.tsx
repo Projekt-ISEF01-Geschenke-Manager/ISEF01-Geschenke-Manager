@@ -8,11 +8,6 @@ export const metadata: Metadata = {
   title: "Impressum – Geschenke-Manager",
 };
 
-// Impressum (Issue #76). Verantwortlich: Adrian Bauer (Projektleitung),
-// erreichbar ueber die Anschrift der IU in Erfurt. main ist die Live-Seite
-// auf gift-wise.de - Aenderungen hier also vor dem Merge pruefen. Die
-// Datenschutzerklaerung verweist fuer die verantwortliche Stelle auf diese
-// Seite.
 export default function ImpressumPage() {
   return (
     <>
@@ -23,23 +18,21 @@ export default function ImpressumPage() {
         <section className="rounded-xl border border-accent bg-accent-soft p-4">
           <h2 className="font-semibold">Hinweis: Studienprojekt</h2>
           <p className="mt-1">
-            Diese Anwendung ist ein Studienprojekt im Kurs „Projekt Software Engineering“
-            (ISEF01) der IU Internationale Hochschule. Sie wird nicht kommerziell betrieben und
-            dient ausschließlich Demonstrationszwecken. Bitte trage zu Personen und
-            Geschenkideen nur fiktive Daten ein.
+            Giftwise ist im Kurs „Projekt Software Engineering“ (ISEF01) der IU Internationalen
+            Hochschule als Studienprojekt entstanden.
           </p>
         </section>
 
         <section className="flex flex-col gap-3">
-          <h2 className="text-lg font-semibold">Angaben gemäß § 5 DDG</h2>
+          <h2 className="text-lg font-semibold">Anbieter von Giftwise</h2>
           <p>
-            Adrian Bauer
+            Jakob Höynck
             <br />
-            c/o IU Internationale Hochschule
+            Hermülheimer Str. 79
             <br />
-            Juri-Gagarin-Ring 152
+            50969 Köln
             <br />
-            D-99084 Erfurt
+            Deutschland
           </p>
         </section>
 
