@@ -15,17 +15,17 @@ Der MVP (IM-4.1) ist umgesetzt. Stand vom 6. Dezember 2026.
 | Konto | Registrierung mit E-Mail-Bestätigung, Anmeldung und Passwort-Reset. |
 | Personen & Geschenkideen | Geburtstage, Interessen und Notizen hinterlegen. Ideen mit Anlass, Link oder Bild sammeln und als besorgt markieren. |
 | Eigene Anlässe & Verlauf | Jährliche Termine anlegen und bearbeiten. Nach dem Anlass erscheinen besorgte Geschenke im Verlauf. Frühere Geschenke lassen sich nachtragen. |
+| [Gesamtliste](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/pull/238) | Personen, Geschenkideen und frühere Geschenke auf einer Seite ansehen, drucken oder als HTML-Datei herunterladen. |
 | Teilen | Per widerrufbarem Link können andere ohne Konto Ideen abhaken und ihren Namen dazuschreiben. |
 | Wichteln | Gruppen mit Budget, Termin und Ausschlusspaaren anlegen. Über einen persönlichen Link die eigene Zuordnung ansehen und die Wunschliste bearbeiten. |
 | Erinnerungen | Geburtstags- und Weihnachtsmails getrennt schalten, Personen ausnehmen und bei anstehendem Weihnachtsversand den nächsten Termin im Dashboard sehen. |
 | Darstellung | Mobile und Desktop-Ansicht mit sechs Farbpaletten, Hell- und Dunkelmodus sowie reduzierbaren Animationen. |
+| Rechtliches | Das [Impressum](https://gift-wise.de/impressum) nennt Anbieter und Kontakt. Die [Datenschutzerklärung](https://gift-wise.de/datenschutz) beschreibt die aktuellen Funktionen, Dienstleister und Datenübermittlungen. |
 
-### In Arbeit und noch offen
+### Noch offen
 
 | Status | Bereich | Was bis zum Abschluss fehlt |
 | --- | --- | --- |
-| 🔎 Im Review | [Gesamtliste](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/pull/238) | Review für die personenübergreifende Liste mit Druckansicht und HTML-Export abschließen. |
-| 🛠️ In Arbeit | [Impressum & Footer](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/pull/237) | Angaben zur verantwortlichen Stelle und Kontaktadresse im Entwurf ergänzen. |
 | ⬜ Offen | [Aufgabenliste](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/94) | Offene Aufgaben zu Geschenkideen als Checkliste verwalten. |
 | ⬜ Offen | [Ideenvorschläge](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/85) | Passende Ideen aus früheren Geschenken ableiten. |
 | ⬜ Offen | [Wichtel-Beitritt](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/178) | Namen beim freien Beitritt bestätigen und selbst eingetragene Personen in der Gruppenverwaltung kennzeichnen. |
@@ -43,7 +43,7 @@ mit Stryker aus. Codacy ergänzt die automatisierten PR-Prüfungen.
 - [Next.js](https://nextjs.org) (TypeScript, App Router, Server Actions) – Frontend + Backend
 - [Tailwind CSS](https://tailwindcss.com) – Styling
 - [Supabase](https://supabase.com) – PostgreSQL, Authentifizierung, Row Level Security und Storage für hochgeladene Bilder
-- [Resend](https://resend.com) – Versand der Geburtstagserinnerungen und Weihnachts-Statusübersichten
+- [Resend](https://resend.com) – Versand von Konto-E-Mails über Supabase Auth sowie von Geburtstags- und Weihnachts-Erinnerungen
 - [Vercel](https://vercel.com) – Hosting und täglicher Cron-Aufruf für Kontenbereinigung, Geschenkverlauf und Erinnerungsmails
 - [Vitest](https://vitest.dev) + [Testing Library](https://testing-library.com) – Tests
 
@@ -80,6 +80,7 @@ src/
     actions/              Server Actions für Konto, Personen, Ideen, Freigaben, Einstellungen, Admin und Wichteln
     api/cron/daily/        Täglicher Cron-Endpunkt, per CRON_SECRET geschützt
     dashboard/            Übersicht, Personendetails, geteilte Links, Wichtel-Gruppen und Einstellungen
+      gesamtliste/        Personenübersicht mit Druckansicht und HTML-Export
     teilen/[token]/       Öffentliche, anonyme Ansicht geteilter Ideen
     wichteln/g/[inviteToken]/   Öffentliche Beitreten-Seite einer Wichtel-Gruppe
     wichteln/p/[claimToken]/    Öffentliche, persönliche Seite (Zuordnung + eigene Wunschliste)
