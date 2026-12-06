@@ -5,6 +5,9 @@ ergänzt der Workflow [`.github/workflows/changelog.yml`](.github/workflows/chan
 hier automatisch einen Eintrag mit PR-Titel und -Nummer. Kein manueller
 Schritt vor dem Merge nötig.
 
+## 2026-12-06
+- Docs: Projektstand und Kontaktadresse aktualisieren (#239)
+
 ## 2026-12-03
 - Fix: Bild-Upload-Feld beim Bearbeiten einer Idee als erkennbaren Button gestalten (#236)
 - Fix: Bearbeiten-Formular einer Idee bleibt nach dem Speichern vorausgefüllt (#235)
