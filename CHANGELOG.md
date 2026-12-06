@@ -6,6 +6,7 @@ hier automatisch einen Eintrag mit PR-Titel und -Nummer. Kein manueller
 Schritt vor dem Merge nötig.
 
 ## 2026-12-06
+- Docs: Datenschutzerklärung aktualisieren (#241)
 - Feature: Impressum und Studienprojekt-Hinweis ergänzen (#237)
 - Feature: Gesamtliste drucken und als HTML speichern (#238)
 - Docs: Projektstand in der README übersichtlicher darstellen (#240)
