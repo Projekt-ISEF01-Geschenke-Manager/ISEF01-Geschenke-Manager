@@ -33,7 +33,7 @@ export function SiteHeader({
   accountPalette?: string;
 }) {
   return (
-    <header className="text-on-header" style={{ background: "var(--header-bg)" }}>
+    <header className="text-on-header print:hidden" style={{ background: "var(--header-bg)" }}>
       <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-4 sm:gap-x-6 sm:py-5 2xl:max-w-[1600px]">
         <Link href="/" className="flex min-w-0 items-center gap-3 sm:gap-4">
           <img
