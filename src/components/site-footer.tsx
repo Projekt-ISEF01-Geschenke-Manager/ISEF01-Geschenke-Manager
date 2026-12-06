@@ -5,7 +5,7 @@ import Link from "next/link";
 export function SiteFooter() {
   return (
     <footer className="mt-auto border-t border-line bg-subtle text-sm text-muted print:hidden">
-      <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-2 px-4 py-5 sm:flex-row">
+      <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-2 px-4 pt-2 pb-1 sm:flex-row">
         <span>© 2026 Geschenke-Manager · IU-Projekt ISEF01</span>
         <span className="flex gap-4">
           <Link href="/impressum" className="underline">
@@ -16,6 +16,9 @@ export function SiteFooter() {
           </Link>
         </span>
       </div>
+      <p className="mx-auto max-w-5xl px-4 pb-2 text-center text-xs sm:text-left">
+        Giftwise ist als Studienprojekt an der IU Internationalen Hochschule entstanden.
+      </p>
     </footer>
   );
 }
