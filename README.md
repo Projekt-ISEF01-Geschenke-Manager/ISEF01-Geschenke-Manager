@@ -5,6 +5,8 @@ Thema E: Geschenke-Manager.
 
 Live unter [gift-wise.de](https://gift-wise.de)
 
+Projektkontakt per E-Mail an [kontakt@gift-wise.de](mailto:kontakt@gift-wise.de).
+
 ## Worum geht's
 
 Giftwise hilft dabei, Geschenkideen für Freunde und Familie über das Jahr hinweg
@@ -30,7 +32,8 @@ Geschwistern), damit niemand dasselbe Geschenk doppelt kauft.
 | Personen anlegen | Name, optionaler Geburtstag (Tag und Monat zusammen, Geburtsjahr optional), Interessen-Tags und Notizen |
 | Übersicht | Anstehende Anlässe (Geburtstage, Weihnachten) mit Countdown und Fortschritt ("X von Y schon besorgt") |
 | Geschenkideen | Titel, Link und Anlass anlegen (Schnelleingabe oder ausführliches Formular), Status offen/besorgt per Klick umschalten, bearbeiten, mit Sicherheitsabfrage löschen |
-| Frühere Geschenke | Besorgte Geschenke zu Geburtstag/Weihnachten rutschen automatisch dorthin, sobald der Anlass vorbei ist; Geschenke ohne festes Datum lassen sich manuell über „+ Geschenk nachtragen“ ergänzen ([#26](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/26), [#21](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/21)) |
+| Eigene Anlässe | In der Dashboard-Übersicht eigene Anlässe mit einem jährlich wiederkehrenden Datum (Tag und Monat) anlegen und bearbeiten. Sie lassen sich Geschenkideen zuordnen. |
+| Frühere Geschenke | Besorgte Geschenke zu Geburtstagen, Weihnachten und eigenen Anlässen mit Datum werden nach dem Anlass automatisch in den Geschenkverlauf übernommen. Weitere Geschenke lassen sich über „+ Geschenk nachtragen“ ergänzen. |
 | Bild-Upload | Beim Bearbeiten einer Idee ein eigenes Bild hochladen oder ersetzen (JPEG, PNG, WebP oder GIF, bis 4 MB). Das Bild erscheint auch in der geteilten Ansicht. |
 | Automatische Linkvorschau | Giftwise übernimmt ein Vorschaubild, wenn die verlinkte Seite ein Open-Graph-Bild (`og:image`) bereitstellt und der Abruf gelingt. Fehlt die Vorschau bei einer bestehenden Idee, versucht Giftwise den Abruf beim nächsten Speichern erneut. Ein hochgeladenes Bild hat in beiden Ansichten Vorrang. |
 
@@ -72,7 +75,7 @@ gespeicherten Link); die Auslosung läuft nicht als eine einzelne Datenbanktrans
 | Feature | Details |
 | --- | --- |
 | Eigene Seite | Auf großen Bildschirmen über das Symbol im Header erreichbar, auf Mobilgeräten über einen eigenen Tab in der unteren Navigation. |
-| Erinnerungen | Geburtstagserinnerungen am Monatsersten und Weihnachts-Status am 1. November, 1. Dezember und 15. Dezember. Beide Mail-Typen lassen sich kontoweit einzeln umschalten. Über „In Erinnerungen einschließen“ lässt sich eine Person aus beiden ausschließen. |
+| Erinnerungen | Geburtstagserinnerungen am Monatsersten und Weihnachts-Status am 1. November, 1. Dezember und 15. Dezember. Beide Mail-Typen lassen sich kontoweit einzeln umschalten. Über „In Erinnerungen einschließen“ lässt sich eine Person aus beiden ausschließen. Wenn die Voraussetzungen für den Weihnachts-Statusversand erfüllt sind, zeigt das Dashboard den nächsten Versandtermin. |
 | Bewegung reduzieren | Erzwingt reduzierte Animationen unabhängig von der Betriebssystem-Einstellung ([#209](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/209)) |
 
 ### Sonstiges
@@ -86,24 +89,22 @@ gespeicherten Link); die Auslosung läuft nicht als eine einzelne Datenbanktrans
 
 ## Stand des Projekts
 
-Der MVP (IM-4.1) ist umgesetzt. Aus den folgenden Ausbaustufen sind unter anderem
-E-Mail-Erinnerungen, Bild-Upload, automatische Linkvorschau und Wichteln verfügbar.
-Bild-Upload, Linkvorschau und Wichteln sind bereits in `main` gemergt. Die
-zugehörigen Issues sind auf GitHub noch offen.
-([#95](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/95),
-[#223](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/223),
-[#178](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/178))
+Der MVP (IM-4.1) ist umgesetzt. In `main` sind auch E-Mail-Erinnerungen,
+Bild-Upload, automatische Linkvorschauen und die Wichtel-Verlosung enthalten.
+Eigene Anlässe mit wiederkehrendem Datum sind ebenfalls gemergt. Der tägliche
+Cron-Job übernimmt besorgte Geschenke zu diesen Anlässen nach dem Termin
+in den Geschenkverlauf.
+([PR #234](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/pull/234))
 
 ### Offene Punkte
 
 | Bereich | Was noch fehlt |
 | --- | --- |
-| Eigene Anlässe | Eigene Anlässe mit Datum anlegen. Aktuell stehen Geburtstag und Weihnachten als feste Anlässe zur Verfügung. ([#93](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/93), [#199](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/199)) |
-| Gesamtliste | Eine personenübergreifende Liste. Der Navigationseintrag ist deaktiviert. |
+| Gesamtliste | Personenübergreifende Liste mit Druckansicht und HTML-Export im Review. Der Navigationseintrag in `main` ist noch deaktiviert. ([PR #238](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/pull/238)) |
 | Aufgaben | Eine Checkliste für offene Aufgaben zu Geschenkideen. ([#94](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/94)) |
 | Ideenvorschläge | Regelbasierte Vorschläge aus früheren Geschenken. Auf der Personenseite gibt es dafür einen Platzhalter. ([#85](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/85)) |
 | Wichteln (Feinschliff) | Siehe "Noch offen" im Abschnitt [Wichteln](#wichteln) oben – die Grundfunktion steht, ein paar kleinere Punkte sind bewusst zurückgestellt. ([#178](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/178)) |
-| Impressum | Name, Anschrift und Kontaktmöglichkeit der verantwortlichen Stelle ergänzen. |
+| Impressum | Name und Anschrift der verantwortlichen Stelle sowie die Projekt-Kontaktadresse im Impressum ergänzen. |
 
 Die [Änderungshistorie](CHANGELOG.md) listet gemergte Änderungen. Die
 [GitHub-Meilensteine](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/milestones)
