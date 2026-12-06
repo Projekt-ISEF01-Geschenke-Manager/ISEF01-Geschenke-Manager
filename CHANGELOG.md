@@ -6,6 +6,7 @@ hier automatisch einen Eintrag mit PR-Titel und -Nummer. Kein manueller
 Schritt vor dem Merge nötig.
 
 ## 2026-12-06
+- Docs: Projektstand in der README übersichtlicher darstellen (#240)
 - Docs: Projektstand und Kontaktadresse aktualisieren (#239)
 
 ## 2026-12-03
