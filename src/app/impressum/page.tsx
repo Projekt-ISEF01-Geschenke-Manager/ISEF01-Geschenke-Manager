@@ -8,11 +8,11 @@ export const metadata: Metadata = {
   title: "Impressum – Geschenke-Manager",
 };
 
-// VORLAGE (Issue #76): Alle Angaben in [eckigen Klammern] sind Platzhalter.
-// Welche echten Angaben hier stehen, klaert das Team (ggf. mit dem Tutor).
-// Erst danach darf der PR in main gemergt werden, denn main ist die
-// Live-Seite auf gift-wise.de. Die Datenschutzerklaerung verweist fuer die
-// verantwortliche Stelle auf diese Seite.
+// Impressum (Issue #76). Verantwortlich: Adrian Bauer (Projektleitung),
+// erreichbar ueber die Anschrift der IU in Erfurt. main ist die Live-Seite
+// auf gift-wise.de - Aenderungen hier also vor dem Merge pruefen. Die
+// Datenschutzerklaerung verweist fuer die verantwortliche Stelle auf diese
+// Seite.
 export default function ImpressumPage() {
   return (
     <>
@@ -33,31 +33,24 @@ export default function ImpressumPage() {
         <section className="flex flex-col gap-3">
           <h2 className="text-lg font-semibold">Angaben gemäß § 5 DDG</h2>
           <p>
-            [Vorname Nachname]
+            Adrian Bauer
             <br />
-            [Straße Hausnummer]
+            c/o IU Internationale Hochschule
             <br />
-            [PLZ Ort]
-          </p>
-          <p>
-            [Vorname Nachname]
+            Juri-Gagarin-Ring 152
             <br />
-            [Straße Hausnummer]
-            <br />
-            [PLZ Ort]
-          </p>
-          <p>
-            [Vorname Nachname]
-            <br />
-            [Straße Hausnummer]
-            <br />
-            [PLZ Ort]
+            D-99084 Erfurt
           </p>
         </section>
 
         <section className="flex flex-col gap-1">
           <h2 className="text-lg font-semibold">Kontakt</h2>
-          <p>E-Mail: [E-Mail-Adresse]</p>
+          <p>
+            E-Mail:{" "}
+            <a href="mailto:kontakt@gift-wise.de" className="underline">
+              kontakt@gift-wise.de
+            </a>
+          </p>
         </section>
 
         <section className="flex flex-col gap-1">
