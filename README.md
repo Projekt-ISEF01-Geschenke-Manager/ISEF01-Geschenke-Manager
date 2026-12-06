@@ -1,113 +1,36 @@
-# ISEF01-Geschenke-Manager (Giftwise)
+# Giftwise · Geschenke-Manager
 
-Projekt im Kurs ISEF01 – Projekt Software Engineering (IU Internationale Hochschule).
-Thema E: Geschenke-Manager.
+Geschenkideen übers Jahr sammeln, vor dem Geburtstag wiederfinden und mit der Familie abstimmen, wer was besorgt. Giftwise merkt sich auch, welche Geschenke eine Person früher bekommen hat.
 
-Live unter [gift-wise.de](https://gift-wise.de)
+**[App öffnen](https://gift-wise.de)** · [Projektstand](#projektstand) · [Stack](#stack) · [Setup](#setup) · [Qualitätssicherung](#qualitätssicherung)
 
-## Worum geht's
+## Projektstand
 
-Giftwise hilft dabei, Geschenkideen für Freunde und Familie über das Jahr hinweg
-festzuhalten, statt sie kurz vor Weihnachten oder dem Geburtstag aus dem Gedächtnis
-zusammenzusuchen. Pro Person legt man Ideen mit Titel, Link und Anlass an, markiert sie
-als offen oder schon besorgt, und kann die Liste per Link mit anderen teilen (z. B.
-Geschwistern), damit niemand dasselbe Geschenk doppelt kauft.
+Der MVP (IM-4.1) ist umgesetzt. Stand vom 6. Dezember 2026.
 
-## Funktionen
+### ✅ Umgesetzt in `main`
 
-### Konto
-
-| Feature | Details |
+| Bereich | Was schon funktioniert |
 | --- | --- |
-| Registrierung & Login | E-Mail-Bestätigung, Passwort zurücksetzen, neutrale Fehlermeldungen (nicht erkennbar, ob eine E-Mail existiert) |
-| Rate-Limiting | Bei Login/Registrierung/Reset (QA5) |
-| Konten-Bereinigung | Unbestätigte Konten werden nach 7 Tagen automatisch gelöscht (täglicher Cron-Job) |
+| Konto | Registrierung mit E-Mail-Bestätigung, Anmeldung und Passwort-Reset. |
+| Personen & Geschenkideen | Geburtstage, Interessen und Notizen hinterlegen. Ideen mit Anlass, Link oder Bild sammeln und als besorgt markieren. |
+| Eigene Anlässe & Verlauf | Jährliche Termine anlegen und bearbeiten. Nach dem Anlass erscheinen besorgte Geschenke im Verlauf. Frühere Geschenke lassen sich nachtragen. |
+| Teilen | Per widerrufbarem Link können andere ohne Konto Ideen abhaken und ihren Namen dazuschreiben. |
+| Wichteln | Gruppen mit Budget, Termin und Ausschlusspaaren anlegen. Über einen persönlichen Link die eigene Zuordnung ansehen und die Wunschliste bearbeiten. |
+| Erinnerungen | Geburtstags- und Weihnachtsmails getrennt schalten, Personen ausnehmen und bei anstehendem Weihnachtsversand den nächsten Termin im Dashboard sehen. |
+| Darstellung | Mobile und Desktop-Ansicht mit sechs Farbpaletten, Hell- und Dunkelmodus sowie reduzierbaren Animationen. |
 
-### Personen & Geschenkideen
+### In Arbeit und noch offen
 
-| Feature | Details |
-| --- | --- |
-| Personen anlegen | Name, optionaler Geburtstag (Tag und Monat zusammen, Geburtsjahr optional), Interessen-Tags und Notizen |
-| Übersicht | Anstehende Anlässe (Geburtstage, Weihnachten) mit Countdown und Fortschritt ("X von Y schon besorgt") |
-| Geschenkideen | Titel, Link und Anlass anlegen (Schnelleingabe oder ausführliches Formular), Status offen/besorgt per Klick umschalten, bearbeiten, mit Sicherheitsabfrage löschen |
-| Frühere Geschenke | Besorgte Geschenke zu Geburtstag/Weihnachten rutschen automatisch dorthin, sobald der Anlass vorbei ist; Geschenke ohne festes Datum lassen sich manuell über „+ Geschenk nachtragen“ ergänzen ([#26](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/26), [#21](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/21)) |
-| Bild-Upload | Beim Bearbeiten einer Idee ein eigenes Bild hochladen oder ersetzen (JPEG, PNG, WebP oder GIF, bis 4 MB). Das Bild erscheint auch in der geteilten Ansicht. |
-| Automatische Linkvorschau | Giftwise übernimmt ein Vorschaubild, wenn die verlinkte Seite ein Open-Graph-Bild (`og:image`) bereitstellt und der Abruf gelingt. Fehlt die Vorschau bei einer bestehenden Idee, versucht Giftwise den Abruf beim nächsten Speichern erneut. Ein hochgeladenes Bild hat in beiden Ansichten Vorrang. |
-
-### Geteilte Ansicht
-
-| Feature | Details |
-| --- | --- |
-| Link-Teilen | Ideen für eine oder mehrere Personen teilen – ganz ohne Konto für die andere Seite (Token-basiert, kein Login nötig) |
-| Gemeinsames Abhaken | Besucher:innen können Ideen ebenfalls als besorgt markieren, optional mit Namensangabe ("Max hat das schon besorgt"); serverseitig geprüft, dass nur Ideen der freigegebenen Personen geändert werden können; eigenes Rate-Limiting |
-| Widerruf | Link jederzeit widerrufbar |
-
-### Wichteln
-
-| Feature | Details |
-| --- | --- |
-| Gruppen anlegen | Name, optionales Budget, optionaler Termin. Teilnehmer:innen vorab eintragen oder einfach per Link selbst beitreten lassen |
-| Beitreten per Link | Ein Einladungslink pro Gruppe, kein Konto nötig. Einen vorgegebenen Namen bestätigen oder direkt einen eigenen Namen eintragen |
-| Ausschlüsse | Vor dem Losen festlegen, welche zwei Personen nicht einander zugelost werden sollen (z. B. Partner) |
-| Auslosung | Zufällige Zuordnung ohne Selbstzuordnung; Teilnehmerliste und Ausschlüsse sind danach festgeschrieben |
-| Zuordnung & Wunschliste | Nach dem Losen sieht jede:r ausschließlich die eigene Zuordnung; eigene Wunschliste anlegen, bearbeiten und löschen – auch nach dem Losen |
-| Persönlicher Zugang | Dauerhafter, jederzeit abrufbarer persönlicher Link statt Konto; "Zugang zurücksetzen" vor dem Losen für vergessene Links |
-| Geheimhaltung | Weder die Organisator:in noch andere Teilnehmer:innen können eine fremde Zuordnung einsehen – technisch über Datenbankrechte abgesichert, nicht nur über die Oberfläche |
-
-**Umgesetzt:** Gruppen anlegen und verwalten, Beitreten über einen vorgegebenen oder
-frei gewählten Namen, Ausschlusspaare, zufällige Auslosung, eigene Wunschliste
-(anlegen/bearbeiten/löschen, auch nach dem Losen), persönlicher Zugang per Link statt
-Konto, Zugang vor dem Losen zurücksetzbar, Geheimhaltung der Zuordnung technisch
-abgesichert (keine Datenbankrechte für Organisator:in/andere Teilnehmer:innen auf die
-Zuordnungstabelle, nur geprüfte Server-Funktionen).
-
-**Noch offen:** Kein Bestätigungsschritt beim freien Eintragen eines eigenen Namens
-(ein Tippfehler legt sofort einen festen Namen an); selbst eingetragene
-Teilnehmer:innen sind in der Organisator:innen-Ansicht nicht gekennzeichnet; kein
-Versand des persönlichen Links per E-Mail (nur über das Cookie bzw. einen manuell
-gespeicherten Link); die Auslosung läuft nicht als eine einzelne Datenbanktransaktion.
-
-### Einstellungen
-
-| Feature | Details |
-| --- | --- |
-| Eigene Seite | Auf großen Bildschirmen über das Symbol im Header erreichbar, auf Mobilgeräten über einen eigenen Tab in der unteren Navigation. |
-| Erinnerungen | Geburtstagserinnerungen am Monatsersten und Weihnachts-Status am 1. November, 1. Dezember und 15. Dezember. Beide Mail-Typen lassen sich kontoweit einzeln umschalten. Über „In Erinnerungen einschließen“ lässt sich eine Person aus beiden ausschließen. |
-| Bewegung reduzieren | Erzwingt reduzierte Animationen unabhängig von der Betriebssystem-Einstellung ([#209](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/209)) |
-
-### Sonstiges
-
-| Feature | Details |
-| --- | --- |
-| Dark-/Light-Mode | Sechs wählbare Farbpaletten. Die iOS-Statusleiste übernimmt die Theme-Farbe ([#208](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/208)) |
-| Admin-Account | Konten-Übersicht mit Lösch-Funktion, über die Einstellungsseite erreichbar, nur für als Admin markierte Konten sichtbar ([#90](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/90)) |
-| Rechtliches | Datenschutzerklärung vorhanden. Im Impressum fehlen die Angaben zur verantwortlichen Stelle. |
-| Responsive | Desktop, Tablet, Mobile |
-
-## Stand des Projekts
-
-Der MVP (IM-4.1) ist umgesetzt. Aus den folgenden Ausbaustufen sind unter anderem
-E-Mail-Erinnerungen, Bild-Upload, automatische Linkvorschau und Wichteln verfügbar.
-Bild-Upload, Linkvorschau und Wichteln sind bereits in `main` gemergt. Die
-zugehörigen Issues sind auf GitHub noch offen.
-([#95](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/95),
-[#223](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/223),
-[#178](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/178))
-
-### Offene Punkte
-
-| Bereich | Was noch fehlt |
-| --- | --- |
-| Eigene Anlässe | Eigene Anlässe mit Datum anlegen. Aktuell stehen Geburtstag und Weihnachten als feste Anlässe zur Verfügung. ([#93](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/93), [#199](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/199)) |
-| Gesamtliste | Eine personenübergreifende Liste. Der Navigationseintrag ist deaktiviert. |
-| Aufgaben | Eine Checkliste für offene Aufgaben zu Geschenkideen. ([#94](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/94)) |
-| Ideenvorschläge | Regelbasierte Vorschläge aus früheren Geschenken. Auf der Personenseite gibt es dafür einen Platzhalter. ([#85](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/85)) |
-| Wichteln (Feinschliff) | Siehe "Noch offen" im Abschnitt [Wichteln](#wichteln) oben – die Grundfunktion steht, ein paar kleinere Punkte sind bewusst zurückgestellt. ([#178](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/178)) |
-| Impressum | Name, Anschrift und Kontaktmöglichkeit der verantwortlichen Stelle ergänzen. |
-
-Die [Änderungshistorie](CHANGELOG.md) listet gemergte Änderungen. Die
-[GitHub-Meilensteine](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/milestones)
-zeigen den Stand der Projekttickets.
+| Status | Bereich | Was bis zum Abschluss fehlt |
+| --- | --- | --- |
+| 🔎 Im Review | [Gesamtliste](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/pull/238) | Review für die personenübergreifende Liste mit Druckansicht und HTML-Export abschließen. |
+| 🛠️ In Arbeit | [Impressum & Footer](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/pull/237) | Angaben zur verantwortlichen Stelle und Kontaktadresse im Entwurf ergänzen. |
+| ⬜ Offen | [Aufgabenliste](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/94) | Offene Aufgaben zu Geschenkideen als Checkliste verwalten. |
+| ⬜ Offen | [Ideenvorschläge](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/85) | Passende Ideen aus früheren Geschenken ableiten. |
+| ⬜ Offen | [Wichtel-Beitritt](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/178) | Namen beim freien Beitritt bestätigen und selbst eingetragene Personen in der Gruppenverwaltung kennzeichnen. |
+| ⬜ Offen | [Wichtel-Link](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/178) | Persönlichen Zugangslink per E-Mail verschicken. |
+| ⬜ Offen | [Wichtel-Auslosung](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/178) | Alle Zuordnungen in einer einzigen Datenbanktransaktion speichern. |
 
 ## Qualitätssicherung
 
@@ -175,3 +98,9 @@ DESIGN-DARKMODE.md        Design-System: Farb-Tokens, Paletten, Komponenten, Ani
 CHANGELOG.md              Automatisch bei jedem gemergten PR aktualisiert
 SECURITY.md               Private Vulnerability Reporting (GitHub)
 ```
+
+## Projekt und Kontakt
+
+Giftwise ist ein Studienprojekt der IU Internationalen Hochschule im Kurs **ISEF01 – Projekt Software Engineering**, Thema E. Für Fragen zum Projekt erreichst du das Team unter [kontakt@gift-wise.de](mailto:kontakt@gift-wise.de).
+
+[Changelog](CHANGELOG.md) · [GitHub-Meilensteine](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/milestones) · [Sicherheitslücke melden](SECURITY.md)
