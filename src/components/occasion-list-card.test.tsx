@@ -4,6 +4,13 @@ import { cleanup, render, screen, fireEvent, within } from "@testing-library/rea
 import { OccasionListCard } from "./occasion-list-card";
 import type { EditableOccasion } from "./occasion-form";
 
+// OccasionListItem (Loeschen) hat einen eigenen Test
+// (occasion-list-item.test.tsx) - hier reicht ein Stub, damit der reale
+// deleteOccasion()-Aufruf (inkl. Supabase-Client) nicht geladen wird.
+vi.mock("@/app/actions/occasions", () => ({
+  deleteOccasion: vi.fn(),
+}));
+
 // OccasionForm hat einen eigenen Test (occasion-form.test.tsx) - hier
 // interessiert nur, ob die richtige Variante (anlegen/bearbeiten) in das
 // richtige Modal gerendert wird und ob onSuccess das jeweilige Modal
