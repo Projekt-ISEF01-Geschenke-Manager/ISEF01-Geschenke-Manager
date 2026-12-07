@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
-import { cleanup, render, screen, waitFor, fireEvent } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, fireEvent, within } from "@testing-library/react";
 import { OccasionListItem } from "./occasion-list-item";
 import { deleteOccasion } from "@/app/actions/occasions";
 import type { EditableOccasion } from "./occasion-form";
@@ -18,12 +18,30 @@ const occasion: EditableOccasion = {
   recurringMonth: 5,
 };
 
+// jsdom implementiert <dialog> nur als normales Element, showModal()/close()
+// existieren dort nicht einmal als No-op-Stubs - gleiches Muster wie
+// gift-item.test.tsx/occasion-list-card.test.tsx.
+let showModalMock: ReturnType<typeof vi.fn<() => void>>;
+let closeMock: ReturnType<typeof vi.fn<(returnValue?: string) => void>>;
+
 beforeEach(() => {
   deleteOccasionMock.mockReset();
+  showModalMock = vi.fn(function (this: HTMLDialogElement) {
+    this.setAttribute("open", "");
+  });
+  closeMock = vi.fn(function (this: HTMLDialogElement) {
+    this.removeAttribute("open");
+  });
+  HTMLDialogElement.prototype.showModal = showModalMock;
+  HTMLDialogElement.prototype.close = closeMock;
 });
 
 afterEach(() => {
   cleanup();
+  // @ts-expect-error - jsdom kennt showModal()/close() nativ nicht, Stubs entfernen
+  delete HTMLDialogElement.prototype.showModal;
+  // @ts-expect-error - siehe oben
+  delete HTMLDialogElement.prototype.close;
   vi.restoreAllMocks();
 });
 
@@ -55,43 +73,51 @@ describe("OccasionListItem", () => {
     expect(onEdit).toHaveBeenCalledWith(occasion);
   });
 
-  it("ruft die Action nicht auf, wenn die Sicherheitsabfrage abgebrochen wird", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(false);
+  it("öffnet beim Klick auf 'Löschen' ein Popup mit Sicherheitsabfrage, löscht noch nicht", () => {
     render(<OccasionListItem occasion={occasion} onEdit={vi.fn()} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Löschen" }));
 
+    expect(showModalMock).toHaveBeenCalledTimes(1);
+    expect(deleteOccasionMock).not.toHaveBeenCalled();
+    const dialog = screen.getByRole("dialog", { name: "Anlass löschen" });
+    expect(within(dialog).getByText("„Muttertag“ wirklich löschen?")).not.toBeNull();
+  });
+
+  it("löscht nicht, wenn das Popup mit Abbrechen geschlossen wird", () => {
+    render(<OccasionListItem occasion={occasion} onEdit={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Löschen" }));
+    const dialog = screen.getByRole("dialog", { name: "Anlass löschen" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Abbrechen" }));
+
+    expect(closeMock).toHaveBeenCalledTimes(1);
     expect(deleteOccasionMock).not.toHaveBeenCalled();
   });
 
-  it("nennt den Namen des Anlasses in der Sicherheitsabfrage", () => {
-    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(false);
-    render(<OccasionListItem occasion={occasion} onEdit={vi.fn()} />);
-
-    fireEvent.click(screen.getByRole("button", { name: "Löschen" }));
-
-    expect(confirmSpy).toHaveBeenCalledWith(expect.stringContaining("Muttertag"));
-  });
-
-  it("ruft die Action mit der occasionId auf, wenn bestätigt", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
+  it("löscht erst nach Bestätigung im Popup, mit der occasionId", async () => {
     deleteOccasionMock.mockResolvedValue(undefined);
     render(<OccasionListItem occasion={occasion} onEdit={vi.fn()} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Löschen" }));
+    const dialog = screen.getByRole("dialog", { name: "Anlass löschen" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Löschen" }));
 
     await waitFor(() =>
       expect(deleteOccasionMock).toHaveBeenCalledWith("occ-1", undefined, expect.anything()),
     );
   });
 
-  it("zeigt eine Fehlermeldung, wenn die Action einen Fehler liefert", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
+  it("zeigt im Popup eine Fehlermeldung, wenn die Action einen Fehler liefert", async () => {
     deleteOccasionMock.mockResolvedValue({ error: "Anlass konnte nicht gelöscht werden." });
     render(<OccasionListItem occasion={occasion} onEdit={vi.fn()} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Löschen" }));
+    const dialog = screen.getByRole("dialog", { name: "Anlass löschen" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Löschen" }));
 
-    expect(await screen.findByText("Anlass konnte nicht gelöscht werden.")).not.toBeNull();
+    expect(
+      await screen.findByText("Anlass konnte nicht gelöscht werden."),
+    ).not.toBeNull();
   });
 });
