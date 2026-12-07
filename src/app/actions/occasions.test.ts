@@ -8,6 +8,7 @@ vi.mock("next/cache", () => ({
 
 const insertMock = vi.fn();
 const updateEqMock = vi.fn();
+const deleteEqMock = vi.fn();
 const selectEqMock = vi.fn();
 const selectEqSingleMock = vi.fn();
 const selectEqNeqMock = vi.fn();
@@ -30,11 +31,14 @@ vi.mock("@/lib/supabase/server", () => ({
       update: (values: unknown) => ({
         eq: (column: string, value: unknown) => updateEqMock(table, values, column, value),
       }),
+      delete: () => ({
+        eq: (column: string, value: unknown) => deleteEqMock(table, column, value),
+      }),
     }),
   }),
 }));
 
-const { createOccasion, updateOccasion } = await import("./occasions");
+const { createOccasion, updateOccasion, deleteOccasion } = await import("./occasions");
 
 function formData(fields: Record<string, string>) {
   const fd = new FormData();
@@ -220,5 +224,46 @@ describe("updateOccasion", () => {
     );
     expect(state?.success).toBe(true);
     expect(revalidatePathMock).toHaveBeenCalledWith("/dashboard", "layout");
+  });
+});
+
+describe("deleteOccasion", () => {
+  beforeEach(() => {
+    deleteEqMock.mockClear().mockResolvedValue({ error: null });
+    selectEqSingleMock.mockReset().mockResolvedValue({ data: { name: "Muttertag" }, error: null });
+  });
+
+  it("lädt den bestehenden Namen zuerst; ist er ein System-Anlass -> Fehler, kein Delete", async () => {
+    selectEqSingleMock.mockResolvedValue({ data: { name: "Weihnachten" }, error: null });
+    const state = await deleteOccasion("occ-1");
+    expect(state?.error).toBe("Dieser Anlass kann nicht gelöscht werden.");
+    expect(deleteEqMock).not.toHaveBeenCalled();
+  });
+
+  it('lehnt den System-Anlass auch bei anderer Schreibweise ab ("geburtstag"), kein Delete', async () => {
+    selectEqSingleMock.mockResolvedValue({ data: { name: "geburtstag" }, error: null });
+    const state = await deleteOccasion("occ-1");
+    expect(state?.error).toBe("Dieser Anlass kann nicht gelöscht werden.");
+    expect(deleteEqMock).not.toHaveBeenCalled();
+  });
+
+  it("meldet 'Anlass nicht gefunden.', wenn es die occasionId gar nicht gibt, kein Delete", async () => {
+    selectEqSingleMock.mockResolvedValue({ data: null, error: null });
+    const state = await deleteOccasion("occ-fremd");
+    expect(state?.error).toBe("Anlass nicht gefunden.");
+    expect(deleteEqMock).not.toHaveBeenCalled();
+  });
+
+  it("löscht bei vorhandenem eigenem Anlass, kein Fehler, revalidatePath", async () => {
+    const state = await deleteOccasion("occ-1");
+    expect(deleteEqMock).toHaveBeenCalledWith("occasions", "id", "occ-1");
+    expect(state).toBeUndefined();
+    expect(revalidatePathMock).toHaveBeenCalledWith("/dashboard", "layout");
+  });
+
+  it("gibt die Fehlermeldung der Datenbank zurück, wenn das Löschen fehlschlägt", async () => {
+    deleteEqMock.mockResolvedValue({ error: { message: "DB-Fehler" } });
+    const state = await deleteOccasion("occ-1");
+    expect(state?.error).toBe("DB-Fehler");
   });
 });

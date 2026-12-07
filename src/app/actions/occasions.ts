@@ -175,3 +175,39 @@ export async function updateOccasion(
   revalidatePath("/dashboard", "layout");
   return { success: true };
 }
+
+export type DeleteOccasionState = { error?: string } | undefined;
+
+// gifts.occasion_id hat "on delete set null" (siehe initial_schema.sql) -
+// Geschenke/Ideen mit diesem Anlass bleiben erhalten, verlieren nur die
+// Zuordnung. RLS stellt sicher, dass nur der eigene Anlass geloescht werden
+// kann, auch falls occasionId manipuliert wird.
+export async function deleteOccasion(
+  occasionId: string,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  prevState?: DeleteOccasionState,
+): Promise<DeleteOccasionState> {
+  const supabase = await createClient();
+
+  const { data: existing } = await supabase
+    .from("occasions")
+    .select("name")
+    .eq("id", occasionId)
+    .single();
+
+  if (!existing) {
+    return { error: "Anlass nicht gefunden." };
+  }
+
+  if (SYSTEM_OCCASION_NAMES.some((n) => n.toLowerCase() === existing.name.toLowerCase())) {
+    return { error: "Dieser Anlass kann nicht gelöscht werden." };
+  }
+
+  const { error } = await supabase.from("occasions").delete().eq("id", occasionId);
+
+  if (error) {
+    return { error: error.message };
+  }
+
+  revalidatePath("/dashboard", "layout");
+}
