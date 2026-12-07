@@ -50,7 +50,9 @@ export function OccasionListItem({
       <div className="flex shrink-0 gap-2">
         <button
           type="button"
-          onClick={() => onEdit(occasion)}
+          onClick={() => {
+            onEdit(occasion);
+          }}
           className="btn btn-secondary btn-sm"
         >
           Bearbeiten
