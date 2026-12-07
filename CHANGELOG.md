@@ -5,6 +5,9 @@ ergänzt der Workflow [`.github/workflows/changelog.yml`](.github/workflows/chan
 hier automatisch einen Eintrag mit PR-Titel und -Nummer. Kein manueller
 Schritt vor dem Merge nötig.
 
+## 2026-12-07
+- Feature: Eigene Anlässe löschen können (#245)
+
 ## 2026-12-06
 - Docs: Abgabestand und Zusatzfunktion Wichteln klarstellen (#243)
 - Docs: Projektstand nach Gesamtliste und Impressum aktualisieren (#242)
