@@ -5,7 +5,7 @@ import { SiteFooter } from "@/components/site-footer";
 
 // Titel im Browser-Tab nur fuer diese Seite.
 export const metadata: Metadata = {
-  title: "Impressum – Geschenke-Manager",
+  title: "Impressum – Giftwise",
 };
 
 export default function ImpressumPage() {

@@ -117,7 +117,7 @@ export default async function Home({
 
           <section>
             <h2 className="mb-4 text-xl font-semibold text-heading">
-              So funktioniert der Geschenke-Manager
+              So funktioniert Giftwise
             </h2>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {features.map((feature) => (

@@ -244,7 +244,7 @@ export default async function SharedViewPage({
             </p>
           </div>
           <Link href="/" className="btn btn-primary">
-            Geschenke-Manager kennenlernen
+            Giftwise kennenlernen
           </Link>
         </div>
       </main>
