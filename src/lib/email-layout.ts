@@ -74,7 +74,7 @@ export function renderEmailLayout({ siteUrl, title, bodyHtml }: RenderEmailLayou
             </tr>
             <tr>
               <td align="center" style="padding:20px 32px 28px; border-top:1px solid ${EMAIL_COLORS.line};">
-                <p style="margin:0; font-size:12px; color:${EMAIL_COLORS.muted};">Diese E-Mail wurde automatisch von Geschenke-Manager verschickt.</p>
+                <p style="margin:0; font-size:12px; color:${EMAIL_COLORS.muted};">Diese E-Mail wurde automatisch von Giftwise verschickt.</p>
               </td>
             </tr>
           </table>

@@ -60,7 +60,7 @@ function renderChristmasStatusEmailHtml(people: PersonStatus[]): string {
 
   const bodyHtml = `
     <p style="margin:0 0 4px; font-size:16px; color:${EMAIL_COLORS.heading};">Hallo,</p>
-    <p style="margin:0 0 24px; font-size:16px; color:${EMAIL_COLORS.heading};">Für <strong>${purchasedCount} von ${people.length}</strong> Personen ist schon ein Geschenk besorgt:</p>
+    <p style="margin:0 0 24px; font-size:16px; color:${EMAIL_COLORS.heading};">für <strong>${purchasedCount} von ${people.length}</strong> Personen ist schon ein Geschenk besorgt:</p>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows}</table>`;
 
   return renderEmailLayout({
