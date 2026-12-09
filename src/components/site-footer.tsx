@@ -6,7 +6,7 @@ export function SiteFooter() {
   return (
     <footer className="mt-auto border-t border-line bg-subtle text-sm text-muted print:hidden">
       <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-2 px-4 pt-2 pb-1 sm:flex-row">
-        <span>© 2026 Geschenke-Manager · IU-Projekt ISEF01</span>
+        <span>© 2026 Giftwise · IU-Projekt ISEF01</span>
         <span className="flex gap-4">
           <Link href="/impressum" className="underline">
             Impressum
