@@ -5,6 +5,9 @@ ergänzt der Workflow [`.github/workflows/changelog.yml`](.github/workflows/chan
 hier automatisch einen Eintrag mit PR-Titel und -Nummer. Kein manueller
 Schritt vor dem Merge nötig.
 
+## 2026-12-09
+- Fix: Absendername und Kleinschreibung in den Erinnerungsmails (#247)
+
 ## 2026-12-07
 - Feature: Eigene Anlässe löschen können (#245)
 
