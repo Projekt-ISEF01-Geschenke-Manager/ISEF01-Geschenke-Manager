@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Geschenke-Manager",
+  title: "Giftwise – Klug schenken",
   description: "Ideen, Anlässe und Geschenke an einem Ort.",
 };
 
