@@ -221,7 +221,7 @@ describe("sendChristmasStatusOverview", () => {
     expect(sendEmailMock).not.toHaveBeenCalled();
   });
 
-  it("zeigt 'besorgt' nur bei mindestens einem purchased-Geschenk, 'given' zaehlt nicht mit", async () => {
+  it("zeigt 'besorgt' nur bei mindestens einem purchased-Geschenk, Personen mit nur 'given'-Geschenken fehlen", async () => {
     listUsersMock
       .mockResolvedValueOnce({ data: { users: [confirmedUser()] }, error: null })
       .mockResolvedValueOnce({ data: { users: [] }, error: null });
@@ -236,13 +236,9 @@ describe("sendChristmasStatusOverview", () => {
     expect(sendEmailMock).toHaveBeenCalledTimes(1);
     const html = sendEmailMock.mock.calls[0][0].html as string;
 
-    const annaIndex = html.indexOf("Anna");
-    const bertIndex = html.indexOf("Bert");
-    expect(annaIndex).toBeGreaterThanOrEqual(0);
-    expect(bertIndex).toBeGreaterThanOrEqual(0);
-    expect(html.slice(annaIndex, annaIndex + 300)).toContain(">Geschenk besorgt<");
-    expect(html.slice(bertIndex, bertIndex + 300)).toContain(">noch kein Geschenk<");
-    expect(html.slice(bertIndex, bertIndex + 300)).not.toContain(">Geschenk besorgt<");
+    expect(html).toContain(">Geschenk besorgt<");
+    expect(html).toContain("Anna");
+    expect(html).not.toContain("Bert");
   });
 
   it("setzt last_christmas_status_date und ueberspringt beim zweiten Lauf am selben Tag", async () => {
