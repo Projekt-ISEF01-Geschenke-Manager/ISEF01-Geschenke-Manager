@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { SESSION_COOKIE_OPTIONS } from "@/lib/supabase/cookie-options";
 
 // Refreshes the Supabase auth session on every request so it never
 // expires silently in Server Components (which can't write cookies).
@@ -29,6 +30,7 @@ export async function proxy(request: NextRequest) {
         );
       },
     },
+    cookieOptions: SESSION_COOKIE_OPTIONS,
   });
 
   await supabase.auth.getUser();

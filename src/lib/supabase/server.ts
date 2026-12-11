@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { SESSION_COOKIE_OPTIONS } from "./cookie-options";
 
 // Server-side Supabase client for Server Components, Route Handlers and
 // Server Actions. Reads/writes the auth session via Next.js cookies.
@@ -26,16 +27,7 @@ export async function createClient() {
           }
         },
       },
-      // QA5: Sitzungs-Cookie mit HttpOnly + Secure. @supabase/ssr setzt
-      // standardmaessig httpOnly:false (fuer den Browser-Client gedacht,
-      // der hier nirgends verwendet wird - jede Auth-Aktion laeuft ueber
-      // Server Actions). SameSite "lax" ist bereits der Default und bleibt
-      // dabei, damit E-Mail-Bestaetigungslinks (externe Navigation) weiter
-      // funktionieren.
-      cookieOptions: {
-        httpOnly: true,
-        secure: true,
-      },
+      cookieOptions: SESSION_COOKIE_OPTIONS,
     },
   );
 }
