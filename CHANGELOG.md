@@ -5,6 +5,9 @@ ergänzt der Workflow [`.github/workflows/changelog.yml`](.github/workflows/chan
 hier automatisch einen Eintrag mit PR-Titel und -Nummer. Kein manueller
 Schritt vor dem Merge nötig.
 
+## 2026-12-11
+- Fix: Übersicht zählt frühere Geschenke nicht mehr als Ideen (#250)
+
 ## 2026-12-09
 - Fix: Giftwise als Titel im Browser-Tab (#248)
 - Fix: Absendername und Kleinschreibung in den Erinnerungsmails (#247)
