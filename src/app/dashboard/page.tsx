@@ -63,6 +63,7 @@ export default async function DashboardPage() {
   const ideaCounts = new Map<string, number>();
   const purchasedCounts = new Map<string, number>();
   for (const gift of gifts ?? []) {
+    if (gift.status === "given") continue; // frühere Geschenke sind keine Ideen
     const counts = gift.status === "purchased" ? purchasedCounts : ideaCounts;
     counts.set(gift.person_id, (counts.get(gift.person_id) ?? 0) + 1);
   }
@@ -76,7 +77,7 @@ export default async function DashboardPage() {
   // upcoming-Aufbau), weil der "X Ideen"-Chip des Weihnachten-Eintrags in
   // der Anlässe-Liste dieselbe occasion-ID braucht.
   const weihnachtenId = occasions?.find((o) => o.name === "Weihnachten")?.id;
-  const weihnachtenGifts = (gifts ?? []).filter((g) => g.occasion_id === weihnachtenId);
+  const weihnachtenGifts = (gifts ?? []).filter((g) => g.occasion_id === weihnachtenId && g.status !== "given");
   const weihnachtenPurchasedByPerson = new Map<string, boolean>();
   for (const gift of weihnachtenGifts) {
     const alreadyPurchased = weihnachtenPurchasedByPerson.get(gift.person_id) ?? false;

@@ -113,15 +113,14 @@ async function processAccount(
 
     const giftRows = (gifts ?? []) as unknown as GiftWithPersonRow[];
 
-    // "besorgt" zaehlt EXAKT wie im Dashboard (weihnachtenPurchasedByPerson,
-    // src/app/dashboard/page.tsx Zeile ~56-77): nur status === "purchased"
-    // zaehlt, "given" NICHT - eine Person, deren einziges
-    // Weihnachten-Geschenk schon "given" ist, gilt hier weiterhin als
-    // "noch offen", damit die Mail dem Dashboard niemals widerspricht.
+    // Zaehlt EXAKT wie im Dashboard (weihnachtenGifts, src/app/dashboard/
+    // page.tsx): "given" sind fruehere Geschenke und werden uebersprungen,
+    // "besorgt" ist nur status === "purchased". Eine Person mit nur
+    // "given"-Geschenken fehlt, damit die Mail dem Dashboard nie widerspricht.
     const peopleById = new Map<string, PersonStatus>();
     for (const gift of giftRows) {
       const person = gift.people;
-      if (!person) continue;
+      if (!person || gift.status === "given") continue;
       const existing = peopleById.get(person.id);
       const purchased = (existing?.purchased ?? false) || gift.status === "purchased";
       peopleById.set(person.id, { id: person.id, name: person.name, purchased });
