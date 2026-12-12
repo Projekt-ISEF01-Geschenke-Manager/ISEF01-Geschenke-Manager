@@ -4,6 +4,7 @@ import { LogOut, Settings } from "lucide-react";
 import { ThemeToggle } from "./theme-toggle";
 import { PalettePicker } from "./palette-picker";
 import { signout } from "@/app/actions/auth";
+import { PendingSubmitButton } from "./pending-submit-button";
 
 // Gleiche Kopfzeile auf allen Seiten (Wireframe-Annotation "Allgemein").
 // badge: zusaetzliche Kennzeichnung, z. B. "Geteilte Ansicht · nur lesen"
@@ -60,13 +61,18 @@ export function SiteHeader({
                 Angemeldet als <strong className="font-semibold text-white">{userName}</strong>
               </span>
               <form action={signout}>
-                <button
-                  type="submit"
+                <PendingSubmitButton
                   className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-on-header-btn-border text-sm text-on-header transition duration-150 hover:bg-on-header-btn-bg active:scale-95 sm:w-auto sm:px-4"
+                  pendingLabel={
+                    <>
+                      <LogOut aria-hidden="true" className="h-4 w-4 sm:hidden" />
+                      <span className="sr-only sm:not-sr-only">Wird abgemeldet …</span>
+                    </>
+                  }
                 >
                   <LogOut aria-hidden="true" className="h-4 w-4 sm:hidden" />
                   <span className="sr-only sm:not-sr-only">Abmelden</span>
-                </button>
+                </PendingSubmitButton>
               </form>
               <Link
                 href="/dashboard/einstellungen"

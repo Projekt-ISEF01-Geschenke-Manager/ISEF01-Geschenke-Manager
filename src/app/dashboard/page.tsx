@@ -2,6 +2,7 @@ import { Mail } from "lucide-react";
 import { connection } from "next/server";
 import { requireUser } from "@/lib/supabase/server";
 import { resendConfirmation } from "@/app/actions/auth";
+import { PendingSubmitButton } from "@/components/pending-submit-button";
 import { DashboardOverview, type UpcomingEntry } from "@/components/dashboard-overview";
 import { type PersonCard } from "@/components/person-search-list";
 import { type EditableOccasion } from "@/components/occasion-form";
@@ -187,12 +188,12 @@ export default async function DashboardPage() {
                 </span>
               </div>
               <form action={resendConfirmation}>
-                <button
-                  type="submit"
+                <PendingSubmitButton
                   className="btn btn-outline"
+                  pendingLabel="Wird gesendet …"
                 >
                   Erneut senden
-                </button>
+                </PendingSubmitButton>
               </form>
             </div>
           )}
