@@ -100,7 +100,9 @@ export function GiftTaskList({
         <span className="text-muted">Aufgaben</span>
         <button
           type="button"
-          onClick={() => setOpen(true)}
+          onClick={() => {
+            setOpen(true);
+          }}
           className="btn btn-secondary btn-sm"
         >
           + Aufgabe hinzufügen
