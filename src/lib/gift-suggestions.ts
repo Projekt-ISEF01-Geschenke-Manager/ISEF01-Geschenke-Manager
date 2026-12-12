@@ -23,12 +23,14 @@ type Field = { keywords: string[]; ideas: string[] };
 
 // Stichwoerter stehen normalisiert (klein, ae/oe/ue/ss) und passen am
 // Wortanfang ("fahrrad" trifft "Fahrradtasche", "rad" gibt es bewusst nicht).
+// Ein fuehrendes "=" verlangt das ganze Wort ("=tee" trifft "Tee", aber nicht
+// "Teelichter").
 const CATALOG: Field[] = [
-  { keywords: ["lesen", "lese", "buch", "buecher", "roman"], ideas: ["Buchgutschein", "E-Book-Reader", "Lesezeichen mit Gravur"] },
+  { keywords: ["lesen", "lese", "=buch", "buecher", "buchhandlung", "roman"], ideas: ["Buchgutschein", "E-Book-Reader", "Lesezeichen mit Gravur"] },
   { keywords: ["koch", "backen", "kuchen", "kueche"], ideas: ["Gewürzset", "Kochkurs", "Hochwertiges Kochmesser"] },
   { keywords: ["kaffee", "espresso"], ideas: ["Kaffeebohnen-Probierset", "Handmühle für Kaffee", "Isolierter Kaffeebecher"] },
-  { keywords: ["tee"], ideas: ["Teesortiment", "Teekanne mit Sieb"] },
-  { keywords: ["wein", "drink", "cocktail"], ideas: ["Weinprobe", "Cocktail-Set", "Dekanter"] },
+  { keywords: ["=tee", "teesorte", "teekanne", "teebeutel"], ideas: ["Teesortiment", "Teekanne mit Sieb"] },
+  { keywords: ["=wein", "=weine", "weinglas", "weinprobe", "drink", "cocktail"], ideas: ["Weinprobe", "Cocktail-Set", "Dekanter"] },
   { keywords: ["sport", "fitness", "lauf", "jogg", "yoga"], ideas: ["Trinkflasche aus Edelstahl", "Yogamatte", "Sporthandtuch"] },
   { keywords: ["wander", "outdoor", "camping"], ideas: ["Thermosflasche", "Stirnlampe", "Wanderkarte der Region"] },
   { keywords: ["fahrrad", "radfahr", "radtour"], ideas: ["Fahrradlicht-Set", "Trinkflaschenhalter", "Fahrradtasche"] },
@@ -38,7 +40,7 @@ const CATALOG: Field[] = [
   { keywords: ["film", "kino", "serie"], ideas: ["Kinogutschein", "Streaming-Gutschein", "Popcorn-Set"] },
   { keywords: ["spiel", "gaming", "brettspiel", "zocken"], ideas: ["Brettspiel", "Spiele-Gutschein", "Gaming-Mauspad"] },
   { keywords: ["foto"], ideas: ["Fotobuch", "Bilderrahmen", "Fotokurs"] },
-  { keywords: ["malen", "malerei", "zeichn", "basteln", "kreativ", "handarbeit", "strick"], ideas: ["Malset", "Skizzenbuch", "Bastelbox"] },
+  { keywords: ["malen", "malerei", "zeichn", "basteln", "kreativ", "handarbeit", "stricken"], ideas: ["Malset", "Skizzenbuch", "Bastelbox"] },
   { keywords: ["katze", "hund", "tier"], ideas: ["Spielzeug fürs Haustier", "Leckerli-Box", "Personalisierter Napf"] },
   { keywords: ["technik", "gadget", "computer", "programmier"], ideas: ["Powerbank", "Kabelorganizer", "Bluetooth-Lautsprecher"] },
   { keywords: ["schokolade", "suess", "naschen"], ideas: ["Pralinenauswahl", "Schokoladen-Probierbox"] },
@@ -64,10 +66,15 @@ function normalize(text: string): string {
     .replace(/ß/g, "ss");
 }
 
-// Wahr, wenn ein Wort des Textes mit einem der Stichwoerter beginnt.
+// Wahr, wenn ein Wort des Textes mit einem der Stichwoerter beginnt (oder bei
+// "="-Stichwoertern genau damit uebereinstimmt).
 function matches(text: string, keywords: string[]): boolean {
   const words = normalize(text).split(/[^a-z0-9]+/).filter(Boolean);
-  return words.some((word) => keywords.some((keyword) => word.startsWith(keyword)));
+  return words.some((word) =>
+    keywords.some((keyword) =>
+      keyword.startsWith("=") ? word === keyword.slice(1) : word.startsWith(keyword),
+    ),
+  );
 }
 
 type Hit = { weight: number; reason: string };

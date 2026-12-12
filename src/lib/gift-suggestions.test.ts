@@ -48,11 +48,12 @@ describe("suggestGifts", () => {
 
   it("addiert Treffer im selben Feld", () => {
     const result = suggestGifts({
-      interests: ["Lesen", "Wein"].reverse(),
+      interests: ["Lesen", "Wein"],
       pastGifts: [],
-      ideas: ["Buch über Pilze"],
+      ideas: ["Weinglas"],
     });
-    expect(result[0].reason).toBe("Passt zu „Lesen“");
+    // Wein (3 + 1) schlägt Lesen (3), obwohl Lesen im Katalog zuerst steht.
+    expect(result[0].reason).toBe("Passt zu „Wein“");
   });
 
   it("trifft nur am Wortanfang", () => {
@@ -101,5 +102,26 @@ describe("suggestGifts", () => {
       interests: ["Lesen", "Kochen", "Kaffee", "Wein", "Sport", "Musik", "Garten"],
     });
     expect(result.length).toBeLessThanOrEqual(MAX_GIFT_SUGGESTIONS);
+  });
+
+  it.each([
+    ["Teelichter", "Teesortiment"],
+    ["Strickjacke", "Malset"],
+    ["Buchhaltung", "Buchgutschein"],
+    ["weinen", "Weinprobe"],
+  ])("trifft bei „%s“ nicht zufällig auf %s", (word, unwanted) => {
+    const titles = suggestGifts({ ...none, interests: [word] }).map((s) => s.title);
+    expect(titles).not.toContain(unwanted);
+    const fromGift = suggestGifts({
+      ...none,
+      pastGifts: [{ title: word, description: null }],
+    }).map((s) => s.title);
+    expect(fromGift).not.toContain(unwanted);
+  });
+
+  it("erkennt Tee, Wein und Buch als eigenes Wort", () => {
+    expect(suggestGifts({ ...none, interests: ["Tee"] })[0].title).toBe("Teesortiment");
+    expect(suggestGifts({ ...none, interests: ["Wein"] })[0].title).toBe("Weinprobe");
+    expect(suggestGifts({ ...none, interests: ["Buch"] })[0].title).toBe("Buchgutschein");
   });
 });

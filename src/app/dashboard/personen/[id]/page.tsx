@@ -83,7 +83,7 @@ export default async function PersonPage({
     }))
     .sort((a, b) => b.gift_date.localeCompare(a.gift_date));
 
-  // Regelbasierte Vorschlaege (#85) aus Interessen, fruehen Geschenken und
+  // Regelbasierte Vorschlaege (#85) aus Interessen, frueheren Geschenken und
   // aktiven Ideen; schon Vorhandenes wird nicht noch einmal vorgeschlagen.
   const suggestions = suggestGifts({
     interests: person.interests ?? [],
