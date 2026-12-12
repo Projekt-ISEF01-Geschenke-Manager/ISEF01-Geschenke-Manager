@@ -34,7 +34,16 @@ create policy "gift_tasks_insert_own" on public.gift_tasks
       where g.id = gift_id and g.user_id = auth.uid()
     )
   );
+-- with check wie beim Insert: sonst koennte man eine eigene Aufgabe per
+-- update auf die gift_id einer fremden Idee umhaengen.
 create policy "gift_tasks_update_own" on public.gift_tasks
-  for update using (auth.uid() = user_id);
+  for update using (auth.uid() = user_id)
+  with check (
+    auth.uid() = user_id
+    and exists (
+      select 1 from public.gifts g
+      where g.id = gift_id and g.user_id = auth.uid()
+    )
+  );
 create policy "gift_tasks_delete_own" on public.gift_tasks
   for delete using (auth.uid() = user_id);
