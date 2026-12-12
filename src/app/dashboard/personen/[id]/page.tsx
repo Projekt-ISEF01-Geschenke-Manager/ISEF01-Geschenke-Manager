@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/supabase/server";
 import { PersonCard } from "@/components/person-card";
 import { IdeenCard } from "@/components/ideen-card";
 import { GiftItem, type Gift } from "@/components/gift-item";
+import { mapGiftTasks } from "@/lib/gift-task";
 import { ComingSoonCard } from "@/components/coming-soon-card";
 import { PreviousGiftsCard, type PreviousGift } from "@/components/previous-gifts-card";
 import { formatBirthday } from "@/lib/format";
@@ -42,7 +43,7 @@ export default async function PersonPage({
   const { data: giftsData } = await supabase
     .from("gifts")
     .select(
-      "id, title, link, image_url, link_preview_url, status, occasion_id, gift_date, description, occasions(name)",
+      "id, title, link, image_url, link_preview_url, status, occasion_id, gift_date, description, occasions(name), gift_tasks(id, title, done, created_at)",
     )
     .eq("person_id", id)
     .order("created_at", { ascending: false });
@@ -63,6 +64,7 @@ export default async function PersonPage({
       occasion_id: gift.occasion_id,
       occasion_name:
         (gift.occasions as unknown as { name: string } | null)?.name ?? null,
+      tasks: mapGiftTasks(gift.gift_tasks),
     }));
 
   const previousGifts: PreviousGift[] = (giftsData ?? [])

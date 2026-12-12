@@ -7,6 +7,11 @@ import { MAX_GIFT_IMAGE_BYTES } from "@/lib/gift-image";
 const setGiftStatusMock = vi.fn();
 const deleteGiftMock = vi.fn();
 const updateGiftMock = vi.fn();
+vi.mock("@/app/actions/gift-tasks", () => ({
+  addGiftTask: vi.fn(),
+  toggleGiftTask: vi.fn(),
+  deleteGiftTask: vi.fn(),
+}));
 vi.mock("@/app/actions/gifts", () => ({
   setGiftStatus: (...args: unknown[]) => setGiftStatusMock(...args),
   deleteGift: (...args: unknown[]) => deleteGiftMock(...args),
@@ -55,7 +60,23 @@ const gift: Gift = {
   status: "idea",
   occasion_id: "occasion-1",
   occasion_name: "Weihnachten",
+  tasks: [],
 };
+
+describe("GiftItem – Aufgaben (Issue #94)", () => {
+  it("zeigt die Aufgabenliste statt des Platzhalter-Texts", () => {
+    render(
+      <GiftItem
+        gift={{ ...gift, tasks: [{ id: "task-1", title: "Karte schreiben", done: false }] }}
+        occasions={occasions}
+      />,
+    );
+
+    expect(screen.queryByText(/Aufgaben folgen/)).toBeNull();
+    expect(screen.getByRole("checkbox", { name: "Karte schreiben" })).not.toBeNull();
+    expect(screen.getByRole("textbox", { name: "Neue Aufgabe" })).not.toBeNull();
+  });
+});
 
 describe("GiftItem – Bearbeiten (Issue #154)", () => {
   it("zeigt im Lesemodus Titel und Link, aber kein Formular", () => {

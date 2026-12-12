@@ -7,15 +7,15 @@ Geschenkideen übers Jahr sammeln, vor dem Geburtstag wiederfinden und mit der F
 ## Projektstand
 
 Der MVP (IM-4.1) ist umgesetzt. Von den zwölf Anforderungen für Thema E
-„Geschenke-Manager“ im ISEF01-Projektbericht sind **zehn im Code abgedeckt,
-eine ist teilweise umgesetzt und eine ist offen**. Stand vom 6. Dezember 2026.
+„Geschenke-Manager“ im ISEF01-Projektbericht sind **elf im Code abgedeckt
+und eine ist offen**. Stand vom 12. Dezember 2026.
 
 ### ✅ Umgesetzt in `main`
 
 | Bereich | Was schon funktioniert |
 | --- | --- |
 | Konto | Registrierung mit E-Mail-Bestätigung, Anmeldung und Passwort-Reset. |
-| Personen & Geschenkideen | Geburtstage, Interessen und Notizen hinterlegen. Ideen per Schnelleingabe mit Text, Link und Anlass erfassen, beim Bearbeiten ein Bild ergänzen und Ideen als besorgt markieren. |
+| Personen & Geschenkideen | Geburtstage, Interessen und Notizen hinterlegen. Ideen per Schnelleingabe mit Text, Link und Anlass erfassen, beim Bearbeiten ein Bild ergänzen und Ideen als besorgt markieren. Zu jeder Idee lassen sich Aufgaben (z. B. „Karte schreiben“) anlegen, abhaken und löschen. |
 | Anlässe & Geschenkverlauf | Geburtstag und Weihnachten sind fest vorgegeben. Eigene jährlich wiederkehrende Anlässe lassen sich ergänzen. Nach einem datierten Anlass übernimmt der tägliche Job besorgte Geschenke mit Anlassdatum in den Verlauf. Frühere Geschenke lassen sich auch manuell nachtragen. Auf der Personenseite stehen Ideen und Geschenkverlauf nebeneinander bzw. untereinander. |
 | [Gesamtliste](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/pull/238) | Personen, Geschenkideen und frühere Geschenke auf einer Seite ansehen, drucken oder als HTML-Datei herunterladen. |
 | Teilen | Per widerrufbarem Link können andere ohne Konto Ideen abhaken und ihren Namen dazuschreiben. |
@@ -27,7 +27,6 @@ eine ist teilweise umgesetzt und eine ist offen**. Stand vom 6. Dezember 2026.
 
 | Status | Bereich | Was bis zum Abschluss fehlt |
 | --- | --- | --- |
-| 🟡 Teilweise umgesetzt | [Anlass, Kaufstatus & Aufgaben](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/94) | Anlass und Kaufstatus lassen sich bereits speichern. Konkrete Aufgaben pro Geschenkidee sollen sich noch erfassen und abhaken lassen. |
 | ⬜ Offen | [Ideenvorschläge](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/85) | Aus früheren Geschenken und vorhandenen Ideen automatisch Vorschläge erzeugen und ausgewählte Vorschläge in die Ideenliste übernehmen. |
 
 ## Zusatzfunktion · Wichteln
