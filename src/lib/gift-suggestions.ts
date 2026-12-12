@@ -1,38 +1,50 @@
-// Regelbasierte Ideenvorschlaege (#85): keine KI, sondern ein fester
-// Katalog je Interessen-Stichwort. Vorgeschlagen wird nur, was die Person
-// noch nicht als Idee oder frueheres Geschenk hat.
+// Regelbasierte Ideenvorschlaege (#85): keine KI (siehe #255), sondern ein
+// fester Katalog nach Themenfeldern. Drei Signale der Person werden gegen die
+// Stichwoerter der Felder gehalten: Interessen, fruehere Geschenke und
+// vorhandene Ideen. Vorgeschlagen wird nur, was es noch nicht gibt.
 
 export type GiftSuggestion = {
   title: string;
   reason: string;
 };
 
+export type PastGiftSignal = {
+  title: string;
+  description: string | null;
+};
+
 export const MAX_GIFT_SUGGESTIONS = 6;
 
-// Stichwort (klein, ohne Umlaut-Sonderfall) -> Ideen. Ein Interesse passt,
-// wenn es das Stichwort enthaelt ("Kochen & Backen" trifft "kochen").
-const CATALOG: { keywords: string[]; ideas: string[] }[] = [
-  { keywords: ["lesen", "buch", "buecher", "bücher"], ideas: ["Buchgutschein", "E-Book-Reader", "Lesezeichen mit Gravur"] },
-  { keywords: ["koch", "back", "küche", "kueche"], ideas: ["Gewürzset", "Kochkurs", "Hochwertiges Kochmesser"] },
+const WEIGHT_INTEREST = 3;
+const WEIGHT_PAST_GIFT = 2;
+const WEIGHT_IDEA = 1;
+
+type Field = { keywords: string[]; ideas: string[] };
+
+// Stichwoerter stehen normalisiert (klein, ae/oe/ue/ss) und passen am
+// Wortanfang ("fahrrad" trifft "Fahrradtasche", "rad" gibt es bewusst nicht).
+const CATALOG: Field[] = [
+  { keywords: ["lesen", "lese", "buch", "buecher", "roman"], ideas: ["Buchgutschein", "E-Book-Reader", "Lesezeichen mit Gravur"] },
+  { keywords: ["koch", "backen", "kuchen", "kueche"], ideas: ["Gewürzset", "Kochkurs", "Hochwertiges Kochmesser"] },
   { keywords: ["kaffee", "espresso"], ideas: ["Kaffeebohnen-Probierset", "Handmühle für Kaffee", "Isolierter Kaffeebecher"] },
   { keywords: ["tee"], ideas: ["Teesortiment", "Teekanne mit Sieb"] },
-  { keywords: ["wein", "drink", "cocktail", "bar"], ideas: ["Weinprobe", "Cocktail-Set", "Dekanter"] },
-  { keywords: ["sport", "fitness", "lauf", "joggen", "yoga"], ideas: ["Trinkflasche aus Edelstahl", "Yogamatte", "Sporthandtuch"] },
+  { keywords: ["wein", "drink", "cocktail"], ideas: ["Weinprobe", "Cocktail-Set", "Dekanter"] },
+  { keywords: ["sport", "fitness", "lauf", "jogg", "yoga"], ideas: ["Trinkflasche aus Edelstahl", "Yogamatte", "Sporthandtuch"] },
   { keywords: ["wander", "outdoor", "camping"], ideas: ["Thermosflasche", "Stirnlampe", "Wanderkarte der Region"] },
-  { keywords: ["rad", "fahrrad"], ideas: ["Fahrradlicht-Set", "Trinkflaschenhalter", "Fahrradtasche"] },
+  { keywords: ["fahrrad", "radfahr", "radtour"], ideas: ["Fahrradlicht-Set", "Trinkflaschenhalter", "Fahrradtasche"] },
   { keywords: ["musik", "gitarre", "klavier", "singen"], ideas: ["Konzertkarten", "Kopfhörer", "Schallplatte der Lieblingsband"] },
   { keywords: ["garten", "pflanze", "blume"], ideas: ["Pflanzset für Kräuter", "Gartenhandschuhe", "Gutschein fürs Gartencenter"] },
   { keywords: ["reise", "urlaub", "verreisen"], ideas: ["Reiseführer", "Packwürfel-Set", "Gutschein für ein Wochenende"] },
   { keywords: ["film", "kino", "serie"], ideas: ["Kinogutschein", "Streaming-Gutschein", "Popcorn-Set"] },
   { keywords: ["spiel", "gaming", "brettspiel", "zocken"], ideas: ["Brettspiel", "Spiele-Gutschein", "Gaming-Mauspad"] },
   { keywords: ["foto"], ideas: ["Fotobuch", "Bilderrahmen", "Fotokurs"] },
-  { keywords: ["mal", "zeichn", "basteln", "kreativ", "handarbeit", "strick"], ideas: ["Malset", "Skizzenbuch", "Bastelbox"] },
+  { keywords: ["malen", "malerei", "zeichn", "basteln", "kreativ", "handarbeit", "strick"], ideas: ["Malset", "Skizzenbuch", "Bastelbox"] },
   { keywords: ["katze", "hund", "tier"], ideas: ["Spielzeug fürs Haustier", "Leckerli-Box", "Personalisierter Napf"] },
   { keywords: ["technik", "gadget", "computer", "programmier"], ideas: ["Powerbank", "Kabelorganizer", "Bluetooth-Lautsprecher"] },
-  { keywords: ["schokolade", "süß", "suess", "naschen"], ideas: ["Pralinenauswahl", "Schokoladen-Probierbox"] },
+  { keywords: ["schokolade", "suess", "naschen"], ideas: ["Pralinenauswahl", "Schokoladen-Probierbox"] },
 ];
 
-// Wenn kein Interesse passt oder noch keins eingetragen ist.
+// Zum Auffuellen, wenn zu wenig passt.
 const GENERAL_IDEAS = [
   "Gutschein für einen gemeinsamen Restaurantbesuch",
   "Duftkerze",
@@ -43,53 +55,90 @@ const GENERAL_IDEAS = [
 ];
 
 function normalize(text: string): string {
-  return text.trim().toLowerCase();
+  return text
+    .trim()
+    .toLowerCase()
+    .replace(/ä/g, "ae")
+    .replace(/ö/g, "oe")
+    .replace(/ü/g, "ue")
+    .replace(/ß/g, "ss");
 }
+
+// Wahr, wenn ein Wort des Textes mit einem der Stichwoerter beginnt.
+function matches(text: string, keywords: string[]): boolean {
+  const words = normalize(text).split(/[^a-z0-9]+/).filter(Boolean);
+  return words.some((word) => keywords.some((keyword) => word.startsWith(keyword)));
+}
+
+type Hit = { weight: number; reason: string };
 
 export function suggestGifts({
   interests,
-  existingTitles,
+  pastGifts,
+  ideas,
 }: {
   interests: string[];
-  // Titel aller Ideen und frueheren Geschenke der Person.
-  existingTitles: string[];
+  pastGifts: PastGiftSignal[];
+  ideas: string[];
 }): GiftSuggestion[] {
-  const taken = new Set(existingTitles.map(normalize));
-  const seen = new Set<string>();
-  const result: GiftSuggestion[] = [];
+  const cleanInterests = interests.map((i) => i.trim()).filter(Boolean);
+  const taken = new Set(
+    [...ideas, ...pastGifts.map((g) => g.title)].map(normalize),
+  );
 
+  // Je Themenfeld alle Treffer sammeln.
+  const scored = CATALOG.map((field) => {
+    const hits: Hit[] = [];
+    for (const interest of cleanInterests) {
+      if (matches(interest, field.keywords)) {
+        hits.push({ weight: WEIGHT_INTEREST, reason: `Passt zu „${interest}“` });
+      }
+    }
+    for (const gift of pastGifts) {
+      if (matches(`${gift.title} ${gift.description ?? ""}`, field.keywords)) {
+        hits.push({ weight: WEIGHT_PAST_GIFT, reason: `Du hast „${gift.title.trim()}“ geschenkt` });
+      }
+    }
+    for (const idea of ideas) {
+      if (matches(idea, field.keywords)) {
+        hits.push({ weight: WEIGHT_IDEA, reason: `Passt zur Idee „${idea.trim()}“` });
+      }
+    }
+    const score = hits.reduce((sum, hit) => sum + hit.weight, 0);
+    // Bei Gleichstand gewinnt der erste Treffer (Reihenfolge der Sammlung).
+    const strongest = hits.reduce<Hit | null>(
+      (best, hit) => (best === null || hit.weight > best.weight ? hit : best),
+      null,
+    );
+    return { field, score, reason: strongest?.reason ?? "" };
+  })
+    .filter((entry) => entry.score > 0)
+    .sort((a, b) => b.score - a.score);
+
+  const result: GiftSuggestion[] = [];
+  const seen = new Set<string>();
   function add(title: string, reason: string) {
     const key = normalize(title);
-    if (taken.has(key) || seen.has(key)) return;
+    if (result.length >= MAX_GIFT_SUGGESTIONS || taken.has(key) || seen.has(key)) return;
     seen.add(key);
     result.push({ title, reason });
   }
 
-  // Runde fuer Runde ueber alle passenden Interessen, damit eine einzelne
-  // Vorliebe nicht alle Plaetze belegt.
-  const matches = interests
-    .map((interest) => {
-      const text = normalize(interest);
-      const entry = CATALOG.find((e) => e.keywords.some((k) => text.includes(k)));
-      return entry ? { interest: interest.trim(), ideas: entry.ideas } : null;
-    })
-    .filter((match): match is { interest: string; ideas: string[] } => match !== null);
-
-  const rounds = Math.max(0, ...matches.map((m) => m.ideas.length));
+  // Reihum ueber die Felder, damit eines nicht alle Plaetze belegt.
+  const rounds = Math.max(0, ...scored.map((entry) => entry.field.ideas.length));
   for (let round = 0; round < rounds; round++) {
-    for (const match of matches) {
-      const idea = match.ideas[round];
-      if (idea) add(idea, `Passt zu „${match.interest}“`);
+    for (const entry of scored) {
+      const idea = entry.field.ideas[round];
+      if (idea) add(idea, entry.reason);
     }
   }
 
-  if (result.length < MAX_GIFT_SUGGESTIONS) {
-    const reason =
-      matches.length === 0 && interests.length === 0
-        ? "Allgemeine Idee – trage Interessen ein für passendere Vorschläge"
-        : "Allgemeine Idee";
-    for (const idea of GENERAL_IDEAS) add(idea, reason);
-  }
+  const noSignals =
+    cleanInterests.length === 0 && pastGifts.length === 0 && ideas.length === 0;
+  const generalReason = noSignals
+    ? "Allgemeine Idee – trage Interessen ein für passendere Vorschläge"
+    : "Allgemeine Idee";
+  for (const idea of GENERAL_IDEAS) add(idea, generalReason);
 
-  return result.slice(0, MAX_GIFT_SUGGESTIONS);
+  return result;
 }

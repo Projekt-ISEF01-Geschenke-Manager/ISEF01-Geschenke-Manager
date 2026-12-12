@@ -1,40 +1,105 @@
 import { describe, it, expect } from "vitest";
 import { suggestGifts, MAX_GIFT_SUGGESTIONS } from "./gift-suggestions";
 
+const none = { interests: [], pastGifts: [], ideas: [] };
+
 describe("suggestGifts", () => {
-  it("schlaegt Ideen passend zu Interessen vor und nennt den Grund", () => {
-    const result = suggestGifts({ interests: ["Lesen"], existingTitles: [] });
+  it("nennt bei einem Interesse die Quelle", () => {
+    const result = suggestGifts({ ...none, interests: ["Lesen"] });
     expect(result[0]).toEqual({ title: "Buchgutschein", reason: "Passt zu „Lesen“" });
   });
 
-  it("laesst vorhandene Ideen und fruehere Geschenke aus (ohne Gross-/Kleinschreibung)", () => {
+  it("nutzt frühere Geschenke als Signal", () => {
+    const result = suggestGifts({
+      ...none,
+      pastGifts: [{ title: "Kochbuch", description: null }],
+    });
+    const titles = result.map((s) => s.title);
+    expect(titles).toContain("Gewürzset");
+    expect(titles).not.toContain("Kochbuch");
+    expect(result.find((s) => s.title === "Gewürzset")?.reason).toBe(
+      "Du hast „Kochbuch“ geschenkt",
+    );
+  });
+
+  it("nutzt auch die Beschreibung früherer Geschenke", () => {
+    const result = suggestGifts({
+      ...none,
+      pastGifts: [{ title: "Geschenkset", description: "mit Kaffee und Tasse" }],
+    });
+    expect(result.map((s) => s.title)).toContain("Kaffeebohnen-Probierset");
+  });
+
+  it("nutzt vorhandene Ideen als Signal", () => {
+    const result = suggestGifts({ ...none, ideas: ["Handmühle für Kaffee"] });
+    expect(result[0].reason).toBe("Passt zur Idee „Handmühle für Kaffee“");
+  });
+
+  it("gewichtet Interesse vor Geschenk vor Idee", () => {
+    const result = suggestGifts({
+      interests: ["Wein"],
+      pastGifts: [{ title: "Kaffeetasse", description: null }],
+      ideas: ["Lesezeichen"],
+    });
+    expect(result[0].reason).toContain("Wein");
+    expect(result[1].reason).toContain("Kaffeetasse");
+    expect(result[2].reason).toContain("Lesezeichen");
+  });
+
+  it("addiert Treffer im selben Feld", () => {
+    const result = suggestGifts({
+      interests: ["Lesen", "Wein"].reverse(),
+      pastGifts: [],
+      ideas: ["Buch über Pilze"],
+    });
+    expect(result[0].reason).toBe("Passt zu „Lesen“");
+  });
+
+  it("trifft nur am Wortanfang", () => {
+    const parade = suggestGifts({ ...none, interests: ["Parade"] });
+    expect(parade.every((s) => s.reason.startsWith("Allgemeine Idee"))).toBe(true);
+    const rad = suggestGifts({ ...none, interests: ["Fahrrad"] });
+    expect(rad[0].reason).toBe("Passt zu „Fahrrad“");
+  });
+
+  it("vereinheitlicht Umlaute", () => {
+    const a = suggestGifts({ ...none, interests: ["Küche"] }).map((s) => s.title);
+    const b = suggestGifts({ ...none, interests: ["Kueche"] }).map((s) => s.title);
+    expect(a).toEqual(b);
+    expect(a).toContain("Gewürzset");
+  });
+
+  it("lässt vorhandene Titel aus", () => {
     const result = suggestGifts({
       interests: ["Lesen"],
-      existingTitles: ["buchgutschein", " E-Book-Reader "],
+      pastGifts: [{ title: " E-Book-Reader ", description: null }],
+      ideas: ["buchgutschein"],
     });
     const titles = result.map((s) => s.title);
     expect(titles).not.toContain("Buchgutschein");
     expect(titles).not.toContain("E-Book-Reader");
-    expect(titles).toContain("Lesezeichen mit Gravur");
   });
 
-  it("mischt mehrere Interessen statt eines zu bevorzugen", () => {
-    const result = suggestGifts({ interests: ["Lesen", "Kaffee"], existingTitles: [] });
-    expect(result.slice(0, 2).map((s) => s.title)).toEqual([
-      "Buchgutschein",
-      "Kaffeebohnen-Probierset",
-    ]);
-  });
-
-  it("faellt ohne Interessen auf allgemeine Ideen zurueck", () => {
-    const result = suggestGifts({ interests: [], existingTitles: [] });
-    expect(result).toHaveLength(MAX_GIFT_SUGGESTIONS);
-    expect(result[0].reason).toContain("Interessen");
-  });
-
-  it("liefert nie mehr als das Maximum und keine Duplikate", () => {
-    const result = suggestGifts({ interests: ["Lesen", "Buch", "Kochen"], existingTitles: [] });
-    expect(result.length).toBeLessThanOrEqual(MAX_GIFT_SUGGESTIONS);
+  it("nennt eine Idee nur einmal", () => {
+    const result = suggestGifts({ ...none, interests: ["Lesen", "Buch", "Kochen", "Kaffee"] });
     expect(new Set(result.map((s) => s.title)).size).toBe(result.length);
+  });
+
+  it("füllt mit allgemeinen Ideen auf", () => {
+    const result = suggestGifts(none);
+    expect(result).toHaveLength(MAX_GIFT_SUGGESTIONS);
+    expect(result[0].reason.startsWith("Allgemeine Idee")).toBe(true);
+  });
+
+  it("ignoriert leere Interessen", () => {
+    expect(suggestGifts({ ...none, interests: ["", "   "] })).toEqual(suggestGifts(none));
+  });
+
+  it("liefert höchstens das Maximum", () => {
+    const result = suggestGifts({
+      ...none,
+      interests: ["Lesen", "Kochen", "Kaffee", "Wein", "Sport", "Musik", "Garten"],
+    });
+    expect(result.length).toBeLessThanOrEqual(MAX_GIFT_SUGGESTIONS);
   });
 });
