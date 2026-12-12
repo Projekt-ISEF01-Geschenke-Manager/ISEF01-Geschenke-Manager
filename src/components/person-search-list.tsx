@@ -33,7 +33,7 @@ export function PersonSearchList({
   );
 
   return (
-    <div className="flex min-w-0 flex-[999] basis-[560px] flex-col gap-4">
+    <div id="personen" className="flex min-w-0 scroll-mt-24 flex-[999] basis-[560px] flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl font-bold text-heading">
           Deine Personen {people.length > 0 ? `(${people.length})` : ""}

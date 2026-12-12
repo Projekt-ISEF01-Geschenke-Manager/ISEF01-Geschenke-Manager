@@ -27,6 +27,11 @@ const people = [
 ];
 
 describe("PersonSearchList", () => {
+  it("ist das Sprungziel #personen des Links „Status je Person ansehen“", () => {
+    const { container } = render(<PersonSearchList people={people} onAddPerson={vi.fn()} />);
+    expect(container.querySelector("#personen")).toBeTruthy();
+  });
+
   it("zeigt alle Personen mit Ideen- und Geschenke-Zähler", () => {
     render(<PersonSearchList people={people} onAddPerson={() => {}} />);
 
