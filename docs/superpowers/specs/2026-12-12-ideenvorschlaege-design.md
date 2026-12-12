@@ -67,7 +67,7 @@ Reisen, Film, Spiele, Foto, Kreatives, Tiere, Technik, Süßes).
    eine Idee, dann die zweite …), damit ein Feld nicht alle Plätze füllt.
 4. Ideen weglassen, deren Titel (normalisiert) schon als Idee oder früheres
    Geschenk vorkommt.
-5. Mit allgemeinen Ideen auffüllen, höchstens 6 insgesamt.
+5. Mit allgemeinen Ideen auffüllen, höchstens 5 insgesamt (Top 5, Akzeptanzkriterium aus #27).
 
 **Quelle je Vorschlag:** das stärkste Signal des Themenfelds ("Passt zu
 „Lesen“" bei Interesse, "Du hast „Kochbuch“ geschenkt", "Passt zur Idee
@@ -81,6 +81,6 @@ bleiben wie gebaut.
 
 - Gewichte 3/2/1 und Wortanfang-Abgleich sind Annahmen.
 - Umlaute werden beim Abgleich vereinheitlicht (ä = ae usw.).
-- Maximum bleibt 6.
+- Maximum ist 5 (Akzeptanzkriterium aus #27; zuerst waren es 6).
 - Tests: Quelle je Signal, Gewichtung, Auslassen vorhandener Titel,
   Wortanfang statt Teilstring, Fallback.
