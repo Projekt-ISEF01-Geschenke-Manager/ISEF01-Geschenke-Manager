@@ -7,7 +7,7 @@ import { login, type LoginState } from "@/app/actions/auth";
 const initialState: LoginState = undefined;
 
 export function LoginForm() {
-  const [state, formAction] = useActionState(login, initialState);
+  const [state, formAction, isPending] = useActionState(login, initialState);
 
   return (
     <div className="surface reveal rounded-2xl p-6">
@@ -46,9 +46,10 @@ export function LoginForm() {
           </Link>
           <button
             type="submit"
+            disabled={isPending}
             className="btn btn-primary"
           >
-            Anmelden
+            {isPending ? "Wird angemeldet …" : "Anmelden"}
           </button>
         </div>
       </form>
