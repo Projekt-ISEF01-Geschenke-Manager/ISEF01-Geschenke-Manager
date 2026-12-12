@@ -44,6 +44,19 @@ function fakeSupabase() {
   };
 }
 
+
+// Sucht im gerenderten Element-Baum das Element mit der gegebenen Prop.
+function findByProp(node: unknown, prop: string): unknown {
+  if (!node || typeof node !== "object") return null;
+  const props = (node as { props?: Record<string, unknown> }).props;
+  if (props && prop in props) return node;
+  for (const child of [props?.children].flat()) {
+    const found = findByProp(child, prop);
+    if (found) return found;
+  }
+  return null;
+}
+
 const { default: PersonPage } = await import("./page");
 
 function params(id: string) {
@@ -178,5 +191,51 @@ describe("PersonPage", () => {
 
     expect(notFoundMock).not.toHaveBeenCalled();
     expect(element).toBeTruthy();
+  });
+
+  it("übergibt Vorschläge aus Interessen, früheren Geschenken und Ideen", async () => {
+    requireUserMock.mockResolvedValue({
+      supabase: fakeSupabase(),
+      user: { id: "user-1" },
+    });
+    personSingleMock.mockResolvedValue({
+      data: {
+        id: "person-1",
+        name: "Oma Erna",
+        birthday_day: null,
+        birthday_month: null,
+        birthday_year: null,
+        interests: ["Lesen"],
+        notes: null,
+      },
+    });
+    occasionsOrderMock.mockResolvedValue({ data: [] });
+    giftsOrderMock.mockResolvedValue({
+      data: [
+        { id: "g1", title: "Buchgutschein", status: "idea", occasions: null, gift_tasks: [] },
+        {
+          id: "g2",
+          title: "Kochbuch",
+          description: null,
+          status: "given",
+          gift_date: "2025-12-24",
+          occasions: null,
+          gift_tasks: [],
+        },
+      ],
+    });
+
+    const element = await PersonPage({ params: params("person-1") });
+    const card = findByProp(element, "suggestions") as {
+      props: { suggestions: { title: string; reason: string }[] };
+    };
+    const titles = card.props.suggestions.map((s) => s.title);
+
+    expect(titles).toContain("Gewürzset");
+    expect(titles).not.toContain("Buchgutschein");
+    expect(titles).not.toContain("Kochbuch");
+    expect(
+      card.props.suggestions.find((s) => s.title === "Gewürzset")?.reason,
+    ).toBe("Du hast „Kochbuch“ geschenkt");
   });
 });

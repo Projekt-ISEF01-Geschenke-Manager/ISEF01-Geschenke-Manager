@@ -83,11 +83,14 @@ export default async function PersonPage({
     }))
     .sort((a, b) => b.gift_date.localeCompare(a.gift_date));
 
-  // Regelbasierte Vorschlaege (#85): Interessen -> Katalog, ohne bereits
-  // vorhandene Ideen und fruehere Geschenke.
+  // Regelbasierte Vorschlaege (#85) aus Interessen, fruehen Geschenken und
+  // aktiven Ideen; schon Vorhandenes wird nicht noch einmal vorgeschlagen.
   const suggestions = suggestGifts({
     interests: person.interests ?? [],
-    existingTitles: (giftsData ?? []).map((gift) => gift.title),
+    pastGifts: (giftsData ?? [])
+      .filter((gift) => gift.status === "given")
+      .map((gift) => ({ title: gift.title, description: gift.description ?? null })),
+    ideas: gifts.map((gift) => gift.title),
   });
 
   // Countdown nur, wenn Tag UND Monat gesetzt sind (Jahr bleibt optional,
