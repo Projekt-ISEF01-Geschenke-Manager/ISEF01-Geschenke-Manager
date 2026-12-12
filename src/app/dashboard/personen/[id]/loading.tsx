@@ -2,6 +2,7 @@ import {
   Skeleton,
   SkeletonGiftItem,
   SkeletonRegion,
+  SkeletonSuggestionRow,
 } from "@/components/skeleton";
 
 // Next.js umschliesst page.tsx automatisch mit dieser Datei in einem
@@ -9,7 +10,7 @@ import {
 // Supabase-Abfragen auf der Personenseite laufen (Issue #169). Aufbau und
 // Breite 1:1 wie die echte Seite: Zurueck-Button, Personenkarte mit
 // Aktions-Buttons, darunter zweispaltig die Ideen-Karte und rechts
-// "Fruehere Geschenke" + "Vorschlaege". Header/Nav/Footer kommen aus dem
+// "Fruehere Geschenke" + "Vorschlaege" (Karte mit Kopf und Zeilen). Header/Nav/Footer kommen aus dem
 // Dashboard-Layout und bleiben stehen.
 export default function PersonPageLoading() {
   return (
@@ -56,10 +57,19 @@ export default function PersonPageLoading() {
               </div>
               <Skeleton className="h-4 w-56" />
             </div>
-            <div className="flex flex-col gap-3 rounded-2xl border border-dashed border-input-border p-6">
-              <Skeleton className="h-6 w-52" />
-              <Skeleton className="h-4 w-full" />
-              <Skeleton className="h-4 w-4/5" />
+            <div className="surface flex flex-col gap-5 rounded-2xl p-6">
+              <div className="flex items-center gap-3">
+                <Skeleton className="skeleton-round h-9 w-9 shrink-0" />
+                <div className="flex flex-col gap-2">
+                  <Skeleton className="h-5 w-52" />
+                  <Skeleton className="h-4 w-64 max-w-full" />
+                </div>
+              </div>
+              <div className="flex flex-col gap-2">
+                <SkeletonSuggestionRow />
+                <SkeletonSuggestionRow />
+                <SkeletonSuggestionRow />
+              </div>
             </div>
           </div>
         </div>
