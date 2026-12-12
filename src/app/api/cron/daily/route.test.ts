@@ -40,6 +40,24 @@ describe("GET /api/cron/daily", () => {
     expect(runDailyJobsMock).not.toHaveBeenCalled();
   });
 
+  it("lehnt „Bearer undefined“ ab, wenn CRON_SECRET nicht gesetzt ist", async () => {
+    delete process.env.CRON_SECRET;
+
+    const response = await GET(cronRequest("Bearer undefined"));
+
+    expect(response.status).toBe(401);
+    expect(runDailyJobsMock).not.toHaveBeenCalled();
+  });
+
+  it("lehnt einen leeren Bearer-Wert ab, wenn CRON_SECRET leer ist", async () => {
+    process.env.CRON_SECRET = "";
+
+    const response = await GET(cronRequest("Bearer "));
+
+    expect(response.status).toBe(401);
+    expect(runDailyJobsMock).not.toHaveBeenCalled();
+  });
+
   it("führt die Tagesaufgaben bei korrektem Secret aus", async () => {
     runDailyJobsMock.mockResolvedValue([{ name: "a", ok: true }]);
 

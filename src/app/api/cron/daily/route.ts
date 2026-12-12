@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { runDailyJobs, type DailyJob } from "@/lib/cron/daily-jobs";
 import { deleteUnconfirmedAccounts } from "@/lib/cron/delete-unconfirmed-accounts";
@@ -15,10 +16,18 @@ const DAILY_JOBS: DailyJob[] = [
   { name: "send-christmas-status", run: sendChristmasStatusOverview },
 ];
 
-export async function GET(request: NextRequest) {
-  const authHeader = request.headers.get("authorization");
+// Ohne gesetztes CRON_SECRET wird alles abgelehnt (sonst wuerde "Bearer
+// undefined" passen); Vergleich in konstanter Zeit.
+function isAuthorized(authHeader: string | null): boolean {
+  const secret = process.env.CRON_SECRET;
+  if (!secret || !authHeader) return false;
+  const expected = Buffer.from(`Bearer ${secret}`);
+  const actual = Buffer.from(authHeader);
+  return actual.length === expected.length && timingSafeEqual(actual, expected);
+}
 
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+export async function GET(request: NextRequest) {
+  if (!isAuthorized(request.headers.get("authorization"))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
