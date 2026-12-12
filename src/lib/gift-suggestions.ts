@@ -3,9 +3,12 @@
 // Stichwoerter der Felder gehalten: Interessen, fruehere Geschenke und
 // vorhandene Ideen. Vorgeschlagen wird nur, was es noch nicht gibt.
 
+export type SuggestionSource = "interest" | "past" | "idea" | "general";
+
 export type GiftSuggestion = {
   title: string;
   reason: string;
+  source: SuggestionSource;
 };
 
 export type PastGiftSignal = {
@@ -77,7 +80,7 @@ function matches(text: string, keywords: string[]): boolean {
   );
 }
 
-type Hit = { weight: number; reason: string };
+type Hit = { weight: number; reason: string; source: SuggestionSource };
 
 export function suggestGifts({
   interests,
@@ -98,17 +101,17 @@ export function suggestGifts({
     const hits: Hit[] = [];
     for (const interest of cleanInterests) {
       if (matches(interest, field.keywords)) {
-        hits.push({ weight: WEIGHT_INTEREST, reason: `Passt zu „${interest}“` });
+        hits.push({ weight: WEIGHT_INTEREST, reason: `Passt zu „${interest}“`, source: "interest" });
       }
     }
     for (const gift of pastGifts) {
       if (matches(`${gift.title} ${gift.description ?? ""}`, field.keywords)) {
-        hits.push({ weight: WEIGHT_PAST_GIFT, reason: `Du hast „${gift.title.trim()}“ geschenkt` });
+        hits.push({ weight: WEIGHT_PAST_GIFT, reason: `Du hast „${gift.title.trim()}“ geschenkt`, source: "past" });
       }
     }
     for (const idea of ideas) {
       if (matches(idea, field.keywords)) {
-        hits.push({ weight: WEIGHT_IDEA, reason: `Passt zur Idee „${idea.trim()}“` });
+        hits.push({ weight: WEIGHT_IDEA, reason: `Passt zur Idee „${idea.trim()}“`, source: "idea" });
       }
     }
     const score = hits.reduce((sum, hit) => sum + hit.weight, 0);
@@ -117,18 +120,23 @@ export function suggestGifts({
       (best, hit) => (best === null || hit.weight > best.weight ? hit : best),
       null,
     );
-    return { field, score, reason: strongest?.reason ?? "" };
+    return {
+      field,
+      score,
+      reason: strongest?.reason ?? "",
+      source: strongest?.source ?? "general",
+    };
   })
     .filter((entry) => entry.score > 0)
     .sort((a, b) => b.score - a.score);
 
   const result: GiftSuggestion[] = [];
   const seen = new Set<string>();
-  function add(title: string, reason: string) {
+  function add(title: string, reason: string, source: SuggestionSource) {
     const key = normalize(title);
     if (result.length >= MAX_GIFT_SUGGESTIONS || taken.has(key) || seen.has(key)) return;
     seen.add(key);
-    result.push({ title, reason });
+    result.push({ title, reason, source });
   }
 
   // Reihum ueber die Felder, damit eines nicht alle Plaetze belegt.
@@ -136,7 +144,7 @@ export function suggestGifts({
   for (let round = 0; round < rounds; round++) {
     for (const entry of scored) {
       const idea = entry.field.ideas[round];
-      if (idea) add(idea, entry.reason);
+      if (idea) add(idea, entry.reason, entry.source);
     }
   }
 
@@ -145,7 +153,7 @@ export function suggestGifts({
   const generalReason = noSignals
     ? "Allgemeine Idee – trage Interessen ein für passendere Vorschläge"
     : "Allgemeine Idee";
-  for (const idea of GENERAL_IDEAS) add(idea, generalReason);
+  for (const idea of GENERAL_IDEAS) add(idea, generalReason, "general");
 
   return result;
 }

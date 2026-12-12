@@ -6,7 +6,11 @@ const none = { interests: [], pastGifts: [], ideas: [] };
 describe("suggestGifts", () => {
   it("nennt bei einem Interesse die Quelle", () => {
     const result = suggestGifts({ ...none, interests: ["Lesen"] });
-    expect(result[0]).toEqual({ title: "Buchgutschein", reason: "Passt zu „Lesen“" });
+    expect(result[0]).toEqual({
+      title: "Buchgutschein",
+      reason: "Passt zu „Lesen“",
+      source: "interest",
+    });
   });
 
   it("nutzt frühere Geschenke als Signal", () => {
@@ -123,5 +127,16 @@ describe("suggestGifts", () => {
     expect(suggestGifts({ ...none, interests: ["Tee"] })[0].title).toBe("Teesortiment");
     expect(suggestGifts({ ...none, interests: ["Wein"] })[0].title).toBe("Weinprobe");
     expect(suggestGifts({ ...none, interests: ["Buch"] })[0].title).toBe("Buchgutschein");
+  });
+
+  it("kennzeichnet die Art der Quelle", () => {
+    const result = suggestGifts({
+      interests: ["Wein"],
+      pastGifts: [{ title: "Kaffeetasse", description: null }],
+      ideas: ["Lesezeichen"],
+    });
+    expect(result.slice(0, 3).map((s) => s.source)).toEqual(["interest", "past", "idea"]);
+    const tee = suggestGifts({ ...none, interests: ["Tee"] });
+    expect(tee.map((s) => s.source).slice(0, 3)).toEqual(["interest", "interest", "general"]);
   });
 });
