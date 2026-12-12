@@ -5,6 +5,9 @@ ergänzt der Workflow [`.github/workflows/changelog.yml`](.github/workflows/chan
 hier automatisch einen Eintrag mit PR-Titel und -Nummer. Kein manueller
 Schritt vor dem Merge nötig.
 
+## 2026-12-12
+- Fix: Buttons zeigen beim Absenden einen Ladezustand (#252)
+
 ## 2026-12-11
 - Fix: Anmeldung bleibt auch nach dem Erneuern der Sitzung geschützt (#251)
 - Fix: Übersicht zählt frühere Geschenke nicht mehr als Ideen (#250)
