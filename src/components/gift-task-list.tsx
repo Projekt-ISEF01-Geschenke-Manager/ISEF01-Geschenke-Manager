@@ -47,7 +47,9 @@ function GiftTaskRow({ task }: { task: GiftTask }) {
           <input
             type="checkbox"
             checked={done}
-            onChange={(event) => toggle(event.target.checked)}
+            onChange={(event) => {
+              toggle(event.target.checked);
+            }}
             className="h-4 w-4 shrink-0 accent-accent"
           />
           <span className={`min-w-0 break-words ${done ? "text-muted line-through" : ""}`}>
