@@ -6,6 +6,7 @@ hier automatisch einen Eintrag mit PR-Titel und -Nummer. Kein manueller
 Schritt vor dem Merge nötig.
 
 ## 2026-12-12
+- Feature: Aufgaben pro Geschenkidee abhaken (#253)
 - Fix: Buttons zeigen beim Absenden einen Ladezustand (#252)
 
 ## 2026-12-11
