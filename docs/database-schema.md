@@ -214,7 +214,7 @@ Zwei Datenbank-Trigger:
 
 ## 6. Bewusst nicht umgesetzt (für später)
 
-- **Automatische Ideen-Generierung (A12, Stufe 3):** Keine eigene Tabelle/Logik im MVP. Erste sinnvolle Umsetzung: regelbasierter Vorschlag (z. B. "gleiche Tags wie bei früheren Geschenken dieser Person"), bewusst ohne KI-Anbindung (RB7).
+- **Automatische Ideen-Generierung (A12, Stufe 3):** Keine eigene Tabelle/Logik im MVP. Erste sinnvolle Umsetzung: regelbasierter Vorschlag aus Interessen, früheren Geschenken und Ideen (`src/lib/gift-suggestions.ts`, umgesetzt in #85), bewusst ohne KI-Anbindung (RB7); KI-Ausblick in #255.
 - **Rate-Limiting für Passwort-Reset (QA5, Stufe 2):** Die Helper-Funktionen (`src/lib/rate-limit.ts`) unterstützen bereits eine `"reset"`-Action, sie wird aber erst mit der Passwort-Reset-Funktion selbst verdrahtet (aktuell nur Platzhalter unter `/passwort-vergessen`).
 
 ## 7. Migrationen anwenden

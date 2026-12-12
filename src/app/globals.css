@@ -498,6 +498,14 @@
   --font-mono: var(--font-geist-mono);
 }
 
+/* Weiches Springen zu Ankern (z. B. "Status je Person ansehen"), nur ohne
+   reduzierte Bewegung. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce-motion="true"]) {
+    scroll-behavior: smooth;
+  }
+}
+
 body {
   background: var(--bg);
   color: var(--text);

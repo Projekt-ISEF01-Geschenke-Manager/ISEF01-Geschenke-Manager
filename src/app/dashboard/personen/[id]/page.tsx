@@ -6,7 +6,8 @@ import { PersonCard } from "@/components/person-card";
 import { IdeenCard } from "@/components/ideen-card";
 import { GiftItem, type Gift } from "@/components/gift-item";
 import { mapGiftTasks } from "@/lib/gift-task";
-import { ComingSoonCard } from "@/components/coming-soon-card";
+import { GiftSuggestionsCard } from "@/components/gift-suggestions-card";
+import { suggestGifts } from "@/lib/gift-suggestions";
 import { PreviousGiftsCard, type PreviousGift } from "@/components/previous-gifts-card";
 import { formatBirthday } from "@/lib/format";
 import { daysUntilNextOccurrence, formatDaysUntil } from "@/lib/upcoming";
@@ -82,6 +83,16 @@ export default async function PersonPage({
     }))
     .sort((a, b) => b.gift_date.localeCompare(a.gift_date));
 
+  // Regelbasierte Vorschlaege (#85) aus Interessen, frueheren Geschenken und
+  // aktiven Ideen; schon Vorhandenes wird nicht noch einmal vorgeschlagen.
+  const suggestions = suggestGifts({
+    interests: person.interests ?? [],
+    pastGifts: (giftsData ?? [])
+      .filter((gift) => gift.status === "given")
+      .map((gift) => ({ title: gift.title, description: gift.description ?? null })),
+    ideas: gifts.map((gift) => gift.title),
+  });
+
   // Countdown nur, wenn Tag UND Monat gesetzt sind (Jahr bleibt optional,
   // siehe formatBirthday) - Personenseite-Wireframe: "Geburtstag: 14.
   // November · in 19 Tagen".
@@ -106,9 +117,7 @@ export default async function PersonPage({
       <PersonCard person={person} birthdayText={birthdayText} />
 
       {/* Zweispaltig wie im Wireframe (Kernansicht 2): Ideen links, Fruehere
-          Geschenke + Vorschlaege rechts daneben. "Vorschlaege" ist weiterhin
-          nur Platzhalter (#85 - regelbasierte Ideenvorschlaege, eigenes
-          Issue, noch keins angelegt). */}
+          Geschenke + Vorschlaege (#85) rechts daneben. */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
         <IdeenCard
           personId={person.id}
@@ -139,9 +148,10 @@ export default async function PersonPage({
             occasions={occasions ?? []}
             gifts={previousGifts}
           />
-          <ComingSoonCard
-            title={`Vorschläge für ${person.name}`}
-            description="Passend zu Interessen und bisherigen Geschenken schlagen wir dir hier automatisch neue Ideen vor. Folgt in einer späteren Ausbaustufe (#85)."
+          <GiftSuggestionsCard
+            personId={person.id}
+            personName={person.name}
+            suggestions={suggestions}
           />
         </div>
       </div>
