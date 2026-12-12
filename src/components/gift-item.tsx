@@ -3,6 +3,8 @@
 import { useTransition, useActionState, useState, useRef, useEffect } from "react";
 import { useRemoveAnimation } from "@/lib/use-remove-animation";
 import { GiftLink } from "@/components/gift-link";
+import { GiftTaskList } from "@/components/gift-task-list";
+import type { GiftTask } from "@/lib/gift-task";
 import { canAnimate } from "@/lib/motion";
 import { useStatusAnimation } from "@/lib/use-status-animation";
 import { Circle, CheckCircle2, ChevronDown, Undo2 } from "lucide-react";
@@ -25,6 +27,7 @@ export type Gift = {
   status: string;
   occasion_id: string | null;
   occasion_name: string | null;
+  tasks: GiftTask[];
 };
 
 type Occasion = { id: string; name: string };
@@ -348,10 +351,7 @@ export function GiftItem({
         </div>
       </Modal>
 
-      {/* Aufgaben-Platzhalter - Checkliste folgt erst in Stufe 3 (#94). */}
-      <p className="mt-3 border-t border-dashed border-line pt-3 text-xs text-muted">
-        Aufgaben folgen in einer späteren Ausbaustufe (#94).
-      </p>
+      <GiftTaskList giftId={gift.id} tasks={gift.tasks} />
     </li>
   );
 }
