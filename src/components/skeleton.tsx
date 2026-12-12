@@ -38,20 +38,41 @@ export function SkeletonPersonCard() {
 
 export function SkeletonGiftItem() {
   return (
-    <div className="surface flex flex-col gap-3 rounded-2xl p-4 sm:flex-row sm:justify-between">
-      <div className="flex items-start gap-3">
-        <Skeleton className="h-14 w-14 shrink-0" />
-        <div className="flex flex-col gap-2">
-          <Skeleton className="h-4 w-40" />
-          <Skeleton className="skeleton-round h-5 w-20" />
-          <Skeleton className="h-3 w-28" />
+    <div className="surface rounded-2xl p-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:justify-between">
+        <div className="flex items-start gap-3">
+          <Skeleton className="h-14 w-14 shrink-0" />
+          <div className="flex flex-col gap-2">
+            <Skeleton className="h-4 w-40" />
+            <Skeleton className="skeleton-round h-5 w-20" />
+            <Skeleton className="h-3 w-28" />
+          </div>
+        </div>
+        <div className="flex gap-1.5">
+          <Skeleton className="skeleton-round h-7 w-28" />
+          <Skeleton className="skeleton-round h-7 w-20" />
+          <Skeleton className="skeleton-round h-7 w-16" />
         </div>
       </div>
-      <div className="flex gap-1.5">
-        <Skeleton className="skeleton-round h-7 w-28" />
-        <Skeleton className="skeleton-round h-7 w-20" />
-        <Skeleton className="skeleton-round h-7 w-16" />
+      {/* Eingeklappter Aufgabenbereich unter jeder Idee */}
+      <div className="mt-3 flex items-center gap-2 border-t border-dashed border-line pt-3">
+        <Skeleton className="h-4 w-16" />
+        <Skeleton className="skeleton-round h-7 w-36" />
       </div>
+    </div>
+  );
+}
+
+// Eine Zeile der Vorschlagskarte (Symbol, Titel + Quelle, Uebernehmen-Button).
+export function SkeletonSuggestionRow() {
+  return (
+    <div className="flex items-center gap-3 rounded-xl border border-line bg-inner px-3 py-2.5">
+      <Skeleton className="h-9 w-9 shrink-0" />
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <Skeleton className="h-4 w-40 max-w-full" />
+        <Skeleton className="h-3 w-28 max-w-full" />
+      </div>
+      <Skeleton className="skeleton-round h-8 w-28 shrink-0" />
     </div>
   );
 }
