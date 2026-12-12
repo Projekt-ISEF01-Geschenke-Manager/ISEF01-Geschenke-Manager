@@ -59,11 +59,13 @@ der README-Tabelle "Für die Abgabe noch offen".
    Einzelne Aufgaben lassen sich unabhängig ändern, spätere Auswertungen
    (Zähler, Mails, Teilen) sind ohne Umbau möglich. Kosten: neue Migration
    und eine Abfrage mehr (als eingebettetes Select, kein zweiter Aufruf).
-2. **JSON-Liste in `gifts.open_tasks`.** Keine neue Tabelle, aber jede
+2. **JSON-Liste als neue Spalte in `gifts`.** Keine neue Tabelle, aber jede
    Änderung schreibt die ganze Liste neu, schnelle Klicks können sich
    überschreiben, Auswertungen werden umständlich. Verworfen.
-3. **Freitext zeilenweise in `open_tasks`.** Am wenigsten Aufwand, aber
-   fehleranfällig und kein echtes Abhaken. Verworfen.
+3. **Freitext zeilenweise in einer Textspalte.** Am wenigsten Aufwand, aber
+   fehleranfällig und kein echtes Abhaken. Verworfen. (Genau diese Spalte,
+   `gifts.open_tasks`, gab es schon und wurde mit der Migration
+   `20261029210000` wieder entfernt, siehe `docs/database-schema.md`.)
 
 Gewählt wurde 1, weil es sauber zum Modell mit eigenen Tabellen passt und
 der Umfang durch die Non-Goals trotzdem klein bleibt.
@@ -110,9 +112,10 @@ zulässt.
 
 ## Left to the builder (eigene Entscheidungen, hier festgehalten)
 
-- Die ungenutzte Spalte `gifts.open_tasks` bleibt unangetastet (entfernen
-  wäre eine eigene, nicht nötige Änderung). Ihr Kommentar in der Doku wird
-  auf "ungenutzt, ersetzt durch `gift_tasks`" ergänzt.
+- `docs/database-schema.md` kündigt `gift_tasks` bereits an ("Eigene Tabelle
+  noch zu entwerfen") und erwähnt dort einen Zähler "1/2 erledigt". Der
+  Zähler bleibt Non-Goal (Entscheidung der Nutzer:in), die Doku-Stellen
+  werden auf den tatsächlichen Stand gebracht.
 - Obergrenze von 200 Zeichen je Aufgabe ist eine Annahme. Eine Obergrenze
   der Anzahl je Idee gibt es nicht.
 - Abhaken per optimistischem UI-Update über `useTransition`, wie beim
