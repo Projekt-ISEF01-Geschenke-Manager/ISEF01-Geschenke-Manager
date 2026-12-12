@@ -92,7 +92,9 @@ describe("suggestGifts", () => {
 
   it("füllt mit allgemeinen Ideen auf", () => {
     const result = suggestGifts(none);
-    expect(result).toHaveLength(MAX_GIFT_SUGGESTIONS);
+    // #27: Top 5 Vorschläge.
+    expect(MAX_GIFT_SUGGESTIONS).toBe(5);
+    expect(result).toHaveLength(5);
     expect(result[0].reason.startsWith("Allgemeine Idee")).toBe(true);
   });
 

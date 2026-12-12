@@ -16,7 +16,7 @@ export type PastGiftSignal = {
   description: string | null;
 };
 
-export const MAX_GIFT_SUGGESTIONS = 6;
+export const MAX_GIFT_SUGGESTIONS = 5; // Top 5 laut #27
 
 const WEIGHT_INTEREST = 3;
 const WEIGHT_PAST_GIFT = 2;
