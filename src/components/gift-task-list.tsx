@@ -7,7 +7,11 @@ import {
   toggleGiftTask,
   deleteGiftTask,
 } from "@/app/actions/gift-tasks";
-import { MAX_GIFT_TASK_TITLE_LENGTH, type GiftTask } from "@/lib/gift-task";
+import {
+  GIFT_TASK_SUGGESTIONS,
+  MAX_GIFT_TASK_TITLE_LENGTH,
+  type GiftTask,
+} from "@/lib/gift-task";
 import { useRemoveAnimation } from "@/lib/use-remove-animation";
 
 function GiftTaskRow({ task }: { task: GiftTask }) {
@@ -71,8 +75,11 @@ function GiftTaskRow({ task }: { task: GiftTask }) {
   );
 }
 
-// Abhakbare Aufgabenliste einer Idee (#94). Das Formular leert sich nach dem
-// Absenden von selbst (React setzt Formulare mit action={...} zurueck).
+// Abhakbare Aufgabenliste einer Idee (#94). Ohne Aufgaben bleibt der Bereich
+// eingeklappt (nur eine Zeile), damit die Ideenkarten ruhig bleiben; aufgeklappt
+// erklaert er sich und bietet feste Vorschlaege zum Anklicken. Das Formular
+// leert sich nach dem Absenden von selbst (React setzt Formulare mit
+// action={...} zurueck).
 export function GiftTaskList({
   giftId,
   tasks,
@@ -84,9 +91,34 @@ export function GiftTaskList({
     addGiftTask.bind(null, giftId),
     undefined,
   );
+  const [open, setOpen] = useState(false);
+  const expanded = open || tasks.length > 0;
+
+  if (!expanded) {
+    return (
+      <div className="mt-3 flex items-center gap-2 border-t border-dashed border-line pt-3 text-sm">
+        <span className="text-muted">Aufgaben</span>
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="btn btn-secondary btn-sm"
+        >
+          + Aufgabe hinzufügen
+        </button>
+      </div>
+    );
+  }
+
+  const usedTitles = new Set(tasks.map((task) => task.title.trim().toLowerCase()));
+  const suggestions = GIFT_TASK_SUGGESTIONS.filter(
+    (suggestion) => !usedTitles.has(suggestion.toLowerCase()),
+  );
 
   return (
     <div className="mt-3 border-t border-dashed border-line pt-3">
+      <p className="mb-2 text-xs text-muted">
+        <span className="font-semibold text-text">Aufgaben</span> · Was ist bei dieser Idee noch zu tun?
+      </p>
       {tasks.length > 0 && (
         <ul className="mb-3 flex flex-col gap-1.5">
           {tasks.map((task) => (
@@ -107,6 +139,19 @@ export function GiftTaskList({
           {isPending ? "Wird hinzugefügt …" : "Hinzufügen"}
         </button>
       </form>
+      {suggestions.length > 0 && (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          <span className="text-xs text-muted">Vorschläge:</span>
+          {suggestions.map((suggestion) => (
+            <form key={suggestion} action={formAction}>
+              <input type="hidden" name="title" value={suggestion} />
+              <button type="submit" disabled={isPending} className="btn btn-outline btn-sm">
+                + {suggestion}
+              </button>
+            </form>
+          ))}
+        </div>
+      )}
       {state?.error && <p className="anim-in mt-2 text-xs text-danger">{state.error}</p>}
     </div>
   );
