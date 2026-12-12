@@ -15,7 +15,7 @@ und eine ist offen**. Stand vom 12. Dezember 2026.
 | Bereich | Was schon funktioniert |
 | --- | --- |
 | Konto | Registrierung mit E-Mail-Bestätigung, Anmeldung und Passwort-Reset. |
-| Personen & Geschenkideen | Geburtstage, Interessen und Notizen hinterlegen. Ideen per Schnelleingabe mit Text, Link und Anlass erfassen, beim Bearbeiten ein Bild ergänzen und Ideen als besorgt markieren. Zu jeder Idee lassen sich Aufgaben (z. B. „Karte schreiben“) anlegen, abhaken und löschen. |
+| Personen & Geschenkideen | Geburtstage, Interessen und Notizen hinterlegen. Ideen per Schnelleingabe mit Text, Link und Anlass erfassen, beim Bearbeiten ein Bild ergänzen und Ideen als besorgt markieren. Zu jeder Idee lassen sich über den eingeklappten Bereich „Aufgaben“ eigene Aufgaben oder Vorschläge (z. B. „Karte schreiben“, „Einpacken“) anlegen, abhaken und löschen. |
 | Anlässe & Geschenkverlauf | Geburtstag und Weihnachten sind fest vorgegeben. Eigene jährlich wiederkehrende Anlässe lassen sich ergänzen. Nach einem datierten Anlass übernimmt der tägliche Job besorgte Geschenke mit Anlassdatum in den Verlauf. Frühere Geschenke lassen sich auch manuell nachtragen. Auf der Personenseite stehen Ideen und Geschenkverlauf nebeneinander bzw. untereinander. |
 | [Gesamtliste](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/pull/238) | Personen, Geschenkideen und frühere Geschenke auf einer Seite ansehen, drucken oder als HTML-Datei herunterladen. |
 | Teilen | Per widerrufbarem Link können andere ohne Konto Ideen abhaken und ihren Namen dazuschreiben. |

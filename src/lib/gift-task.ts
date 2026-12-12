@@ -1,5 +1,13 @@
 export const MAX_GIFT_TASK_TITLE_LENGTH = 200;
 
+// Feste Vorschlaege zum Anklicken - bewusst keine automatisch erzeugten (#85).
+export const GIFT_TASK_SUGGESTIONS = [
+  "Bestellen",
+  "Einpacken",
+  "Karte schreiben",
+  "Größe klären",
+] as const;
+
 export type GiftTask = {
   id: string;
   title: string;
