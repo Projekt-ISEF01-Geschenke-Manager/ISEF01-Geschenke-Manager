@@ -6,6 +6,7 @@ hier automatisch einen Eintrag mit PR-Titel und -Nummer. Kein manueller
 Schritt vor dem Merge nötig.
 
 ## 2026-12-12
+- Fix: Lade-Skeleton der Personenseite zeigt die neue Vorschlagskarte (#259)
 - Fix: Sicherheitslücken geschlossen (Rate-Limit-Funktionen, Cron-Secret, Header) (#258)
 - Feature: Ideenvorschläge zeigen die fünf passendsten Ideen (#257)
 - Feature: Ideenvorschläge aus Interessen, früheren Geschenken und Ideen (#256)
