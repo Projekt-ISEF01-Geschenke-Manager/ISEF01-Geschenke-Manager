@@ -7,7 +7,7 @@ import { signup, type RegisterState } from "@/app/actions/auth";
 const initialState: RegisterState = undefined;
 
 export function RegisterForm() {
-  const [state, formAction] = useActionState(signup, initialState);
+  const [state, formAction, isPending] = useActionState(signup, initialState);
 
   return (
     <div className="surface reveal rounded-2xl p-6">
@@ -88,9 +88,10 @@ export function RegisterForm() {
 
         <button
           type="submit"
+          disabled={isPending}
           className="btn btn-primary"
         >
-          Konto erstellen
+          {isPending ? "Konto wird erstellt …" : "Konto erstellen"}
         </button>
       </form>
 

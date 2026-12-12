@@ -13,7 +13,7 @@ export function ShareLinkForm({
   people: Person[];
   preselectedPersonId?: string;
 }) {
-  const [state, formAction] = useActionState(createSharedLink, undefined);
+  const [state, formAction, isPending] = useActionState(createSharedLink, undefined);
   const formRef = useRef<HTMLFormElement>(null);
   const [copied, setCopied] = useState(false);
 
@@ -100,9 +100,10 @@ export function ShareLinkForm({
       </div>
       <button
         type="submit"
+        disabled={isPending}
         className="btn btn-primary self-start"
       >
-        Link erstellen
+        {isPending ? "Wird erstellt …" : "Link erstellen"}
       </button>
     </form>
   );
