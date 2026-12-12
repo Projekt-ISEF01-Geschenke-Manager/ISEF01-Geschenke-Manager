@@ -4,11 +4,12 @@ Dokumentiert das Schema aus [`supabase/migrations/20261022200000_initial_schema.
 
 ## 1. Überblick
 
-Fünf Tabellen pro Nutzer:in (direkt oder über eine Elterntabelle über `user_id` an `auth.users` gebunden, von Supabase Auth verwaltet), plus eine sechste ohne Nutzer:innen-Bezug für das Rate-Limiting (QA5):
+Sechs Tabellen pro Nutzer:in (direkt oder über eine Elterntabelle über `user_id` an `auth.users` gebunden, von Supabase Auth verwaltet), plus eine siebte ohne Nutzer:innen-Bezug für das Rate-Limiting (QA5):
 
 - **people** – Personen, denen Geschenke gemacht werden
 - **occasions** – Anlässe (Weihnachten, Geburtstag, frei erstellbar)
 - **gifts** – Geschenkideen *und* bereits gegebene Geschenke (ein Datensatz durchläuft beide Zustände)
+- **gift_tasks** – abhakbare Aufgaben je Geschenkidee (A4, #94)
 - **shared_links** – ein per Link geteilter Satz Personen (A10)
 - **shared_link_people** – welche Personen ein Link zeigt (n:m)
 - **rate_limit_attempts** – zählt Login-/Registrierungsversuche je E-Mail (QA5), bewusst ohne `user_id` - läuft vor dem Login
@@ -19,6 +20,7 @@ erDiagram
     auth_users ||--o{ occasions : "besitzt"
     auth_users ||--o{ gifts : "besitzt"
     auth_users ||--o{ shared_links : "besitzt"
+    gifts ||--o{ gift_tasks : "enthält"
     people ||--o{ gifts : "erhält"
     occasions ||--o{ gifts : "gehört zu"
     shared_links ||--o{ shared_link_people : "zeigt"
@@ -48,6 +50,13 @@ erDiagram
         text title
         text status
         date gift_date
+    }
+    gift_tasks {
+        uuid id PK
+        uuid user_id FK
+        uuid gift_id FK
+        text title
+        boolean done
     }
     shared_links {
         uuid id PK
@@ -118,7 +127,22 @@ erDiagram
 
 **Entscheidung:** Eine Tabelle statt getrennter Tabellen für "Ideen" und "Geschenke". Begründung: laut Themenbeschreibung soll eine Idee einfach in ein Geschenk "umwandelbar" sein – mit einer gemeinsamen Tabelle ist das ein reines Update (`status` ändern, `occasion_id`/`gift_date` setzen) statt eines Datensatz-Transfers zwischen zwei Tabellen. Das vereinfacht auch die geforderte "gemeinsame Ansicht: vergangene Geschenke + Ideen je Person" – ein einziges `select ... where person_id = ...` liefert beides, gefiltert über `status`.
 
-**`open_tasks` (Freitext) wurde wieder entfernt:** A4 verlangt für Stufe 3 eine *strukturierte, abhakbare* Aufgabenliste mit Zähler (z. B. "1/2 erledigt"), kein Freitextfeld. Kommt als eigene Tabelle (`gift_tasks` o. ä.) mit Stufe 3.
+**`open_tasks` (Freitext) wurde wieder entfernt:** A4 verlangt für Stufe 3 eine *strukturierte, abhakbare* Aufgabenliste, kein Freitextfeld. Umgesetzt als eigene Tabelle `gift_tasks` (#94), siehe unten.
+
+### `gift_tasks`
+
+Migration: [`supabase/migrations/20261212120000_gift_tasks.sql`](../supabase/migrations/20261212120000_gift_tasks.sql).
+
+| Spalte | Typ | Beschreibung |
+| --- | --- | --- |
+| `id` | uuid | Primärschlüssel |
+| `user_id` | uuid | Besitzer:in |
+| `gift_id` | uuid | Zu welcher Idee (FK `gifts`, `on delete cascade`) |
+| `title` | text | Aufgabe, 1 bis 200 Zeichen |
+| `done` | boolean | Erledigt ja/nein, Standard `false` |
+| `created_at` | timestamptz | Reihenfolge der Liste (älteste oben) |
+
+**Entscheidung:** Eine Zeile je Aufgabe statt einer Liste in `gifts`. Einzelne Aufgaben lassen sich so unabhängig abhaken und löschen, ohne dass sich schnelle Klicks gegenseitig überschreiben. RLS wie bei `gifts`; die Insert-Policy prüft zusätzlich, dass die Idee der/dem Nutzer:in gehört, damit niemand Aufgaben an fremde Ideen hängen kann.
 
 ### `shared_links` / `shared_link_people`
 
@@ -192,7 +216,6 @@ Zwei Datenbank-Trigger:
 
 - **Automatische Ideen-Generierung (A12, Stufe 3):** Keine eigene Tabelle/Logik im MVP. Erste sinnvolle Umsetzung: regelbasierter Vorschlag (z. B. "gleiche Tags wie bei früheren Geschenken dieser Person"), bewusst ohne KI-Anbindung (RB7).
 - **Rate-Limiting für Passwort-Reset (QA5, Stufe 2):** Die Helper-Funktionen (`src/lib/rate-limit.ts`) unterstützen bereits eine `"reset"`-Action, sie wird aber erst mit der Passwort-Reset-Funktion selbst verdrahtet (aktuell nur Platzhalter unter `/passwort-vergessen`).
-- **Abhakbare Aufgaben je Idee (A4, Stufe 3):** Eigene Tabelle (z. B. `gift_tasks`) noch zu entwerfen.
 
 ## 7. Migrationen anwenden
 
