@@ -41,6 +41,21 @@ describe("GET /auth/confirm", () => {
     );
   });
 
+  it.each(["/..//evil.example", "/a/..//evil.example/x", "/.//evil.example"])(
+    "ignoriert den normalisierten Fremd-Pfad %s und faellt auf /dashboard zurueck",
+    async (next) => {
+      verifyOtpMock.mockResolvedValue({ error: null });
+
+      const response = await GET(
+        confirmRequest(`?token_hash=abc&type=signup&next=${next}`),
+      );
+
+      expect(response.headers.get("location")).toBe(
+        "https://gift-wise.de/dashboard",
+      );
+    },
+  );
+
   it(
     "ignoriert einen absoluten next-Link (offene Weiterleitung) und faellt " +
       "auf /dashboard zurueck",
