@@ -99,16 +99,23 @@ export async function toggleGiftStatusViaSharedLink(
   // Beim Zuruecksetzen auf "idea" (nicht mehr besorgt) auch den Namen
   // wieder leeren - sonst stuende nach einem Rueckgaengig noch der alte
   // Name bei einer wieder offenen Idee.
-  const { error } = await supabase
+  // Statusfilter auch im Update (nicht nur beim Lesen oben): wird das
+  // Geschenk zwischendurch auf "given" gesetzt, trifft das Update keine Zeile.
+  const { data: updated, error } = await supabase
     .from("gifts")
     .update({
       status: nextStatus,
       purchased_by: nextStatus === "purchased" ? trimmedName : null,
     })
-    .eq("id", giftId);
+    .eq("id", giftId)
+    .in("status", ACTIVE_GIFT_STATUSES)
+    .select("id");
 
   if (error) {
     return { error: error.message };
+  }
+  if (!updated || updated.length === 0) {
+    return { error: "Diese Idee gehört nicht zu diesem geteilten Link." };
   }
 
   revalidatePath(`/teilen/${token}`);
