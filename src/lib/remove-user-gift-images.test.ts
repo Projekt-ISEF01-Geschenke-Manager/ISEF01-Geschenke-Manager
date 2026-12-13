@@ -27,7 +27,11 @@ describe("removeUserGiftImages", () => {
     listMock.mockReset();
     removeMock.mockReset();
     fromMock.mockReset();
-    removeMock.mockResolvedValue({ data: [], error: null });
+    // Wie die echte API: liefert die tatsaechlich geloeschten Objekte zurueck.
+    removeMock.mockImplementation(async (paths: string[]) => ({
+      data: paths.map((name) => ({ name })),
+      error: null,
+    }));
   });
 
   it("entfernt nichts und meldet keinen Fehler, wenn der Ordner leer ist", async () => {
@@ -85,5 +89,50 @@ describe("removeUserGiftImages", () => {
     const result = await removeUserGiftImages(client, "user-1");
 
     expect(result).toEqual({ error: ERROR_TEXT });
+  });
+
+  it("entfernt auch Dateien in Unterordnern (Eintraege mit id null)", async () => {
+    let userFolderEmpty = false;
+    listMock.mockImplementation(async (prefix: string) => {
+      if (prefix === "user-1") {
+        return { data: userFolderEmpty ? [] : [{ name: "x", id: null }], error: null };
+      }
+      if (prefix === "user-1/x") {
+        return { data: userFolderEmpty ? [] : [{ name: "y", id: "obj-1" }], error: null };
+      }
+      return { data: [], error: null };
+    });
+    removeMock.mockImplementation(async (paths: string[]) => {
+      userFolderEmpty = true;
+      return { data: paths.map((name) => ({ name })), error: null };
+    });
+
+    const result = await removeUserGiftImages(client, "user-1");
+
+    expect(result).toEqual({});
+    expect(removeMock).toHaveBeenCalledWith(["user-1/x/y"]);
+  });
+
+  it("bricht mit Fehler ab, wenn remove weniger Objekte loescht als angefragt", async () => {
+    listMock.mockResolvedValue({ data: [{ name: "a", id: "obj-1" }], error: null });
+    removeMock.mockResolvedValue({ data: [], error: null });
+
+    const result = await removeUserGiftImages(client, "user-1");
+
+    expect(result).toEqual({ error: ERROR_TEXT });
+    expect(listMock.mock.calls.length).toBeLessThan(5);
+  });
+
+  it("bricht mit Fehler ab, wenn ein Ordnereintrag nie verschwindet", async () => {
+    listMock.mockImplementation(async (prefix: string) =>
+      prefix === "user-1"
+        ? { data: [{ name: "x", id: null }], error: null }
+        : { data: [], error: null },
+    );
+
+    const result = await removeUserGiftImages(client, "user-1");
+
+    expect(result).toEqual({ error: ERROR_TEXT });
+    expect(listMock.mock.calls.length).toBeLessThan(500);
   });
 });
