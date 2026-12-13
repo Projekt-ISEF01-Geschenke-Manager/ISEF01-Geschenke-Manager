@@ -193,6 +193,22 @@ export async function updatePerson(
   return { success: true };
 }
 
+// Tabs/Zeilenumbrueche entfernt der URL-Parser vor dem Auswerten ("/\t/evil"
+// wird zu "//evil"), daher mit demselben Parser pruefen statt nur per Regex.
+function isSameSitePath(value: string): boolean {
+  if (!value.startsWith("/") || value.startsWith("//")) return false;
+  for (const char of value) {
+    if (char === "\\" || char.trim() === "" || char.charCodeAt(0) < 32) return false;
+  }
+  try {
+    const url = new URL(value, "http://x.invalid");
+    // Auch nach Punktsegment-Normalisierung muss es ein einfacher Pfad bleiben.
+    return url.origin === "http://x.invalid" && !url.pathname.startsWith("//");
+  } catch {
+    return false;
+  }
+}
+
 export type DeletePersonState = { error?: string; success?: boolean } | undefined;
 
 // Dritter Parameter (prevState von useActionState) wird nicht ausgewertet,
@@ -242,7 +258,11 @@ export async function deletePerson(
   // diese Action zurueckkehrt - faende die Weiterleitung erst danach im
   // Client statt, wuerde notFound() dort zuerst greifen (404 statt
   // Weiterleitung, siehe Issue #156).
-  if (redirectTo) {
+  // Nur Pfade auf der eigenen Seite: Server Actions sind per POST direkt
+  // aufrufbar, redirectTo darf deshalb nie auf eine fremde Domain zeigen
+  // ("//evil.example" und "/\\evil.example" werden von Browsern als fremder
+  // Host gelesen).
+  if (redirectTo && isSameSitePath(redirectTo)) {
     redirect(redirectTo);
   }
 
