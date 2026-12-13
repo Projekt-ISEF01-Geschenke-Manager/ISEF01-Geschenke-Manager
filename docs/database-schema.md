@@ -1,6 +1,6 @@
 # Datenbank-Schema
 
-Dokumentiert das Schema aus den Migrationen in [`supabase/migrations/`](../supabase/migrations/) (14 Dateien, von `20261022200000_initial_schema.sql` bis `20261213110000_gifts_rls_ownership.sql`; Reihenfolge siehe Abschnitt 7). Diese Datei ist als Grundlage für die technische Dokumentation (MS 3/MS 4) gedacht: sie erklärt nicht nur *was* angelegt wurde, sondern auch *warum*.
+Dokumentiert das Schema aus den Migrationen in [`supabase/migrations/`](../supabase/migrations/) (15 Dateien, von `20261022200000_initial_schema.sql` bis `20261213130000_account_deletion_storage_guard.sql`; Reihenfolge siehe Abschnitt 7). Diese Datei ist als Grundlage für die technische Dokumentation (MS 3/MS 4) gedacht: sie erklärt nicht nur *was* angelegt wurde, sondern auch *warum*.
 
 ## 1. Überblick
 
@@ -188,6 +188,8 @@ Alle sechs nutzer:innen-gebundenen Tabellen aus Abschnitt 2 (`people`, `occasion
 
 **Storage-Bucket `gift-images` (A8, Stufe 3, #95):** `public = true`, damit einzelne Bilder per `<img src>` auch auf der Teilen-Seite ohne Login sichtbar sind (siehe `shared_links` oben) – der öffentliche Download-Endpunkt eines public-Buckets umgeht RLS für genau diesen Einzelabruf vollständig, braucht also keine eigene SELECT-Policy. Eine solche Policy würde zusätzlich erlauben, den ganzen Bucket per `list()` aufzulisten (Review-Fund, siehe Migration `20261127093000`) – deshalb ist SELECT auf `storage.objects` bewusst auf eingeloggte Nutzer:innen und den eigenen Pfad-Präfix beschränkt (nötig z. B. für `upsert: true` beim erneuten Hochladen eines eigenen Bilds). Schreiben/Ändern/Löschen laufen ebenso über RLS-Policies, analog zu den Tabellen-Policies oben: `auth.uid() = (storage.foldername(name))[1]`, also nur innerhalb des eigenen Pfad-Präfixes `{user_id}/...`. Pfadschema je Bild: `{user_id}/{gift_id}` (keine Dateiendung, Content-Type kommt beim Upload explizit mit) – ein erneuter Upload überschreibt denselben Pfad, es gibt also nie mehr als eine Datei pro Idee.
 
+**Kontolöschung (#262):** Die zusätzliche Tabelle `account_deletion_pending` enthält nur die UUID eines zur Löschung bestätigten Kontos (FK mit `on delete cascade`, RLS ohne Policies; nur der Service-Client verwaltet sie). Die Migration `20261213130000_account_deletion_storage_guard.sql` ergänzt Insert-/Update-Storage-Policies um `gift_image_upload_allowed()`, die den aktuellen Auth-Bestand und den Marker prüft. Neue reguläre Uploads werden während der Löschung sowie mit alten JWTs nach der Löschung blockiert. Die Admin-Aktion prüft die Konto-ID und bereinigt den Ordner vor und nach dem Löschen des Auth-Kontos. Bereits autorisierte Uploads können über die getrennten API-Aufrufe hinauslaufen; Details und Wiederholung bei Fehlern siehe [Auth-Flow](auth-flow.md).
+
 Zugriff über den **Publishable Key** (clientseitig) ist damit sicher, weil RLS greift. Der **Secret Key** (umgeht RLS vollständig) wird ausschließlich serverseitig verwendet: für die öffentliche Teilen-Route (siehe `shared_links` oben), für das Rate-Limit bei Anmeldung, Registrierung, Passwort-Reset, Abhaken und Wichteln, für die Cron-Jobs sowie für Admin- und Wichtel-Verwaltung. Für die Teilen-Route gilt: RLS kann "gehört dieser Token zu dieser Zeile" für anonyme, nicht eingeloggte Zugriffe nicht sauber abbilden, ohne den Token clientseitig als Session-Variable zu übergeben. Der Token selbst ist dabei das Zugriffsrecht (nicht erratbar, 122 Bit Zufall), die Route prüft ihn explizit und gibt gezielt nur die zugeordneten Personen/Ideen zurück.
 
 **Setup:** Der Secret Key muss als `SUPABASE_SERVICE_ROLE_KEY` in `.env.local` (lokal) und in den Vercel-Umgebungsvariablen (alle drei Umgebungen) hinterlegt werden – zu finden im Supabase-Dashboard unter Project Settings → API → `service_role`-Key. Die Variable ist **Pflicht**: Ohne sie schlagen Anmeldung, Registrierung, Passwort-Reset, Wichteln, Admin-Bereich, alle Cron-Jobs und die Teilen-Route (`/teilen/<token>`) fehl. Das Rate-Limit (`src/lib/rate-limit.ts`) bricht bei Fehlern bewusst „fail closed" ab, blockiert also lieber als durchzulassen. Nur Seiten, die ausschließlich den Publishable Key nutzen (eingeloggte Datenansichten), laufen weiter.
@@ -229,9 +231,9 @@ Da noch keine Supabase-CLI im Projekt eingerichtet ist, läuft es manuell über 
 
 1. Supabase-Dashboard öffnen → eigenes Projekt → **SQL Editor** (linke Sidebar)
 2. "New query"
-3. Inhalt aller Migrationsdateien aus `supabase/migrations/` **in Reihenfolge des Datums im Dateinamen** komplett einfügen (von `20261022200000_initial_schema.sql` bis `20261213110000_gifts_rls_ownership.sql`, aktuell 14 Dateien) und jeweils ausführen
+3. Inhalt aller Migrationsdateien aus `supabase/migrations/` **in Reihenfolge des Datums im Dateinamen** komplett einfügen (von `20261022200000_initial_schema.sql` bis `20261213130000_account_deletion_storage_guard.sql`, aktuell 15 Dateien) und jeweils ausführen
 4. **Run** klicken
-5. Kontrolle: unter **Table Editor** sollten jetzt `people`, `occasions`, `gifts`, `gift_tasks`, `shared_links`, `shared_link_people`, `rate_limit_attempts` und die fünf `wichtel_*`-Tabellen auftauchen; unter **Storage** der Bucket `gift-images`
+5. Kontrolle: unter **Table Editor** sollten jetzt `people`, `occasions`, `gifts`, `gift_tasks`, `shared_links`, `shared_link_people`, `rate_limit_attempts`, `account_deletion_pending` und die fünf `wichtel_*`-Tabellen auftauchen; unter **Storage** der Bucket `gift-images`
 
 Die Datei ist bewusst im Supabase-CLI-Namensformat (`YYYYMMDDHHMMSS_name.sql`) benannt – falls später die CLI eingerichtet wird, kann sie 1:1 mit `supabase db push` übernommen werden, ohne etwas umbenennen zu müssen.
 

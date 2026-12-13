@@ -49,3 +49,32 @@ describe("Rechte auf SECURITY-DEFINER-Funktionen", () => {
     },
   );
 });
+
+describe("Upload-Sperre bei Kontoloeschung", () => {
+  const guardSql = readFileSync(join(dir, "20261213130000_account_deletion_storage_guard.sql"), "utf8");
+
+  it("der Marker ist nur fuer den Service-Client schreibbar und loescht per Cascade", () => {
+    expect(guardSql).toMatch(/user_id uuid primary key references auth\.users\(id\) on delete cascade/i);
+    expect(guardSql).toMatch(/alter table public\.account_deletion_pending enable row level security/i);
+    expect(guardSql).toMatch(/revoke all on table public\.account_deletion_pending from public, anon, authenticated/i);
+    expect(guardSql).not.toMatch(/create policy[^;]*on public\.account_deletion_pending/i);
+  });
+
+  it("prueft den aktuellen Auth-Bestand und den Marker statt JWT-Metadaten", () => {
+    expect(guardSql).toMatch(/security definer\s+set search_path = ''/i);
+    expect(guardSql).toMatch(/from auth\.users u\s+where u\.id = auth\.uid\(\)/i);
+    expect(guardSql).toMatch(/not exists\s*\([\s\S]*from public\.account_deletion_pending d\s+where d\.user_id = u\.id/i);
+    expect(guardSql).toMatch(/revoke execute on function public\.gift_image_upload_allowed\(\) from public, anon, authenticated/i);
+    expect(guardSql).toMatch(/grant execute on function public\.gift_image_upload_allowed\(\) to authenticated/i);
+  });
+
+  it.each(["gift_images_insert_own", "gift_images_update_own"])("sperrt neue Uploads in %s, ohne den Pfadschutz zu verlieren", (policy) => {
+    const body = guardSql.split(`alter policy "${policy}"`)[1]?.split(";")[0] ?? "";
+    expect(body).toMatch(/bucket_id = 'gift-images'/i);
+    expect(body).toMatch(/auth\.uid\(\)::text = \(storage\.foldername\(name\)\)\[1\]/i);
+    expect(body).toMatch(/with check[\s\S]*gift_image_upload_allowed\(\)/i);
+    if (policy === "gift_images_update_own") {
+      expect(body).toMatch(/using[\s\S]*gift_image_upload_allowed\(\)[\s\S]*with check/i);
+    }
+  });
+});
