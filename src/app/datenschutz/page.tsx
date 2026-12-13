@@ -33,7 +33,8 @@ export default function DatenschutzPage() {
           (Art. 6 Abs. 1 lit. f DSGVO).
         </p>
         <p className="mt-2 text-muted">
-          Für ein Konto verarbeitet Supabase deine E-Mail-Adresse, einen
+          Für ein Konto verarbeitet Supabase deine E-Mail-Adresse, den bei der
+          Registrierung angegebenen Vornamen, einen
           Passwort-Hash, Sitzungsdaten und Kontoeinstellungen wie die gewählte
           Farbpalette und deine Erinnerungsoptionen. Du erhältst eine E-Mail zur
           Bestätigung deiner Registrierung und kannst per E-Mail dein Passwort
@@ -80,7 +81,10 @@ export default function DatenschutzPage() {
           Namen und Geschenkideen ansehen und Ideen als besorgt oder offen
           markieren. Sie können beim Abhaken freiwillig einen Namen angeben,
           der mit dem Status für andere Besucher:innen sichtbar ist. Du kannst
-          einen Freigabelink jederzeit widerrufen.
+          einen Freigabelink jederzeit widerrufen. Auf der Freigabeseite wird
+          dein Vorname angezeigt („Vorname hat diese Geschenkideen mit dir
+          geteilt“). Er ist damit für alle sichtbar, die den Link kennen, auch
+          ohne Konto.
         </p>
         <p className="mt-2 text-muted">
           Beim Wichteln verarbeitet Giftwise Gruppendaten, Teilnehmendennamen,
