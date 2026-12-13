@@ -63,7 +63,40 @@ Vorausgesetzt sind Node.js 22 und ein Supabase-Projekt.
    unter anderem die Tabellen, Zugriffsregeln und den Storage-Bucket
    `gift-images` ein. Details stehen im [Datenbankschema](docs/database-schema.md)
    und im [Auth-Flow](docs/auth-flow.md).
-4. Mit `npm run dev` starten und [localhost:3000](http://localhost:3000) öffnen.
+4. Supabase Auth im Dashboard konfigurieren (diese Einstellungen liegen
+   außerhalb des Repositorys, ohne sie funktionieren Bestätigungs- und
+   Reset-Links nicht):
+   - **Authentication → Sign In / Providers → Email:** E-Mail-Anmeldung und
+     *Confirm email* aktivieren. Die App erwartet, dass neue Konten ihre
+     E-Mail-Adresse über einen Bestätigungslink verifizieren.
+   - **Authentication → URL Configuration:** *Site URL* auf die Basisadresse
+     der App setzen (derselbe Wert wie `NEXT_PUBLIC_SITE_URL`, ohne
+     abschließenden Schrägstrich). Unter *Redirect URLs* die konkrete
+     `<SITE_URL>/auth/confirm`-URL freigeben. Die App übergibt diese URL bei
+     Registrierung (`emailRedirectTo`) und Passwort-Reset (`redirectTo`).
+     Für lokale Auth-Tests ein separates Supabase-Testprojekt mit separaten
+     Schlüsseln in `.env.local` verwenden: Site URL und
+     `NEXT_PUBLIC_SITE_URL` auf `http://localhost:3000` setzen,
+     `http://localhost:3000/auth/confirm` freigeben. In Produktion beide
+     Basisadressen auf `https://gift-wise.de` setzen und
+     `https://gift-wise.de/auth/confirm` freigeben. Die Produktions-Site-URL
+     nicht für lokale Tests ändern.
+   - **Authentication → Emails → Templates:** In den Vorlagen *Confirm sign up*
+     und *Reset password* den Link auf die eigene Route zeigen lassen und den
+     Token-Hash mitgeben:
+     `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=signup` bzw.
+     `...&type=recovery`. Die Route `src/app/auth/confirm/route.ts` ruft damit
+     `verifyOtp` auf. Der Standard-Link `{{ .ConfirmationURL }}` passt dazu
+     nicht. `{{ .SiteURL }}` ist die feste Site URL des Supabase-Projekts,
+     nicht die beim einzelnen Request übergebene Redirect URL. Eine zusätzlich
+     erlaubte localhost-Redirect-URL allein lässt die Links eines
+     Produktionsprojekts daher nicht auf localhost zeigen. Hintergrund: [Supabase-E-Mail-Vorlagen](https://supabase.com/docs/guides/auth/auth-email-templates).
+   - **Authentication → Emails → SMTP Settings:** Eigenen SMTP-Server
+     aktivieren, damit Konto-Mails über Resend laufen: Host `smtp.resend.com`,
+     Port `465`, Benutzer `resend`, Passwort ist ein Resend-API-Schlüssel;
+     als Absender eine E-Mail-Adresse unter einer bei Resend verifizierten Domain verwenden.
+     Mehr dazu im [Auth-Flow](docs/auth-flow.md).
+5. Mit `npm run dev` starten und [localhost:3000](http://localhost:3000) öffnen.
 
 Lokale Prüfungen:
 
