@@ -22,17 +22,23 @@ function rejectWithRedirect() {
   return Promise.reject(new Error("NEXT_REDIRECT:/"));
 }
 
+const removeImagesMock = vi.fn();
+vi.mock("@/lib/remove-user-gift-images", () => ({
+  removeUserGiftImages: (...args: unknown[]) => removeImagesMock(...args),
+}));
+
 const listUsersMock = vi.fn();
 const deleteUserMock = vi.fn();
-vi.mock("@/lib/supabase/service", () => ({
-  createServiceClient: () => ({
+const serviceClient = {
     auth: {
       admin: {
         listUsers: (...args: unknown[]) => listUsersMock(...args),
         deleteUser: (...args: unknown[]) => deleteUserMock(...args),
       },
     },
-  }),
+};
+vi.mock("@/lib/supabase/service", () => ({
+  createServiceClient: () => serviceClient,
 }));
 
 const { listAllAccounts, deleteAccount } = await import("./admin");
@@ -109,6 +115,8 @@ describe("deleteAccount", () => {
   beforeEach(() => {
     requireAdminMock.mockReset();
     deleteUserMock.mockReset();
+    removeImagesMock.mockReset();
+    removeImagesMock.mockResolvedValue({});
     revalidatePathMock.mockClear();
   });
 
@@ -143,6 +151,31 @@ describe("deleteAccount", () => {
     const result = await deleteAccount("admin-1");
 
     expect(deleteUserMock).not.toHaveBeenCalled();
+    expect(removeImagesMock).not.toHaveBeenCalled();
     expect(result?.error).toBeTruthy();
+  });
+
+  it("entfernt zuerst die Bilder, dann das Konto", async () => {
+    requireAdminMock.mockResolvedValue(adminResult());
+    deleteUserMock.mockResolvedValueOnce({ error: null });
+
+    await deleteAccount("user-123");
+
+    expect(removeImagesMock).toHaveBeenCalledWith(serviceClient, "user-123");
+    expect(removeImagesMock.mock.invocationCallOrder[0]).toBeLessThan(
+      deleteUserMock.mock.invocationCallOrder[0],
+    );
+  });
+
+  it("loescht das Konto nicht, wenn das Entfernen der Bilder fehlschlaegt", async () => {
+    requireAdminMock.mockResolvedValue(adminResult());
+    removeImagesMock.mockResolvedValueOnce({
+      error: "Bilder konnten nicht gelöscht werden.",
+    });
+
+    const result = await deleteAccount("user-123");
+
+    expect(deleteUserMock).not.toHaveBeenCalled();
+    expect(result).toEqual({ error: "Bilder konnten nicht gelöscht werden." });
   });
 });

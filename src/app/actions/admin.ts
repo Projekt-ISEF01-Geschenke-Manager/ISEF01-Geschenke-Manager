@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
+import { removeUserGiftImages } from "@/lib/remove-user-gift-images";
 
 const USERS_PER_PAGE = 200;
 
@@ -92,6 +93,15 @@ export async function deleteAccount(
   }
 
   const supabase = createServiceClient();
+
+  // Zuerst die Bild-Dateien: "on delete cascade" raeumt nur Tabellenzeilen
+  // auf, der Bucket ist oeffentlich. Schlaegt das fehl, bleibt das Konto
+  // bestehen und kann erneut geloescht werden (keine verwaisten Bilder).
+  const images = await removeUserGiftImages(supabase, userId);
+  if (images.error) {
+    return { error: images.error };
+  }
+
   const { error } = await supabase.auth.admin.deleteUser(userId);
 
   if (error) {

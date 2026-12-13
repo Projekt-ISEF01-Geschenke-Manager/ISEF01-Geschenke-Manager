@@ -189,7 +189,8 @@ export default function DatenschutzPage() {
           an die Kontaktadresse bleiben gespeichert, solange sie für die
           Bearbeitung oder aufgrund gesetzlicher Pflichten benötigt werden.
           Wenn du dein Konto löschen lassen möchtest, schreib an die
-          Kontaktadresse in Abschnitt 1.
+          Kontaktadresse in Abschnitt 1. Dabei werden auch die von dir
+          hochgeladenen Bilder gelöscht.
         </p>
 
         <h2 className="mt-8 text-lg font-semibold">9. Deine Rechte</h2>
