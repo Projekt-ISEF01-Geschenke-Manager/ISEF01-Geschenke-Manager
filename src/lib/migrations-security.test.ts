@@ -42,7 +42,7 @@ describe("Rechte auf SECURITY-DEFINER-Funktionen", () => {
       expect(policySql).toMatch(/from public\.occasions o[\s\S]*o\.user_id = auth\.uid\(\)/i);
       expect(policySql).toMatch(/p\.id\s*=\s*person_id/i);
       expect(policySql).toMatch(/o\.id\s*=\s*occasion_id/i);
-      expect(policySql).toMatch(/occasion_id is null or/i);
+      expect(policySql).toMatch(/occasion_id is null\s+or/i);
       if (policy === "gifts_update_own") {
         expect(policySql).toMatch(/with check/i);
       }
