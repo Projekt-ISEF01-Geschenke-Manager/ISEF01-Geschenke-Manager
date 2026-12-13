@@ -193,6 +193,17 @@ export async function updatePerson(
   return { success: true };
 }
 
+// Tabs/Zeilenumbrueche entfernt der URL-Parser vor dem Auswerten ("/\t/evil"
+// wird zu "//evil"), daher mit demselben Parser pruefen statt nur per Regex.
+function isSameSitePath(value: string): boolean {
+  if (!value.startsWith("/") || /[\\\s\x00-\x1f]/.test(value)) return false;
+  try {
+    return new URL(value, "http://x.invalid").origin === "http://x.invalid";
+  } catch {
+    return false;
+  }
+}
+
 export type DeletePersonState = { error?: string; success?: boolean } | undefined;
 
 // Dritter Parameter (prevState von useActionState) wird nicht ausgewertet,
@@ -246,7 +257,7 @@ export async function deletePerson(
   // aufrufbar, redirectTo darf deshalb nie auf eine fremde Domain zeigen
   // ("//evil.example" und "/\\evil.example" werden von Browsern als fremder
   // Host gelesen).
-  if (redirectTo && /^\/(?![/\\])/.test(redirectTo)) {
+  if (redirectTo && isSameSitePath(redirectTo)) {
     redirect(redirectTo);
   }
 
