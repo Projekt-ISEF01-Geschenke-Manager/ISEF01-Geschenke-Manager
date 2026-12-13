@@ -282,7 +282,7 @@ describe("deletePerson", () => {
     expect(redirectMock).toHaveBeenCalledWith("/dashboard");
   });
 
-  it.each(["https://evil.example", "//evil.example", "/\\evil.example", "javascript:alert(1)", "/\t/evil.example", "/\n/evil.example", "/\r/evil.example", "/\t\\evil.example"])(
+  it.each(["https://evil.example", "//evil.example", "//x.invalid", "/..//evil.example", "/a/..//evil.example/x", "/.//evil.example", "/\\evil.example", "javascript:alert(1)", "/\t/evil.example", "/\n/evil.example", "/\r/evil.example", "/\t\\evil.example"])(
     "leitet NICHT auf das fremde Ziel %s weiter",
     async (target) => {
       redirectMock.mockClear();

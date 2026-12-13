@@ -196,12 +196,14 @@ export async function updatePerson(
 // Tabs/Zeilenumbrueche entfernt der URL-Parser vor dem Auswerten ("/\t/evil"
 // wird zu "//evil"), daher mit demselben Parser pruefen statt nur per Regex.
 function isSameSitePath(value: string): boolean {
-  if (!value.startsWith("/")) return false;
+  if (!value.startsWith("/") || value.startsWith("//")) return false;
   for (const char of value) {
     if (char === "\\" || char.trim() === "" || char.charCodeAt(0) < 32) return false;
   }
   try {
-    return new URL(value, "http://x.invalid").origin === "http://x.invalid";
+    const url = new URL(value, "http://x.invalid");
+    // Auch nach Punktsegment-Normalisierung muss es ein einfacher Pfad bleiben.
+    return url.origin === "http://x.invalid" && !url.pathname.startsWith("//");
   } catch {
     return false;
   }
