@@ -42,6 +42,12 @@ function buildPrivateIpBlockList(): BlockList {
   blockList.addSubnet("fe80::", 10, "ipv6");
   blockList.addSubnet("fc00::", 7, "ipv6");
   blockList.addSubnet("ff00::", 8, "ipv6"); // Multicast
+  blockList.addSubnet("::", 96, "ipv6"); // veraltete IPv4-kompatible Adressen (::a.b.c.d)
+  blockList.addSubnet("100::", 64, "ipv6"); // Discard-Prefix (RFC 6666)
+  blockList.addSubnet("2001::", 32, "ipv6"); // Teredo
+  blockList.addSubnet("64:ff9b:1::", 48, "ipv6"); // lokales NAT64 (RFC 8215)
+  blockList.addSubnet("fec0::", 10, "ipv6"); // veraltetes Site-Local
+  blockList.addSubnet("192.88.99.0", 24, "ipv4"); // 6to4-Relay (veraltet)
   return blockList;
 }
 
@@ -106,6 +112,9 @@ async function fetchHtmlSafely(
   const parsed = new URL(url);
   if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
   if (parsed.username || parsed.password) return null;
+  // Nur Standard-Web-Ports: sonst liesse sich der Server zum Abtasten
+  // beliebiger Dienste (SSH, Redis, SMTP ...) auf oeffentlichen Hosts nutzen.
+  if (parsed.port && parsed.port !== "80" && parsed.port !== "443") return null;
   const hostname = parsed.hostname.replace(/^\[|\]$/g, "");
   const address = await resolvePublicAddress(hostname);
   if (!address || signal.aborted) return null;
