@@ -175,6 +175,7 @@ Migration: [`supabase/migrations/20261212120000_gift_tasks.sql`](../supabase/mig
 
 Alle fünf nutzer:innen-gebundenen Tabellen haben RLS aktiviert, mit Policies der Form `auth.uid() = user_id` (bei `shared_link_people` über einen Join auf `shared_links.user_id`) für select/insert/update/delete. `rate_limit_attempts` hat RLS ohne Policies (siehe oben). Das bedeutet konkret:
 
+- Bei `gifts` prüfen die insert- und update-Policy zusätzlich, dass `person_id` und `occasion_id` der eigenen Nutzer:in gehören (Migration `20261213110000`), damit keine Ideen an fremde Personen oder Anlässe gehängt werden können.
 - Die Datenbank selbst erzwingt die Trennung der Nutzer:innen-Daten – nicht nur der Anwendungscode.
 - Selbst wenn im Frontend ein Fehler passiert (z. B. eine falsche Filterbedingung vergessen), kann ein:e Nutzer:in nie fremde Daten sehen oder verändern.
 - Relevant für die Qualitätsplanung (MS 3, "Maßnahmen zur Berücksichtigung von IT-Sicherheit und Datenschutz") – RLS ist die von Supabase empfohlene Standard-Absicherung für genau dieses Szenario (mehrere Nutzer:innen, gemeinsame Tabellen).
