@@ -63,7 +63,27 @@ Vorausgesetzt sind Node.js 22 und ein Supabase-Projekt.
    unter anderem die Tabellen, Zugriffsregeln und den Storage-Bucket
    `gift-images` ein. Details stehen im [Datenbankschema](docs/database-schema.md)
    und im [Auth-Flow](docs/auth-flow.md).
-4. Mit `npm run dev` starten und [localhost:3000](http://localhost:3000) öffnen.
+4. Supabase Auth im Dashboard konfigurieren (diese Einstellungen liegen
+   außerhalb des Repositorys, ohne sie funktionieren Bestätigungs- und
+   Reset-Links nicht):
+   - **Authentication → URL Configuration:** *Site URL* auf die öffentliche
+     Adresse der App setzen (derselbe Wert wie `NEXT_PUBLIC_SITE_URL`). Unter
+     *Redirect URLs* `<SITE_URL>/auth/confirm` eintragen, lokal zusätzlich
+     `http://localhost:3000/auth/confirm`. Die App übergibt genau diese URL als
+     `redirectTo` bei Registrierung und Passwort-Reset (`src/app/actions/auth.ts`).
+   - **Authentication → Emails → Templates:** In den Vorlagen *Confirm sign up*
+     und *Reset password* den Link auf die eigene Route zeigen lassen und den
+     Token-Hash mitgeben:
+     `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=signup` bzw.
+     `...&type=recovery`. Die Route `src/app/auth/confirm/route.ts` ruft damit
+     `verifyOtp` auf. Der Standard-Link `{{ .ConfirmationURL }}` passt dazu
+     nicht. Hintergrund: [Supabase-E-Mail-Vorlagen](https://supabase.com/docs/guides/auth/auth-email-templates).
+   - **Authentication → Emails → SMTP Settings:** Eigenen SMTP-Server
+     aktivieren, damit Konto-Mails über Resend laufen: Host `smtp.resend.com`,
+     Port `465`, Benutzer `resend`, Passwort ist ein Resend-API-Schlüssel;
+     als Absender eine bei Resend verifizierte Domain verwenden.
+     Mehr dazu im [Auth-Flow](docs/auth-flow.md).
+5. Mit `npm run dev` starten und [localhost:3000](http://localhost:3000) öffnen.
 
 Lokale Prüfungen:
 
