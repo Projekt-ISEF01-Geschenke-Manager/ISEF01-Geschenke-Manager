@@ -6,6 +6,7 @@ hier automatisch einen Eintrag mit PR-Titel und -Nummer. Kein manueller
 Schritt vor dem Merge nötig.
 
 ## 2026-12-13
+- Docs: Datenschutz nennt den Vornamen und seine Anzeige auf der Freigabeseite (#305)
 - Docs: Service-Role-Key ist Pflicht, nicht nur für die Teilen-Route (#304)
 - Fix: Löschen einer Person leitet nur noch auf eigene Seiten weiter (#300)
 - Fix: Ideen können nur noch eigenen Personen und Anlässen zugeordnet werden (#302)
