@@ -12,7 +12,7 @@ Sechs Tabellen pro Nutzer:in (direkt oder über eine Elterntabelle über `user_i
 - **gift_tasks** – abhakbare Aufgaben je Geschenkidee (A4, #94)
 - **shared_links** – ein per Link geteilter Satz Personen (A10)
 - **shared_link_people** – welche Personen ein Link zeigt (n:m)
-- **rate_limit_attempts** – zählt Login-/Registrierungsversuche je E-Mail (QA5), bewusst ohne `user_id` - läuft vor dem Login
+- **rate_limit_attempts** – zählt Versuche je Aktion und Kennung (E-Mail oder Token), bewusst ohne `user_id` (QA5)
 
 ```mermaid
 erDiagram
@@ -75,7 +75,7 @@ erDiagram
     }
 ```
 
-`rate_limit_attempts` hat bewusst keine Beziehung im Diagramm - sie zählt Versuche je E-Mail-Adresse, unabhängig davon, ob dazu überhaupt ein Account existiert.
+`rate_limit_attempts` hat bewusst keine Beziehung im Diagramm - sie zählt Versuche je Aktion und Kennung (E-Mail-Adresse oder Token), unabhängig von einem bestehenden Konto.
 
 ## 2. Entitäten im Detail
 
@@ -171,7 +171,7 @@ Migration: [`supabase/migrations/20261212120000_gift_tasks.sql`](../supabase/mig
 | `identifier` | text | Bei `login`/`register`/`reset` die E-Mail-Adresse (klein geschrieben); bei `shared-status-toggle` der Freigabe-Token, bei `wichteln-claim`/`wichteln-wish` der Einladungs- bzw. Claim-Token (dort gibt es kein Konto, über das man zählen könnte) |
 | `created_at` | timestamptz | Zeitpunkt des Versuchs |
 
-**Entscheidung (QA5 – "begrenzte Versuche bei Login, Registrierung und Reset"):** Zählt Versuche je E-Mail in einem 15-Minuten-Fenster (max. 5), ab dem sechsten Versuch wird blockiert. Bei Login zählen nur fehlgeschlagene Versuche (ein erfolgreicher Login darf nie selbst dazu führen, dass man ausgesperrt wird); bei der Registrierung zählt jeder Versuch, weil jeder `signUp()`-Aufruf eine Bestätigungs-Mail auslöst und wiederholte Versuche für dieselbe Adresse sonst Supabases eigenes Mail-Ratenlimit treffen würden (genau das Problem, das uns beim Live-Testen mehrfach ausgebremst hat). Alte Zeilen (älter als 24 h) werden bei jedem neuen Eintrag mit aufgeräumt, statt einen eigenen Cron-Job dafür zu brauchen. Für die Aktionen ohne Konto gilt ein höheres Limit im gleichen 15-Minuten-Fenster: 20 Versuche für `wichteln-claim`, 30 für `wichteln-wish` und `shared-status-toggle` (statt 5).
+**Entscheidung (QA5 – "begrenzte Versuche bei Login, Registrierung und Reset"):** Zählt Login-, Registrierungs- und Reset-Versuche je E-Mail in einem 15-Minuten-Fenster (max. 5), ab dem sechsten Versuch wird blockiert. Bei der Passwort-Zurücksetzung zählt jeder Versuch; bei Login zählen nur fehlgeschlagene Versuche (ein erfolgreicher Login darf nie selbst dazu führen, dass man ausgesperrt wird); bei der Registrierung zählt jeder Versuch, weil jeder `signUp()`-Aufruf eine Bestätigungs-Mail auslöst und wiederholte Versuche für dieselbe Adresse sonst Supabases eigenes Mail-Ratenlimit treffen würden (genau das Problem, das uns beim Live-Testen mehrfach ausgebremst hat). Alte Zeilen (älter als 24 h) werden bei jedem neuen Eintrag mit aufgeräumt, statt einen eigenen Cron-Job dafür zu brauchen. Für die Aktionen ohne Konto gilt ein höheres Limit im gleichen 15-Minuten-Fenster: 20 Versuche für `wichteln-claim`, 30 für `wichteln-wish` und `shared-status-toggle` (statt 5).
 
 **Zugriff:** Läuft vor dem Login, also ohne `auth.uid()` – RLS ist aktiviert, aber bewusst ohne Policies (Default-Deny), nur der serverseitige Service-Role-Client (`src/lib/rate-limit.ts`) kommt dran.
 
@@ -179,11 +179,11 @@ Migration: [`supabase/migrations/20261212120000_gift_tasks.sql`](../supabase/mig
 
 ## 3. Sicherheitskonzept: Row Level Security (RLS)
 
-Alle sechs nutzer:innen-gebundenen Tabellen aus Abschnitt 2 (`people`, `occasions`, `gifts`, `gift_tasks`, `shared_links`, `shared_link_people`) und `wichtel_groups` haben RLS aktiviert, mit Policies der Form `auth.uid() = user_id` (bei `shared_link_people` über einen Join auf `shared_links.user_id`) für select/insert/update/delete. `rate_limit_attempts` und die vier übrigen Wichtel-Tabellen haben RLS ohne Policies (siehe oben und Abschnitt 8). Das bedeutet konkret:
+Alle sechs nutzer:innen-gebundenen Tabellen aus Abschnitt 2 (`people`, `occasions`, `gifts`, `gift_tasks`, `shared_links`, `shared_link_people`) und `wichtel_groups` haben RLS aktiviert. `people`, `occasions`, `gifts`, `gift_tasks` und `wichtel_groups` haben Policies der Form `auth.uid() = user_id` für select/insert/update/delete. `shared_links` und `shared_link_people` haben select/insert/delete-Policies (bei `shared_link_people` über einen Join auf `shared_links.user_id`), aber keine update-Policy. `rate_limit_attempts` und die vier übrigen Wichtel-Tabellen haben RLS ohne Policies (siehe oben und Abschnitt 8). Das bedeutet konkret:
 
 - Bei `gifts` prüfen die insert- und update-Policy zusätzlich, dass `person_id` und `occasion_id` der eigenen Nutzer:in gehören (Migration `20261213110000`), damit keine Ideen an fremde Personen oder Anlässe gehängt werden können.
 - Die Datenbank selbst erzwingt die Trennung der Nutzer:innen-Daten – nicht nur der Anwendungscode.
-- Selbst wenn im Frontend ein Fehler passiert (z. B. eine falsche Filterbedingung vergessen), kann ein:e Nutzer:in nie fremde Daten sehen oder verändern.
+- Bei regulären authentifizierten Datenbankzugriffen greifen die Policies auch bei fehlenden Anwendungsfiltern. Der Service-Role-Client umgeht RLS; dort muss die Anwendung die Berechtigung selbst prüfen.
 - Relevant für die Qualitätsplanung (MS 3, "Maßnahmen zur Berücksichtigung von IT-Sicherheit und Datenschutz") – RLS ist die von Supabase empfohlene Standard-Absicherung für genau dieses Szenario (mehrere Nutzer:innen, gemeinsame Tabellen).
 
 **Storage-Bucket `gift-images` (A8, Stufe 3, #95):** `public = true`, damit einzelne Bilder per `<img src>` auch auf der Teilen-Seite ohne Login sichtbar sind (siehe `shared_links` oben) – der öffentliche Download-Endpunkt eines public-Buckets umgeht RLS für genau diesen Einzelabruf vollständig, braucht also keine eigene SELECT-Policy. Eine solche Policy würde zusätzlich erlauben, den ganzen Bucket per `list()` aufzulisten (Review-Fund, siehe Migration `20261127093000`) – deshalb ist SELECT auf `storage.objects` bewusst auf eingeloggte Nutzer:innen und den eigenen Pfad-Präfix beschränkt (nötig z. B. für `upsert: true` beim erneuten Hochladen eines eigenen Bilds). Schreiben/Ändern/Löschen laufen ebenso über RLS-Policies, analog zu den Tabellen-Policies oben: `auth.uid() = (storage.foldername(name))[1]`, also nur innerhalb des eigenen Pfad-Präfixes `{user_id}/...`. Pfadschema je Bild: `{user_id}/{gift_id}` (keine Dateiendung, Content-Type kommt beim Upload explizit mit) – ein erneuter Upload überschreibt denselben Pfad, es gibt also nie mehr als eine Datei pro Idee.
@@ -216,16 +216,16 @@ Zwei Trigger-Funktionen (`set_updated_at` hängt an drei Tabellen, `handle_new_u
 | Umwandlung Idee → Geschenk (A9, Stufe 2) | Update von `status`, `occasion_id`, `gift_date` |
 | Teilen von Geschenkideen per Link, mehrere Personen/Links (A10, MVP) | `shared_links`, `shared_link_people` |
 | Automatische Erinnerungen (A6/A7, Stufe 2) | Pro-Person-Schalter `people.reminders_enabled` (boolean, Default `true`); der Versand selbst läuft über den geplanten Cron Job (Vercel) + Query auf `people.birthday_*`/`occasions` |
-| Automatische Generierung weiterer Ideen (A12, Stufe 3) | *bewusst nicht im MVP-Schema* – spätere Erweiterung, siehe Abschnitt 6 |
+| Automatische Generierung weiterer Ideen (A12, Stufe 3) | Keine eigene Tabelle: regelbasierte Vorschläge aus `people.interests` und den vorhandenen `gifts` (siehe Abschnitt 6) |
 | Begrenzte Versuche bei Login, Registrierung und Reset (QA5, MVP) | `rate_limit_attempts` mit den Aktionen `login`, `register` und `reset` |
 
-## 6. Bewusst nicht umgesetzt (für später)
+## 6. Umsetzung ohne zusätzliche Tabelle
 
-- **Automatische Ideen-Generierung (A12, Stufe 3):** Keine eigene Tabelle/Logik im MVP. Erste sinnvolle Umsetzung: regelbasierter Vorschlag aus Interessen, früheren Geschenken und Ideen (`src/lib/gift-suggestions.ts`, umgesetzt in #85), bewusst ohne KI-Anbindung (RB7); KI-Ausblick in #255.
+- **Automatische Ideen-Generierung (A12, Stufe 3):** Regelbasierte Vorschläge aus Interessen, früheren Geschenken und Ideen (`src/lib/gift-suggestions.ts`, #256/#257). Es werden bis zu fünf passende Ideen vorgeschlagen; eine eigene Tabelle ist nicht erforderlich. Bewusst ohne KI-Anbindung (RB7); KI-Ausblick in #255.
 
 ## 7. Migrationen anwenden
 
-Da noch keine Supabase-CLI im Projekt eingerichtet ist, läuft es manuell über das Dashboard:
+Da noch keine Supabase-CLI im Projekt eingerichtet ist, läuft es manuell über das Dashboard. Die folgenden Schritte in einem neuen, leeren Projekt ausführen. In bestehenden Projekten zuerst die bereits angewendeten Migrationen abgleichen und nur die noch fehlenden Migrationen in Dateireihenfolge anwenden; nicht blind alle SQL-Dateien erneut ausführen.
 
 1. Supabase-Dashboard öffnen → eigenes Projekt → **SQL Editor** (linke Sidebar)
 2. "New query"

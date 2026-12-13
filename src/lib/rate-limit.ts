@@ -4,9 +4,8 @@ import { createServiceClient } from "@/lib/supabase/service";
 const WINDOW_MINUTES = 15;
 const MAX_ATTEMPTS = 5;
 
-// "reset" ist schon vorbereitet, wird aber erst mit der Passwort-Reset-
-// Funktion selbst verdrahtet (Stufe 2, aktuell nur Platzhalter unter
-// /passwort-vergessen).
+// "reset": Passwort-Reset ueber /passwort-vergessen, mit demselben
+// Rate-Limit wie Login und Registrierung.
 // "shared-status-toggle": Abhaken auf der geteilten Ansicht (A10, kein
 // Konto noetig) - identifier ist dort der Freigabe-Token statt einer
 // E-Mail, da kein Nutzer-Login existiert, ueber den man zaehlen koennte.
@@ -25,8 +24,8 @@ export type RateLimitResult =
   | { limited: true; attemptId: null }
   | { limited: false; attemptId: string };
 
-// QA5: "begrenzte Versuche bei Login, Registrierung und Reset" (Reset
-// folgt mit der Passwort-Reset-Funktion, Stufe 2). Zaehlen + Reservieren
+// QA5: "begrenzte Versuche bei Login, Registrierung und Reset".
+// Zaehlen + Reservieren
 // passiert atomar in einer Postgres-Funktion (Review-Feedback: getrennte
 // select-count- und insert-Aufrufe hatten eine Race Condition zwischen
 // parallelen Anfragen fuer dieselbe E-Mail), siehe die Migration
