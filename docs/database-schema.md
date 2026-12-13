@@ -1,6 +1,6 @@
 # Datenbank-Schema
 
-Dokumentiert das Schema aus [`supabase/migrations/20261022200000_initial_schema.sql`](../supabase/migrations/20261022200000_initial_schema.sql), [`supabase/migrations/20261029210000_people_birthday_interests_sharing.sql`](../supabase/migrations/20261029210000_people_birthday_interests_sharing.sql) und [`supabase/migrations/20261030130000_rate_limit_attempts.sql`](../supabase/migrations/20261030130000_rate_limit_attempts.sql). Diese Datei ist als Grundlage für die technische Dokumentation (MS 3/MS 4) gedacht: sie erklärt nicht nur *was* angelegt wurde, sondern auch *warum*.
+Dokumentiert das Schema aus den Migrationen in [`supabase/migrations/`](../supabase/migrations/) (14 Dateien, von `20261022200000_initial_schema.sql` bis `20261213110000_gifts_rls_ownership.sql`; Reihenfolge siehe Abschnitt 7). Diese Datei ist als Grundlage für die technische Dokumentation (MS 3/MS 4) gedacht: sie erklärt nicht nur *was* angelegt wurde, sondern auch *warum*.
 
 ## 1. Überblick
 
@@ -50,6 +50,7 @@ erDiagram
         text title
         text status
         date gift_date
+        text purchased_by
     }
     gift_tasks {
         uuid id PK
@@ -103,6 +104,8 @@ erDiagram
 | `name` | text | z. B. "Weihnachten", "Geburtstag", oder frei benannt |
 | `recurring_day` / `recurring_month` | smallint | Wiederkehrendes Tag/Monat-Datum eines eigenen Anlasses (#93, #199), z. B. für "Muttertag" |
 
+Jeder Name ist je Nutzer:in nur einmal erlaubt (`unique (user_id, name)`).
+
 **Entscheidung:** Anlässe sind pro Nutzer:in global (nicht pro Person), weil "Weihnachten" für alle Personen gleichzeitig gilt. "Weihnachten" und "Geburtstag" werden automatisch bei Registrierung angelegt (siehe Abschnitt 4), zusätzliche Anlässe kann man frei hinzufügen.
 
 **`recurring_day`/`recurring_month` (#93, #199):** Tag eines wiederkehrenden Datums (1-31), z. B. fuer eigene Anlaesse wie "Muttertag". NULL bei "Weihnachten"/"Geburtstag" (eigene feste Logik) und bei Altlasten ohne Datum. Zusammen mit recurring_month Pflicht, sobald ein eigener Anlass ueber die App angelegt wird. Monat des wiederkehrenden Datums (1-12), siehe recurring_day.
@@ -121,6 +124,7 @@ erDiagram
 | `image_url` | text | Öffentliche URL des Bilds im Storage-Bucket `gift-images` (siehe Abschnitt 3) |
 | `link_preview_url` | text | Automatisch ermitteltes Vorschaubild (`og:image`) der Link-Seite, nur Hotlink (#223) |
 | `status` | text | `idea` (= "offen") \| `purchased` (= "besorgt") \| `given` (= "überreicht", Stufe 2/A9) |
+| `purchased_by` | text | Freiwillige Namensangabe, wer die Idee über die geteilte Ansicht als besorgt markiert hat (Migration `20261122000000`), nullable |
 | `gift_date` | date | Datum (geplant oder tatsächlich überreicht) |
 
 **`link_preview_url` (#223):** Wird beim Speichern einer Idee serverseitig SSRF-geschützt ermittelt (nur beim Anlegen/Ändern des Links, nicht bei jedem Seitenaufruf) – gespeichert wird ausschließlich die gefundene Bild-URL der fremden Seite, nie das Bild selbst (reiner Hotlink, kein Download/keine Kopie). Details zum SSRF-Schutz (DNS-Auflösung + Sperren privater IP-Bereiche, manuelles Prüfen jedes Redirects, Timeout, Größenlimit) siehe `src/lib/link-preview.ts`. Anzeige-Priorität bei der Idee: eigenes hochgeladenes Bild (`image_url`) > diese automatische Vorschau > Platzhalter.
@@ -163,24 +167,26 @@ Migration: [`supabase/migrations/20261212120000_gift_tasks.sql`](../supabase/mig
 | Spalte | Typ | Beschreibung |
 | --- | --- | --- |
 | `id` | uuid | Primärschlüssel |
-| `action` | text | `login` \| `register` (`reset` kommt mit der Passwort-Reset-Funktion, Stufe 2, dazu) |
-| `identifier` | text | E-Mail-Adresse, klein geschrieben |
+| `action` | text | `login` \| `register` \| `reset` \| `shared-status-toggle` \| `wichteln-claim` \| `wichteln-wish` (Typ `RateLimitAction` in `src/lib/rate-limit.ts`) |
+| `identifier` | text | Bei `login`/`register`/`reset` die E-Mail-Adresse (klein geschrieben); bei `shared-status-toggle` der Freigabe-Token, bei `wichteln-claim`/`wichteln-wish` der Einladungs- bzw. Claim-Token (dort gibt es kein Konto, über das man zählen könnte) |
 | `created_at` | timestamptz | Zeitpunkt des Versuchs |
 
-**Entscheidung (QA5 – "begrenzte Versuche bei Login, Registrierung und Reset"):** Zählt Versuche je E-Mail in einem 15-Minuten-Fenster (max. 5), ab dem sechsten Versuch wird blockiert. Bei Login zählen nur fehlgeschlagene Versuche (ein erfolgreicher Login darf nie selbst dazu führen, dass man ausgesperrt wird); bei der Registrierung zählt jeder Versuch, weil jeder `signUp()`-Aufruf eine Bestätigungs-Mail auslöst und wiederholte Versuche für dieselbe Adresse sonst Supabases eigenes Mail-Ratenlimit treffen würden (genau das Problem, das uns beim Live-Testen mehrfach ausgebremst hat). Alte Zeilen (älter als 24 h) werden bei jedem neuen Eintrag mit aufgeräumt, statt einen eigenen Cron-Job dafür zu brauchen.
+**Entscheidung (QA5 – "begrenzte Versuche bei Login, Registrierung und Reset"):** Zählt Versuche je E-Mail in einem 15-Minuten-Fenster (max. 5), ab dem sechsten Versuch wird blockiert. Bei Login zählen nur fehlgeschlagene Versuche (ein erfolgreicher Login darf nie selbst dazu führen, dass man ausgesperrt wird); bei der Registrierung zählt jeder Versuch, weil jeder `signUp()`-Aufruf eine Bestätigungs-Mail auslöst und wiederholte Versuche für dieselbe Adresse sonst Supabases eigenes Mail-Ratenlimit treffen würden (genau das Problem, das uns beim Live-Testen mehrfach ausgebremst hat). Alte Zeilen (älter als 24 h) werden bei jedem neuen Eintrag mit aufgeräumt, statt einen eigenen Cron-Job dafür zu brauchen. Für die Aktionen ohne Konto gilt ein höheres Limit im gleichen 15-Minuten-Fenster: 20 Versuche für `wichteln-claim`, 30 für `wichteln-wish` und `shared-status-toggle` (statt 5).
 
 **Zugriff:** Läuft vor dem Login, also ohne `auth.uid()` – RLS ist aktiviert, aber bewusst ohne Policies (Default-Deny), nur der serverseitige Service-Role-Client (`src/lib/rate-limit.ts`) kommt dran.
 
+**Funktionen:** Zählen und Reservieren passiert atomar in `check_and_record_rate_limit(p_action, p_identifier, p_window_minutes, p_max_attempts)` (Migration `20261030140000`; ein Advisory Lock je Aktion+Kennung verhindert Race Conditions zwischen parallelen Anfragen). `release_rate_limit_attempt(p_attempt_id)` macht eine Reservierung rückgängig, z. B. nach erfolgreichem Login. Beide sind `security definer`; die Migration `20261213100000_restrict_function_execute.sql` entzieht `public`, `anon` und `authenticated` das `EXECUTE`-Recht, nur `service_role` darf sie aufrufen (sonst hätte man über `/rest/v1/rpc/...` fremde Limits verbrauchen können). Dieselbe Migration entzieht auch `handle_new_user()` das Recht und setzt für `set_updated_at()` einen festen `search_path`.
+
 ## 3. Sicherheitskonzept: Row Level Security (RLS)
 
-Alle fünf nutzer:innen-gebundenen Tabellen haben RLS aktiviert, mit Policies der Form `auth.uid() = user_id` (bei `shared_link_people` über einen Join auf `shared_links.user_id`) für select/insert/update/delete. `rate_limit_attempts` hat RLS ohne Policies (siehe oben). Das bedeutet konkret:
+Alle sechs nutzer:innen-gebundenen Tabellen aus Abschnitt 2 (`people`, `occasions`, `gifts`, `gift_tasks`, `shared_links`, `shared_link_people`) und `wichtel_groups` haben RLS aktiviert, mit Policies der Form `auth.uid() = user_id` (bei `shared_link_people` über einen Join auf `shared_links.user_id`) für select/insert/update/delete. `rate_limit_attempts` und die vier übrigen Wichtel-Tabellen haben RLS ohne Policies (siehe oben und Abschnitt 8). Das bedeutet konkret:
 
 - Bei `gifts` prüfen die insert- und update-Policy zusätzlich, dass `person_id` und `occasion_id` der eigenen Nutzer:in gehören (Migration `20261213110000`), damit keine Ideen an fremde Personen oder Anlässe gehängt werden können.
 - Die Datenbank selbst erzwingt die Trennung der Nutzer:innen-Daten – nicht nur der Anwendungscode.
 - Selbst wenn im Frontend ein Fehler passiert (z. B. eine falsche Filterbedingung vergessen), kann ein:e Nutzer:in nie fremde Daten sehen oder verändern.
 - Relevant für die Qualitätsplanung (MS 3, "Maßnahmen zur Berücksichtigung von IT-Sicherheit und Datenschutz") – RLS ist die von Supabase empfohlene Standard-Absicherung für genau dieses Szenario (mehrere Nutzer:innen, gemeinsame Tabellen).
 
-**Storage-Bucket `gift-images` (A8, Stufe 3, #95):** `public = true`, damit einzelne Bilder per `<img src>` auch auf der Teilen-Seite ohne Login sichtbar sind (siehe `shared_links` unten) – der öffentliche Download-Endpunkt eines public-Buckets umgeht RLS für genau diesen Einzelabruf vollständig, braucht also keine eigene SELECT-Policy. Eine solche Policy würde zusätzlich erlauben, den ganzen Bucket per `list()` aufzulisten (Review-Fund, siehe Migration `20261127093000`) – deshalb ist SELECT auf `storage.objects` bewusst auf eingeloggte Nutzer:innen und den eigenen Pfad-Präfix beschränkt (nötig z. B. für `upsert: true` beim erneuten Hochladen eines eigenen Bilds). Schreiben/Ändern/Löschen laufen ebenso über RLS-Policies, analog zu den Tabellen-Policies oben: `auth.uid() = (storage.foldername(name))[1]`, also nur innerhalb des eigenen Pfad-Präfixes `{user_id}/...`. Pfadschema je Bild: `{user_id}/{gift_id}` (keine Dateiendung, Content-Type kommt beim Upload explizit mit) – ein erneuter Upload überschreibt denselben Pfad, es gibt also nie mehr als eine Datei pro Idee.
+**Storage-Bucket `gift-images` (A8, Stufe 3, #95):** `public = true`, damit einzelne Bilder per `<img src>` auch auf der Teilen-Seite ohne Login sichtbar sind (siehe `shared_links` oben) – der öffentliche Download-Endpunkt eines public-Buckets umgeht RLS für genau diesen Einzelabruf vollständig, braucht also keine eigene SELECT-Policy. Eine solche Policy würde zusätzlich erlauben, den ganzen Bucket per `list()` aufzulisten (Review-Fund, siehe Migration `20261127093000`) – deshalb ist SELECT auf `storage.objects` bewusst auf eingeloggte Nutzer:innen und den eigenen Pfad-Präfix beschränkt (nötig z. B. für `upsert: true` beim erneuten Hochladen eines eigenen Bilds). Schreiben/Ändern/Löschen laufen ebenso über RLS-Policies, analog zu den Tabellen-Policies oben: `auth.uid() = (storage.foldername(name))[1]`, also nur innerhalb des eigenen Pfad-Präfixes `{user_id}/...`. Pfadschema je Bild: `{user_id}/{gift_id}` (keine Dateiendung, Content-Type kommt beim Upload explizit mit) – ein erneuter Upload überschreibt denselben Pfad, es gibt also nie mehr als eine Datei pro Idee.
 
 Zugriff über den **Publishable Key** (clientseitig) ist damit sicher, weil RLS greift. Der **Secret Key** (umgeht RLS vollständig) wird ausschließlich serverseitig für die öffentliche Teilen-Route verwendet (siehe `shared_links` oben) – RLS kann "gehört dieser Token zu dieser Zeile" für anonyme, nicht eingeloggte Zugriffe nicht sauber abbilden, ohne den Token clientseitig als Session-Variable zu übergeben. Der Token selbst ist dabei das Zugriffsrecht (nicht erratbar, 122 Bit Zufall), die Route prüft ihn explizit und gibt gezielt nur die zugeordneten Personen/Ideen zurück.
 
@@ -190,10 +196,10 @@ Zugriff über den **Publishable Key** (clientseitig) ist damit sicher, weil RLS 
 
 ## 4. Automatisierung (Trigger)
 
-Zwei Datenbank-Trigger:
+Zwei Trigger-Funktionen (`set_updated_at` hängt an drei Tabellen, `handle_new_user` an `auth.users`):
 
-1. `set_updated_at` – setzt `updated_at` automatisch bei jedem Update (auf `people` und `gifts`), damit das nie vergessen wird.
-2. `handle_new_user` – legt bei jeder neuen Registrierung (`auth.users`-Insert) automatisch die Anlässe "Weihnachten" und "Geburtstag" für diese:n Nutzer:in an.
+1. `set_updated_at` – setzt `updated_at` automatisch bei jedem Update (auf `people`, `gifts` und, über `wichtel_groups_set_updated_at`, auf `wichtel_groups`), damit das nie vergessen wird.
+2. `handle_new_user` – legt bei jeder neuen Registrierung (`auth.users`-Insert) automatisch die Anlässe "Weihnachten" und "Geburtstag" für diese:n Nutzer:in an (Trigger `on_auth_user_created`).
 
 ## 5. Abdeckung der funktionalen Anforderungen
 
@@ -203,7 +209,7 @@ Zwei Datenbank-Trigger:
 | Dokumentation vergangener Geschenke je Person (A2, Stufe 2) | `gifts` mit `status = 'given'`, gefiltert nach `person_id` |
 | Feste + frei erstellbare Anlässe (A3) | `occasions`, automatisch vorbelegt + frei erweiterbar |
 | Geschenkideen mit Anlass + Status (A4, MVP-Teil) | `gifts.occasion_id`, `gifts.status` |
-| Abhakbare Aufgaben je Idee (A4, Stufe 3) | *noch nicht im Schema* – eigene Tabelle folgt mit Stufe 3 |
+| Abhakbare Aufgaben je Idee (A4, Stufe 3) | `gift_tasks` (eine Zeile je Aufgabe, `done`-Flag) |
 | Gemeinsame Ansicht Geschenke + Ideen je Person (A5) | ein `gifts`-Select nach `person_id`, `status` unterscheidet |
 | Schnelles Speichern Text + Link (A8, MVP-Teil) | `gifts.title`, `gifts.link` |
 | Bild-Upload (A8, Stufe 3) | `gifts.image_url` + Storage-Bucket `gift-images` (öffentlich lesbar, RLS auf eigene `user_id`) |
@@ -211,12 +217,11 @@ Zwei Datenbank-Trigger:
 | Teilen von Geschenkideen per Link, mehrere Personen/Links (A10, MVP) | `shared_links`, `shared_link_people` |
 | Automatische Erinnerungen (A6/A7, Stufe 2) | Pro-Person-Schalter `people.reminders_enabled` (boolean, Default `true`); der Versand selbst läuft über den geplanten Cron Job (Vercel) + Query auf `people.birthday_*`/`occasions` |
 | Automatische Generierung weiterer Ideen (A12, Stufe 3) | *bewusst nicht im MVP-Schema* – spätere Erweiterung, siehe Abschnitt 6 |
-| Begrenzte Versuche bei Login, Registrierung und Reset (QA5, MVP) | `rate_limit_attempts`; Reset folgt mit der Passwort-Reset-Funktion (Stufe 2) |
+| Begrenzte Versuche bei Login, Registrierung und Reset (QA5, MVP) | `rate_limit_attempts` mit den Aktionen `login`, `register` und `reset` |
 
 ## 6. Bewusst nicht umgesetzt (für später)
 
 - **Automatische Ideen-Generierung (A12, Stufe 3):** Keine eigene Tabelle/Logik im MVP. Erste sinnvolle Umsetzung: regelbasierter Vorschlag aus Interessen, früheren Geschenken und Ideen (`src/lib/gift-suggestions.ts`, umgesetzt in #85), bewusst ohne KI-Anbindung (RB7); KI-Ausblick in #255.
-- **Rate-Limiting für Passwort-Reset (QA5, Stufe 2):** Die Helper-Funktionen (`src/lib/rate-limit.ts`) unterstützen bereits eine `"reset"`-Action, sie wird aber erst mit der Passwort-Reset-Funktion selbst verdrahtet (aktuell nur Platzhalter unter `/passwort-vergessen`).
 
 ## 7. Migrationen anwenden
 
@@ -224,9 +229,9 @@ Da noch keine Supabase-CLI im Projekt eingerichtet ist, läuft es manuell über 
 
 1. Supabase-Dashboard öffnen → eigenes Projekt → **SQL Editor** (linke Sidebar)
 2. "New query"
-3. Inhalt der Migrationsdatei(en) **in Reihenfolge des Datums im Dateinamen** komplett einfügen (zuerst `20261022200000_...`, dann `20261029210000_...`)
+3. Inhalt aller Migrationsdateien aus `supabase/migrations/` **in Reihenfolge des Datums im Dateinamen** komplett einfügen (von `20261022200000_initial_schema.sql` bis `20261213110000_gifts_rls_ownership.sql`, aktuell 14 Dateien) und jeweils ausführen
 4. **Run** klicken
-5. Kontrolle: unter **Table Editor** sollten jetzt `people`, `occasions`, `gifts`, `shared_links`, `shared_link_people` auftauchen
+5. Kontrolle: unter **Table Editor** sollten jetzt `people`, `occasions`, `gifts`, `gift_tasks`, `shared_links`, `shared_link_people`, `rate_limit_attempts` und die fünf `wichtel_*`-Tabellen auftauchen; unter **Storage** der Bucket `gift-images`
 
 Die Datei ist bewusst im Supabase-CLI-Namensformat (`YYYYMMDDHHMMSS_name.sql`) benannt – falls später die CLI eingerichtet wird, kann sie 1:1 mit `supabase db push` übernommen werden, ohne etwas umbenennen zu müssen.
 
