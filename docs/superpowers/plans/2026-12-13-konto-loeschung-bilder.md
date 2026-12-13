@@ -84,3 +84,8 @@ PR mit Titel aus den Global Constraints, Body enthält `Closes #262`.
 ## Folge-PRs (je eigener Plan, danach)
 
 #261, #263, #265, #284, #264 jeweils als eigener Branch/PR (Docs). #265: Absender in `auth-flow.md:71` ist `erinnerung@mail.gift-wise.de` (Resend, im Supabase-Dashboard bestätigt). #265 nach #262 mergen (beide ändern `auth-flow.md`).
+
+
+## Review-Ergänzung
+
+Der oben dokumentierte ursprüngliche Plan wurde nach Review erweitert. Die maßgeblichen Änderungen stehen im Design unter „Review-Ergänzung“: UUID-/Zielkontoprüfung, Löschmarker-Migration, Storage-Policies, Nachbereinigung und zusätzliche Regressionstests. Betrieb: Migration vor Einsatz der neuen Löschaktion anwenden und die Löschung mit einem fiktiven Konto in einer Testumgebung prüfen.

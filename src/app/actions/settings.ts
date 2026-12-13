@@ -21,7 +21,7 @@ export async function updateReminderSettings(
 }
 
 function isPaletteId(value: string): value is PaletteId {
-  return value in THEME_COLORS;
+  return Object.hasOwn(THEME_COLORS, value);
 }
 
 // Speichert die gewaehlte Farbpalette kontoweit in user_metadata (#207),

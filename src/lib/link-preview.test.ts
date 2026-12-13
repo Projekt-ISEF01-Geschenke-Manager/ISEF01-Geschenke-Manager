@@ -137,6 +137,33 @@ describe("fetchLinkPreview", () => {
     expect(requestMock).not.toHaveBeenCalled();
   });
 
+  it.each(["fec0::1", "::7f00:1", "2001::1", "100::1", "64:ff9b:1::1"])(
+    "lehnt die weitere reservierte IPv6-Adresse %s ab",
+    async (address) => {
+      lookupMock.mockResolvedValue([{ address, family: 6 }]);
+      expect(await fetchLinkPreview("https://reserviert.example/")).toBeNull();
+      expect(requestMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["https://example.com:6379/", "http://example.com:22/", "https://example.com:8443/"])(
+    "lehnt den Nicht-Standard-Port in %s ab, ohne DNS aufzulösen",
+    async (url) => {
+      expect(await fetchLinkPreview(url)).toBeNull();
+      expect(lookupMock).not.toHaveBeenCalled();
+      expect(requestMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it("erlaubt die expliziten Standard-Ports 80 und 443", async () => {
+    responseMock.mockImplementation(async () => mockResponse({
+      headers: { "content-type": "text/html" },
+      text: '<meta property="og:image" content="https://cdn.example/a.png">',
+    }));
+    expect(await fetchLinkPreview("https://example.com:443/")).toBe("https://cdn.example/a.png");
+    expect(await fetchLinkPreview("http://example.com:80/")).toBe("https://cdn.example/a.png");
+  });
+
   it("lehnt ab, wenn die DNS-Auflösung fehlschlägt", async () => {
     lookupMock.mockRejectedValue(new Error("ENOTFOUND"));
     const result = await fetchLinkPreview("https://nicht-aufloesbar.example/");

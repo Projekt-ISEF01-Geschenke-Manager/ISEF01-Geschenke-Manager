@@ -18,7 +18,7 @@ export const THEME_COLORS: Record<PaletteId, { light: string; dark: string }> = 
 };
 
 function isPaletteId(value: string | null): value is PaletteId {
-  return !!value && value in THEME_COLORS;
+  return !!value && Object.hasOwn(THEME_COLORS, value);
 }
 
 export function getThemeColor(palette: string | null, theme: string | null): string {

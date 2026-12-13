@@ -2,6 +2,7 @@ import "server-only";
 import { createServiceClient } from "@/lib/supabase/service";
 import { ACTIVE_GIFT_STATUSES } from "@/lib/gift-status";
 import { monthName } from "@/lib/format";
+import { escapeHtml } from "@/lib/html";
 import { EMAIL_COLORS, renderEmailLayout } from "@/lib/email-layout";
 
 const USERS_PER_PAGE = 200;
@@ -48,7 +49,7 @@ function renderGiftsHtml(gifts: GiftRow[]): string {
       return `
         <tr>
           <td style="padding:4px 0; font-size:14px; color:${EMAIL_COLORS.heading};">
-            <span style="display:inline-block; width:6px; height:6px; border-radius:50%; background-color:${EMAIL_COLORS.accent}; margin-right:10px;"></span>${gift.title}
+            <span style="display:inline-block; width:6px; height:6px; border-radius:50%; background-color:${EMAIL_COLORS.accent}; margin-right:10px;"></span>${escapeHtml(gift.title)}
             <span style="display:inline-block; margin-left:8px; padding:2px 10px; font-size:11px; font-weight:600; color:${statusColor}; background-color:${statusBg}; border-radius:9999px;">${isIdea ? "offen" : "besorgt"}</span>
           </td>
         </tr>`;
@@ -65,7 +66,7 @@ function renderPersonRow(person: PersonWithGifts, monthLabel: string): string {
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:${EMAIL_COLORS.bg}; border-left:4px solid ${EMAIL_COLORS.accent}; border-radius:12px;">
           <tr>
             <td style="padding:16px 20px;">
-              <p style="margin:0; font-size:16px; font-weight:600; color:${EMAIL_COLORS.heading};">${person.name}<span style="font-weight:400; color:${EMAIL_COLORS.accent};"> – ${person.birthday_day}. ${monthLabel}</span></p>
+              <p style="margin:0; font-size:16px; font-weight:600; color:${EMAIL_COLORS.heading};">${escapeHtml(person.name)}<span style="font-weight:400; color:${EMAIL_COLORS.accent};"> – ${person.birthday_day}. ${monthLabel}</span></p>
               ${renderGiftsHtml(person.gifts)}
             </td>
           </tr>

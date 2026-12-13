@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { removeUserGiftImages } from "@/lib/remove-user-gift-images";
+import { normalizeAccountId } from "@/lib/account-id";
 
 const USERS_PER_PAGE = 200;
 
@@ -88,24 +89,47 @@ export async function deleteAccount(
   // aufrufende Admin der einzige, haette danach niemand mehr Zugriff auf
   // /admin (nur noch manuell behebbar ueber app_metadata.is_admin im
   // Supabase-Dashboard).
-  if (userId === user.id) {
+  const targetId = normalizeAccountId(userId);
+  if (!targetId) return { error: "Ungültige Konto-ID." };
+  if (targetId === user.id.toLowerCase()) {
     return { error: "Das eigene Konto kann hier nicht gelöscht werden." };
   }
 
   const supabase = createServiceClient();
 
-  // Zuerst die Bild-Dateien: "on delete cascade" raeumt nur Tabellenzeilen
-  // auf, der Bucket ist oeffentlich. Schlaegt das fehl, bleibt das Konto
-  // bestehen und kann erneut geloescht werden (keine verwaisten Bilder).
-  const images = await removeUserGiftImages(supabase, userId);
+  // Niemals einen unbestaetigten Pfad mit dem Service-Role-Key loeschen.
+  const { data: target, error: targetError } = await supabase.auth.admin.getUserById(targetId);
+  if (targetError || target?.user?.id.toLowerCase() !== targetId) {
+    return { error: "Das Zielkonto konnte nicht bestätigt werden." };
+  }
+
+  // Die Storage-Policies pruefen den Marker aus der DB (nicht aus einem
+  // moeglicherweise noch gueltigen JWT). Bei Fehler bleibt er fuer den
+  // naechsten Loeschversuch bestehen; ohne Migration brechen wir hier ab.
+  const { error: pendingError } = await supabase
+    .from("account_deletion_pending")
+    .upsert({ user_id: targetId }, { onConflict: "user_id", ignoreDuplicates: true });
+  if (pendingError) {
+    return { error: "Kontolöschung konnte nicht sicher vorbereitet werden." };
+  }
+
+  const images = await removeUserGiftImages(supabase, targetId);
   if (images.error) {
     return { error: images.error };
   }
 
-  const { error } = await supabase.auth.admin.deleteUser(userId);
+  const { error } = await supabase.auth.admin.deleteUser(targetId);
 
   if (error) {
     return { error: error.message };
+  }
+
+  // Neue autorisierte Uploads sind ab dem Marker gesperrt. Ein Upload,
+  // der bereits vorher autorisiert war, kann trotzdem noch fertig werden.
+  // Deshalb mindestens einmal nach der Auth-Loeschung erneut aufraeumen.
+  const remaining = await removeUserGiftImages(supabase, targetId);
+  if (remaining.error) {
+    return { error: `Konto gelöscht, Bildbereinigung unvollständig. Bitte den Ordner gift-images/${targetId} im Supabase-Dashboard überprüfen.` };
   }
 
   revalidatePath("/admin");

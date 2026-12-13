@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { normalizeAccountId } from "@/lib/account-id";
 import { GIFT_IMAGE_BUCKET } from "@/lib/gift-image";
 
 // Anzahl Eintraege pro list()-Aufruf.
@@ -26,8 +27,12 @@ async function removeFolder(bucket: Bucket, prefix: string): Promise<{ error?: s
     if (error) {
       return { error: REMOVE_ERROR };
     }
-    if (!data || data.length === 0) {
-      return {};
+    if (!data) return { error: REMOVE_ERROR };
+    if (data.length === 0) return {};
+
+    // Listeneintraege muessen einzelne Pfadsegmente sein.
+    if (data.some(({ name }) => !name || name === "." || name === ".." || name.includes("/") || name.includes("\\"))) {
+      return { error: REMOVE_ERROR };
     }
 
     const files = data.filter((entry) => entry.id !== null);
@@ -64,5 +69,7 @@ export async function removeUserGiftImages(
   supabase: SupabaseClient,
   userId: string,
 ): Promise<{ error?: string }> {
-  return removeFolder(supabase.storage.from(GIFT_IMAGE_BUCKET), userId);
+  const targetId = normalizeAccountId(userId);
+  if (!targetId) return { error: REMOVE_ERROR };
+  return removeFolder(supabase.storage.from(GIFT_IMAGE_BUCKET), targetId);
 }

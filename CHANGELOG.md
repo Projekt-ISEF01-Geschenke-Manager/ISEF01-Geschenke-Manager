@@ -5,6 +5,16 @@ ergänzt der Workflow [`.github/workflows/changelog.yml`](.github/workflows/chan
 hier automatisch einen Eintrag mit PR-Titel und -Nummer. Kein manueller
 Schritt vor dem Merge nötig.
 
+## 2026-12-13
+- Docs: database-schema.md an die Migrationen angeglichen (#307)
+- Docs: Design-Dokument nennt klassisch als Standardpalette (#306)
+- Docs: Datenschutz nennt den Vornamen und seine Anzeige auf der Freigabeseite (#305)
+- Docs: Service-Role-Key ist Pflicht, nicht nur für die Teilen-Route (#304)
+- Fix: Löschen einer Person leitet nur noch auf eigene Seiten weiter (#300)
+- Fix: Ideen können nur noch eigenen Personen und Anlässen zugeordnet werden (#302)
+- Fix: Link-Vorschau ruft nur Standard-Ports ab und sperrt weitere reservierte Adressen (#301)
+- Fix: Namen und Ideen in Erinnerungs-Mails werden als Text dargestellt (#297)
+
 ## 2026-12-12
 - Fix: Einstellungsseite hat ein eigenes Lade-Skeleton (#260)
 - Fix: Lade-Skeleton der Personenseite zeigt die neue Vorschlagskarte (#259)

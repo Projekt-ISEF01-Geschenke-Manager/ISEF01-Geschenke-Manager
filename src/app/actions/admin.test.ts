@@ -28,11 +28,18 @@ vi.mock("@/lib/remove-user-gift-images", () => ({
 }));
 
 const listUsersMock = vi.fn();
+const getUserByIdMock = vi.fn();
+const upsertMock = vi.fn();
+const fromMock = vi.fn(() => ({ upsert: upsertMock }));
+const TARGET_ID = "f0123456-789a-4bcd-8bef-0123456789ab";
+const ADMIN_ID = "b0123456-789a-4bcd-8bef-0123456789ab";
 const deleteUserMock = vi.fn();
 const serviceClient = {
+    from: fromMock,
     auth: {
       admin: {
         listUsers: (...args: unknown[]) => listUsersMock(...args),
+        getUserById: (...args: unknown[]) => getUserByIdMock(...args),
         deleteUser: (...args: unknown[]) => deleteUserMock(...args),
       },
     },
@@ -44,7 +51,7 @@ vi.mock("@/lib/supabase/service", () => ({
 const { listAllAccounts, deleteAccount } = await import("./admin");
 
 function adminResult() {
-  return { user: { id: "admin-1", app_metadata: { is_admin: true } }, supabase: {} };
+  return { user: { id: ADMIN_ID, app_metadata: { is_admin: true } }, supabase: {} };
 }
 
 function accountUser(overrides: Record<string, unknown> = {}) {
@@ -115,6 +122,9 @@ describe("deleteAccount", () => {
   beforeEach(() => {
     requireAdminMock.mockReset();
     deleteUserMock.mockReset();
+    getUserByIdMock.mockReset().mockResolvedValue({ data: { user: { id: TARGET_ID } }, error: null });
+    upsertMock.mockReset().mockResolvedValue({ error: null });
+    fromMock.mockClear();
     removeImagesMock.mockReset();
     removeImagesMock.mockResolvedValue({});
     revalidatePathMock.mockClear();
@@ -123,32 +133,35 @@ describe("deleteAccount", () => {
   it("wirft/redirectet, wenn kein Admin (gleicher Pfad fuer 'kein Admin' und 'nicht eingeloggt', siehe assertAdmin())", async () => {
     requireAdminMock.mockImplementation(rejectWithRedirect);
 
-    await expect(deleteAccount("user-123")).rejects.toThrow(/NEXT_REDIRECT/);
+    await expect(deleteAccount(TARGET_ID)).rejects.toThrow(/NEXT_REDIRECT/);
     expect(deleteUserMock).not.toHaveBeenCalled();
+    expect(getUserByIdMock).not.toHaveBeenCalled();
+    expect(removeImagesMock).not.toHaveBeenCalled();
   });
 
   it("ruft auth.admin.deleteUser mit der uebergebenen ID auf", async () => {
     requireAdminMock.mockResolvedValue(adminResult());
     deleteUserMock.mockResolvedValueOnce({ error: null });
 
-    await deleteAccount("user-123");
+    await deleteAccount(TARGET_ID);
 
-    expect(deleteUserMock).toHaveBeenCalledWith("user-123");
+    expect(deleteUserMock).toHaveBeenCalledWith(TARGET_ID);
   });
 
   it("liefert Fehlertext bei Supabase-Fehler", async () => {
     requireAdminMock.mockResolvedValue(adminResult());
     deleteUserMock.mockResolvedValueOnce({ error: { message: "kaputt" } });
 
-    const result = await deleteAccount("user-123");
+    const result = await deleteAccount(TARGET_ID);
 
     expect(result?.error).toContain("kaputt");
+    expect(removeImagesMock).toHaveBeenCalledTimes(1);
   });
 
   it("verweigert das Loeschen des eigenen Admin-Kontos", async () => {
     requireAdminMock.mockResolvedValue(adminResult());
 
-    const result = await deleteAccount("admin-1");
+    const result = await deleteAccount(ADMIN_ID);
 
     expect(deleteUserMock).not.toHaveBeenCalled();
     expect(removeImagesMock).not.toHaveBeenCalled();
@@ -159,12 +172,17 @@ describe("deleteAccount", () => {
     requireAdminMock.mockResolvedValue(adminResult());
     deleteUserMock.mockResolvedValueOnce({ error: null });
 
-    await deleteAccount("user-123");
+    await deleteAccount(TARGET_ID);
 
-    expect(removeImagesMock).toHaveBeenCalledWith(serviceClient, "user-123");
-    expect(removeImagesMock.mock.invocationCallOrder[0]).toBeLessThan(
-      deleteUserMock.mock.invocationCallOrder[0],
-    );
+    expect(removeImagesMock).toHaveBeenCalledTimes(2);
+    expect(removeImagesMock).toHaveBeenCalledWith(serviceClient, TARGET_ID);
+    expect(getUserByIdMock).toHaveBeenCalledWith(TARGET_ID);
+    expect(fromMock).toHaveBeenCalledWith("account_deletion_pending");
+    expect(upsertMock).toHaveBeenCalledWith({ user_id: TARGET_ID }, { onConflict: "user_id", ignoreDuplicates: true });
+    expect(getUserByIdMock.mock.invocationCallOrder[0]).toBeLessThan(upsertMock.mock.invocationCallOrder[0]);
+    expect(upsertMock.mock.invocationCallOrder[0]).toBeLessThan(removeImagesMock.mock.invocationCallOrder[0]);
+    expect(removeImagesMock.mock.invocationCallOrder[0]).toBeLessThan(deleteUserMock.mock.invocationCallOrder[0]);
+    expect(deleteUserMock.mock.invocationCallOrder[0]).toBeLessThan(removeImagesMock.mock.invocationCallOrder[1]);
   });
 
   it("loescht das Konto nicht, wenn das Entfernen der Bilder fehlschlaegt", async () => {
@@ -173,9 +191,58 @@ describe("deleteAccount", () => {
       error: "Bilder konnten nicht gelöscht werden.",
     });
 
-    const result = await deleteAccount("user-123");
+    const result = await deleteAccount(TARGET_ID);
 
     expect(deleteUserMock).not.toHaveBeenCalled();
     expect(result).toEqual({ error: "Bilder konnten nicht gelöscht werden." });
+  });
+
+  it.each(["", "/", "../other", "wrong", `${TARGET_ID}\n`, null, 123])("lehnt eine ungueltige Konto-ID ab: %s", async (id) => {
+    requireAdminMock.mockResolvedValue(adminResult());
+    const result = await deleteAccount(id as string);
+    expect(result?.error).toBeTruthy();
+    expect(getUserByIdMock).not.toHaveBeenCalled();
+    expect(fromMock).not.toHaveBeenCalled();
+    expect(removeImagesMock).not.toHaveBeenCalled();
+    expect(deleteUserMock).not.toHaveBeenCalled();
+  });
+
+  it("blockiert das eigene Konto auch bei Grossschreibung der UUID", async () => {
+    requireAdminMock.mockResolvedValue(adminResult());
+    expect((await deleteAccount(ADMIN_ID.toUpperCase()))?.error).toBeTruthy();
+    expect(getUserByIdMock).not.toHaveBeenCalled();
+    expect(removeImagesMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { data: { user: null }, error: null },
+    { data: null, error: { message: "not found" } },
+    { data: { user: { id: ADMIN_ID } }, error: null },
+  ])("beruehrt Storage bei nicht bestaetigtem Zielkonto nicht", async (response) => {
+    requireAdminMock.mockResolvedValue(adminResult());
+    getUserByIdMock.mockResolvedValueOnce(response);
+    expect((await deleteAccount(TARGET_ID))?.error).toBeTruthy();
+    expect(fromMock).not.toHaveBeenCalled();
+    expect(removeImagesMock).not.toHaveBeenCalled();
+    expect(deleteUserMock).not.toHaveBeenCalled();
+  });
+
+  it("bricht ohne Upload-Sperre ab, etwa bei fehlender Migration", async () => {
+    requireAdminMock.mockResolvedValue(adminResult());
+    upsertMock.mockResolvedValueOnce({ error: { message: "missing table" } });
+    expect((await deleteAccount(TARGET_ID))?.error).toBeTruthy();
+    expect(removeImagesMock).not.toHaveBeenCalled();
+    expect(deleteUserMock).not.toHaveBeenCalled();
+  });
+
+  it("meldet eine fehlgeschlagene Nachbereinigung nach Kontoloeschung", async () => {
+    requireAdminMock.mockResolvedValue(adminResult());
+    deleteUserMock.mockResolvedValueOnce({ error: null });
+    removeImagesMock.mockResolvedValueOnce({}).mockResolvedValueOnce({ error: "kaputt" });
+    const result = await deleteAccount(TARGET_ID);
+    expect(result?.error).toContain("Konto gelöscht");
+    expect(result?.error).toContain(TARGET_ID);
+    expect(removeImagesMock).toHaveBeenCalledTimes(2);
+    expect(revalidatePathMock).not.toHaveBeenCalled();
   });
 });

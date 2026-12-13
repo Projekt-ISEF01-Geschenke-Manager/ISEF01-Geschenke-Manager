@@ -1,5 +1,6 @@
 import "server-only";
 import { createServiceClient } from "@/lib/supabase/service";
+import { escapeHtml } from "@/lib/html";
 import { EMAIL_COLORS, renderEmailLayout } from "@/lib/email-layout";
 import { CHRISTMAS_REMINDER_DATES } from "@/lib/upcoming";
 
@@ -47,7 +48,7 @@ function renderStatusRow(person: PersonStatus): string {
   return `
     <tr>
       <td style="padding:4px 0; font-size:14px; color:${EMAIL_COLORS.heading};">
-        <span style="display:inline-block; width:6px; height:6px; border-radius:50%; background-color:${EMAIL_COLORS.accent}; margin-right:10px;"></span>${person.name}
+        <span style="display:inline-block; width:6px; height:6px; border-radius:50%; background-color:${EMAIL_COLORS.accent}; margin-right:10px;"></span>${escapeHtml(person.name)}
         <span style="display:inline-block; margin-left:8px; padding:2px 10px; font-size:11px; font-weight:600; color:${statusColor}; background-color:${statusBg}; border-radius:9999px;">${person.purchased ? "Geschenk besorgt" : "noch kein Geschenk"}</span>
       </td>
     </tr>`;

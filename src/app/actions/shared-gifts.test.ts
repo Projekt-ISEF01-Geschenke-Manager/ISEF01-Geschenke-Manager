@@ -18,6 +18,7 @@ const giftSelectMock = vi.fn();
 const giftSingleMock = vi.fn();
 const giftUpdateMock = vi.fn();
 const giftUpdateEqMock = vi.fn();
+const giftUpdateInMock = vi.fn();
 
 vi.mock("@/lib/supabase/service", () => ({
   createServiceClient: () => ({
@@ -39,8 +40,23 @@ vi.mock("@/lib/supabase/service", () => ({
           update: (values: unknown) => {
             giftUpdateMock(values);
             return {
-              eq: (column: string, value: unknown) =>
-                giftUpdateEqMock(column, value),
+              eq: (column: string, value: unknown) => {
+                const result = giftUpdateEqMock(column, value);
+                return {
+                  in: (statusColumn: string, statuses: unknown) => {
+                    giftUpdateInMock(statusColumn, statuses);
+                    return {
+                      select: async () => {
+                        const resolved = await result;
+                        return {
+                          data: resolved?.error ? null : (resolved?.data ?? [{ id: "gift-1" }]),
+                          error: resolved?.error ?? null,
+                        };
+                      },
+                    };
+                  },
+                };
+              },
             };
           },
         };
@@ -72,6 +88,7 @@ describe("toggleGiftStatusViaSharedLink", () => {
     giftSingleMock.mockReset();
     giftUpdateMock.mockClear();
     giftUpdateEqMock.mockReset();
+    giftUpdateInMock.mockReset();
   });
 
   it(
@@ -162,7 +179,7 @@ describe("toggleGiftStatusViaSharedLink", () => {
       error: null,
     });
     giftSingleMock.mockResolvedValue({
-      data: { id: "gift-1", person_id: "person-fremd" },
+      data: { id: "gift-1", person_id: "person-fremd", status: "idea" },
       error: null,
     });
 
@@ -178,13 +195,54 @@ describe("toggleGiftStatusViaSharedLink", () => {
     expect(giftUpdateMock).not.toHaveBeenCalled();
   });
 
+  it("lehnt eine Idee mit Status 'given' ab, auch wenn die Person freigegeben ist", async () => {
+    linkSingleMock.mockResolvedValue({
+      data: { shared_link_people: [{ person_id: "person-1" }] },
+      error: null,
+    });
+    giftSingleMock.mockResolvedValue({
+      data: { id: "gift-1", person_id: "person-1", status: "given" },
+      error: null,
+    });
+
+    const result = await toggleGiftStatusViaSharedLink(
+      "token-1",
+      "gift-1",
+      "idea",
+      undefined,
+      formData(),
+    );
+
+    expect(result?.error).toBeTruthy();
+    expect(giftUpdateMock).not.toHaveBeenCalled();
+  });
+
+  it("meldet einen Fehler, wenn das Update keine Zeile trifft (z. B. zwischenzeitlich 'given')", async () => {
+    linkSingleMock.mockResolvedValue({
+      data: { shared_link_people: [{ person_id: "person-1" }] },
+      error: null,
+    });
+    giftSingleMock.mockResolvedValue({
+      data: { id: "gift-1", person_id: "person-1", status: "purchased" },
+      error: null,
+    });
+    giftUpdateEqMock.mockResolvedValue({ data: [], error: null });
+
+    const result = await toggleGiftStatusViaSharedLink("token-1", "gift-1", "idea", undefined, formData());
+
+    expect(result?.error).toBeTruthy();
+    expect(result?.success).toBeUndefined();
+    expect(giftUpdateInMock).toHaveBeenCalledWith("status", ["idea", "purchased"]);
+    expect(revalidatePathMock).not.toHaveBeenCalled();
+  });
+
   it("schaltet den Status um und speichert den (getrimmten) Namen, wenn als besorgt markiert wird", async () => {
     linkSingleMock.mockResolvedValue({
       data: { shared_link_people: [{ person_id: "person-1" }] },
       error: null,
     });
     giftSingleMock.mockResolvedValue({
-      data: { id: "gift-1", person_id: "person-1" },
+      data: { id: "gift-1", person_id: "person-1", status: "idea" },
       error: null,
     });
     giftUpdateEqMock.mockResolvedValue({ error: null });
@@ -212,7 +270,7 @@ describe("toggleGiftStatusViaSharedLink", () => {
       error: null,
     });
     giftSingleMock.mockResolvedValue({
-      data: { id: "gift-1", person_id: "person-1" },
+      data: { id: "gift-1", person_id: "person-1", status: "idea" },
       error: null,
     });
     giftUpdateEqMock.mockResolvedValue({ error: null });
@@ -237,7 +295,7 @@ describe("toggleGiftStatusViaSharedLink", () => {
       error: null,
     });
     giftSingleMock.mockResolvedValue({
-      data: { id: "gift-1", person_id: "person-1" },
+      data: { id: "gift-1", person_id: "person-1", status: "idea" },
       error: null,
     });
     giftUpdateEqMock.mockResolvedValue({ error: null });
@@ -262,7 +320,7 @@ describe("toggleGiftStatusViaSharedLink", () => {
       error: null,
     });
     giftSingleMock.mockResolvedValue({
-      data: { id: "gift-1", person_id: "person-1" },
+      data: { id: "gift-1", person_id: "person-1", status: "idea" },
       error: null,
     });
     giftUpdateEqMock.mockResolvedValue({ error: { message: "db down" } });

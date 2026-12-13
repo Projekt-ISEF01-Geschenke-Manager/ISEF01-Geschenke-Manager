@@ -33,3 +33,11 @@ Das widerspricht `docs/auth-flow.md:65` und der Datenschutzerklärung.
   Bilder und den Hinweis zum Dashboard-Löschen.
 - Tests (vitest, Mocks wie in `rate-limit.test.ts`): leerer Ordner, mehrere Seiten,
   Fehler bei `list`/`remove`, `deleteAccount` bricht bei Storage-Fehler ab.
+
+
+## Review-Ergänzung (maßgeblich für die Umsetzung)
+
+- Vor jedem Storage-Zugriff UUID kanonisieren und Zielkonto per Auth-API bestätigen; Selbstlöschung auch bei Grossschreibung ablehnen.
+- Ein Löschmarker in `account_deletion_pending` sperrt neue reguläre Uploads per RLS. Ohne diese Migration wird die Admin-Aktion vor der Dateilöschung abgebrochen. Bei Fehler vor Auth-Löschung bleibt der Marker für den erneuten Versuch.
+- Nach erfolgreicher Auth-Löschung erneut den Storage-Ordner bereinigen; bei Fehler ausdrücklich auf manuelle Nachbereinigung hinweisen. Das ist keine transaktionale Löschung über Storage und Auth: bereits autorisierte oder signierte Uploads können nachlaufen, und Supabase kann bei verbleibenden nutzereigenen Objekten die Auth-Löschung ablehnen.
+- Regressionstests decken ungültige IDs, fehlende Konten, fehlende Löschsperre, Reihenfolge und fehlgeschlagene Nachbereinigung ab.
