@@ -13,11 +13,17 @@ Authentifizierung läuft komplett über **Supabase Auth**, nicht über selbst ge
 | `src/lib/supabase/client.ts` | Supabase-Client für Client Components (Browser) |
 | `src/lib/supabase/server.ts` | Supabase-Client für Server Components/Actions (liest/schreibt Cookies) |
 | `src/proxy.ts` | Hält die Session bei jedem Request aktuell (Next.js "Proxy", früher "Middleware") |
-| `src/app/register/page.tsx` + `actions.ts` | Registrierungsformular + `signUp()`-Aufruf |
+| `src/lib/supabase/service.ts` | Service-Role-Client (umgeht RLS): Rate-Limit, Admin, Cron-Jobs, Wichteln, Teilen-Route |
+| `src/lib/rate-limit.ts` | Begrenzte Versuche (QA5) für Login, Registrierung und Passwort-Reset, siehe `database-schema.md` |
+| `src/app/actions/auth.ts` | Alle Auth-Server-Actions: `login`, `signup`, `signout`, `requestPasswordReset`, `setNewPassword`, `resendConfirmation` |
+| `src/app/page.tsx` | Startseite mit Login-Formular (ruft `login`), `export const instant = false` |
+| `src/app/register/page.tsx` | Registrierungsformular (ruft `signup`) |
 | `src/app/register/check-email/page.tsx` | Hinweis-Seite nach erfolgreicher Registrierung |
-| `src/app/login/page.tsx` + `actions.ts` | Login-Formular + `signInWithPassword()`-Aufruf |
-| `src/app/auth/confirm/route.ts` | Ziel des Bestätigungslinks aus der E-Mail |
-| `src/app/dashboard/page.tsx` + `actions.ts` | Geschützte Beispielseite (Nachweis: Login funktioniert) + Logout |
+| `src/app/passwort-vergessen/page.tsx` | Formular "Passwort vergessen" (ruft `requestPasswordReset`) |
+| `src/app/konto/neues-passwort/page.tsx` | Neues Passwort setzen nach dem Link aus der Reset-Mail (ruft `setNewPassword`) |
+| `src/app/auth/confirm/route.ts` | Ziel der Links aus den E-Mails (Registrierung `type=signup` und Passwort-Reset `type=recovery`) |
+| `src/app/dashboard/page.tsx` | Geschützte Übersicht (Nachweis: Login funktioniert); Logout über `signout` in `src/app/actions/auth.ts` |
+| `src/app/admin/page.tsx` | Admin-Bereich, nur für Konten mit `app_metadata.is_admin = true` |
 
 ## 3. Ablauf Registrierung → Bestätigung → eingeloggt
 
@@ -27,7 +33,8 @@ sequenceDiagram
     participant N as Next.js (Server Action)
     participant S as Supabase Auth
 
-    U->>N: Formular absenden (E-Mail, Passwort)
+    U->>N: Formular absenden (Vorname, E-Mail, Passwort)
+    N->>N: Rate-Limit "register" prüfen
     N->>S: auth.signUp()
     S-->>U: Bestätigungs-E-Mail
     N-->>U: Redirect auf /register/check-email
@@ -39,7 +46,23 @@ sequenceDiagram
     N-->>U: Redirect auf /dashboard (eingeloggt)
 ```
 
+**E-Mail-Versand:** Die Bestätigungs- und Reset-Mails verschickt Supabase Auth über einen eigenen SMTP-Zugang bei Resend (Absender `erinnerung@mail.gift-wise.de`, Name "Giftwise"; im Supabase-Dashboard unter Authentication → Emails → SMTP Settings eingetragen). Der Vorname aus dem Formular landet als `full_name` in den Nutzerdaten des Kontos.
+
 **Wichtig:** Der Link in der E-Mail zeigt zuerst auf Supabase selbst (`.../auth/v1/verify?token=...`), nicht direkt auf unsere Route. Supabase prüft den Token serverseitig und leitet erst danach auf unsere `redirect_to`-URL (`/auth/confirm`) weiter – mit `token_hash` und `type` als Query-Parametern bei Erfolg, oder mit `error`/`error_code` bei einem ungültigen/abgelaufenen Link. Unsere Route behandelt beide Fälle (siehe `route.ts`).
+
+### 3.1 Login
+
+`login` (`src/app/actions/auth.ts`) prüft zuerst das Rate-Limit (Aktion `login`, je E-Mail: 5 Versuche in 15 Minuten) und ruft dann `signInWithPassword()` auf. Ein erfolgreicher Login gibt die Reservierung wieder frei, nur fehlgeschlagene Versuche zählen. Die Fehlermeldung ist bewusst neutral ("E-Mail oder Passwort ist falsch."), sie verrät nicht, ob die Adresse existiert. Bei Erfolg folgt der Redirect auf `/dashboard`. Wer sich nicht bestätigt hat, sieht auf der Übersicht ein Banner und kann die Mail über `resendConfirmation` erneut anfordern.
+
+### 3.2 Passwort vergessen
+
+1. `/passwort-vergessen`: `requestPasswordReset` zählt jeden Versuch gegen das Rate-Limit (Aktion `reset`) und ruft `resetPasswordForEmail()` mit `redirectTo` auf `/auth/confirm` auf. Die Rückmeldung ist immer dieselbe, egal ob ein Konto existiert.
+2. Der Link in der Mail führt über Supabase auf `/auth/confirm?token_hash=...&type=recovery`. Die Route verifiziert das Token (`verifyOtp`), richtet damit eine Sitzung ein und leitet bei `type=recovery` auf `/konto/neues-passwort` weiter. Das Ziel hängt am `type`, nicht an einem `next`-Parameter, weil Supabase einen Query-String im Link nicht zuverlässig mitschickt. Ungültige oder abgelaufene Links führen auf `/?error=...`.
+3. `/konto/neues-passwort`: `setNewPassword` verlangt mindestens 8 Zeichen und zwei gleiche Eingaben und setzt das Passwort mit `updateUser()`. Die Seite läuft in der eingeloggten Sitzung und hat deshalb kein eigenes Rate-Limit.
+
+### 3.3 Admin-Konto
+
+Der Admin-Bereich (`/admin`) ist nur für Konten mit `app_metadata.is_admin = true` zugänglich (`requireAdmin()` in `src/lib/supabase/server.ts`). Der Wert steht in `app_metadata`, nicht in `user_metadata`, weil Nutzer:innen `app_metadata` nicht selbst ändern können. Gesetzt wird er im Supabase-Dashboard (Authentication → Users → Raw App Meta Data). Alle anderen werden auf die Startseite weitergeleitet, egal ob eingeloggt oder nicht. Die Konto-Löschung steht in Abschnitt 6.
 
 ## 4. Next.js 16 "Cache Components" – warum `export const instant = false`
 
@@ -51,7 +74,7 @@ Next.js bietet dafür drei Lösungswege; wir nutzen aktuell den einfachsten (emp
 export const instant = false;
 ```
 
-Das markiert die Seite als bewusst dynamisch/serverseitig gerendert – für `login`, `register` und `dashboard` genutzt. Der fortgeschrittenere Weg (`<Suspense>` + `"use cache: private"`, siehe Next.js-Doku) würde die Navigation noch etwas beschleunigen, ist für den aktuellen Projektumfang aber nicht nötig.
+Das markiert die Seite als bewusst dynamisch/serverseitig gerendert. Gesetzt ist es unter anderem auf der Startseite mit dem Login-Formular (`src/app/page.tsx`), auf `/konto/neues-passwort`, `/admin`, `/teilen/[token]` und den Dashboard-Seiten (z. B. `dashboard`, `dashboard/einstellungen`, `dashboard/teilen`, `dashboard/wichteln`). Die Registrierungsseite setzt es nicht. Der fortgeschrittenere Weg (`<Suspense>` + `"use cache: private"`, siehe Next.js-Doku) würde die Navigation noch etwas beschleunigen, ist für den aktuellen Projektumfang aber nicht nötig.
 
 ## 5. Bekannte Einschränkung: E-Mail-Rate-Limit (Supabase Free Tier)
 
@@ -70,7 +93,7 @@ Ein täglicher Cron-Job (`src/app/api/cron/daily`, siehe #83) löscht Konten, de
 
 ## 7. Verifiziert (manuell, 2026-10-22)
 
-- Registrierung mit gültiger Test-Adresse → Bestätigungs-Mail kommt an (Absender `noreply@mail.app.supabase.io`)
+- Registrierung mit gültiger Test-Adresse → Bestätigungs-Mail kommt an (Absender damals noch der Supabase-Standard `noreply@mail.app.supabase.io`; inzwischen läuft der Versand über Resend, siehe Abschnitt 3)
 - Ungültige/bekannte Test-Domain (`@example.com`) → Supabase lehnt ab, Fehlermeldung wird korrekt angezeigt
 - Rate Limit greift nach mehreren Registrierungen kurz hintereinander → Fehlermeldung wird korrekt angezeigt
 - `npm run build` und `npm run lint` laufen ohne Fehler durch
