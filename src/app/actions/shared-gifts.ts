@@ -77,7 +77,7 @@ export async function toggleGiftStatusViaSharedLink(
 
   const { data: gift } = await supabase
     .from("gifts")
-    .select("id, person_id")
+    .select("id, person_id, status")
     .eq("id", giftId)
     .single();
 
@@ -85,7 +85,14 @@ export async function toggleGiftStatusViaSharedLink(
   // freigegebenen Person gehoeren - sonst koennte ein gueltiger Token
   // genutzt werden, um eine fremde giftId (von einer anderen, nicht
   // freigegebenen Person) umzuschalten.
-  if (!gift || !allowedPersonIds.has(gift.person_id)) {
+  // "given" (private Historie) wird auf der geteilten Seite nie angezeigt und
+  // darf hier auch nicht per Gift-ID zurueck in die oeffentliche Liste geholt
+  // werden.
+  if (
+    !gift ||
+    !allowedPersonIds.has(gift.person_id) ||
+    !ACTIVE_GIFT_STATUSES.includes(gift.status as (typeof ACTIVE_GIFT_STATUSES)[number])
+  ) {
     return { error: "Diese Idee gehört nicht zu diesem geteilten Link." };
   }
 
