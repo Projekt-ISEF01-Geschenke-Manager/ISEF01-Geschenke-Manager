@@ -282,6 +282,19 @@ describe("deletePerson", () => {
     expect(redirectMock).toHaveBeenCalledWith("/dashboard");
   });
 
+  it.each(["https://evil.example", "//evil.example", "/\\evil.example", "javascript:alert(1)"])(
+    "leitet NICHT auf das fremde Ziel %s weiter",
+    async (target) => {
+      redirectMock.mockClear();
+      deleteMock.mockReset().mockResolvedValue({ error: null });
+
+      const result = await deletePerson("person-42", target);
+
+      expect(result).toEqual({ success: true });
+      expect(redirectMock).not.toHaveBeenCalled();
+    },
+  );
+
   it("leitet NICHT weiter, wenn kein redirectTo übergeben wurde", async () => {
     redirectMock.mockClear();
     deleteMock.mockReset().mockResolvedValue({ error: null });

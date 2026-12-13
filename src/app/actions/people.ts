@@ -242,7 +242,11 @@ export async function deletePerson(
   // diese Action zurueckkehrt - faende die Weiterleitung erst danach im
   // Client statt, wuerde notFound() dort zuerst greifen (404 statt
   // Weiterleitung, siehe Issue #156).
-  if (redirectTo) {
+  // Nur Pfade auf der eigenen Seite: Server Actions sind per POST direkt
+  // aufrufbar, redirectTo darf deshalb nie auf eine fremde Domain zeigen
+  // ("//evil.example" und "/\\evil.example" werden von Browsern als fremder
+  // Host gelesen).
+  if (redirectTo && /^\/(?![/\\])/.test(redirectTo)) {
     redirect(redirectTo);
   }
 
