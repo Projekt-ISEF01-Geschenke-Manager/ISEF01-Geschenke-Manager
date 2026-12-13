@@ -6,6 +6,7 @@ hier automatisch einen Eintrag mit PR-Titel und -Nummer. Kein manueller
 Schritt vor dem Merge nötig.
 
 ## 2026-12-13
+- Fix: Bilder werden beim Löschen eines Kontos mitgelöscht (#303)
 - Docs: database-schema.md an die Migrationen angeglichen (#307)
 - Docs: Design-Dokument nennt klassisch als Standardpalette (#306)
 - Docs: Datenschutz nennt den Vornamen und seine Anzeige auf der Freigabeseite (#305)
