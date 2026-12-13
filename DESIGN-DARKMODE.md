@@ -8,8 +8,8 @@ verwendet - der Dunkelmodus wechselt allein ueber die Tokens
 (`[data-theme="dark"]`).
 
 ## Richtung
-Kuehle Neutraltoene als Flaeche, ein einziger Beeren-Akzent (`--accent`,
-`--btn-bg`), klare Linien (`--line`), Geist als Schrift. Kontrast Text/Flaeche
+Kuehle Neutraltoene als Flaeche, je Palette ein eigener Akzent (`--accent`,
+`--btn-bg`; Standard `klassisch`: gedecktes Rosé-Beere), klare Linien (`--line`), Geist als Schrift. Kontrast Text/Flaeche
 mindestens 4,5:1, in beiden Modi getrennt abgestimmt.
 
 ## Tokens
@@ -30,11 +30,14 @@ Felder: `rounded-lg border border-input-border bg-input-bg` mit Fokusring.
 Fehler-/Erfolgshinweise nutzen `*-bg`, `*-line` und die Textfarbe des Status.
 
 ## Farbpaletten (Auswahl im Header)
-Sechs Paletten (`rose` = Standard, `klassisch` = frueheres Design mit Header-Farbverlauf, `beere`, `ozean`, `salbei`, `graphit`), je mit
+Sechs Paletten (`klassisch` = Standard, mit Header-Farbverlauf; `rose`, `beere`, `ozean`, `salbei`, `graphit`), je mit
 eigenem Hell- und Dunkelmodus. Sie setzen alle dieselben Tokens ueber
 `data-palette` (+ `data-theme`) auf `<html>`; neue Palette = ein Block in
 `globals.css` plus ein Eintrag in `PALETTES` (`palette-picker.tsx`).
-Gespeichert wird pro Geraet in `localStorage` (`palette`).
+Gespeichert wird pro Geraet in `localStorage` (`palette`); eingeloggte
+Nutzer:innen speichern die Wahl zusaetzlich im Konto (`user_metadata.palette`),
+sie wird auf neuen Geraeten uebernommen. Standard ohne Wahl: `DEFAULT_PALETTE`
+in `src/lib/theme-color.ts`.
 
 ## Flaechen und Hover
 `.surface` = Karte mit Rand und Schatten auf getoenetem Seitengrund.
