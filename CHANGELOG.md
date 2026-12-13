@@ -6,6 +6,7 @@ hier automatisch einen Eintrag mit PR-Titel und -Nummer. Kein manueller
 Schritt vor dem Merge nötig.
 
 ## 2026-12-13
+- Fix: Ideen können nur noch eigenen Personen und Anlässen zugeordnet werden (#302)
 - Fix: Link-Vorschau ruft nur Standard-Ports ab und sperrt weitere reservierte Adressen (#301)
 - Fix: Namen und Ideen in Erinnerungs-Mails werden als Text dargestellt (#297)
 
