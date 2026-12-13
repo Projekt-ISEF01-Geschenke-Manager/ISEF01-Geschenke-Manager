@@ -6,6 +6,7 @@ hier automatisch einen Eintrag mit PR-Titel und -Nummer. Kein manueller
 Schritt vor dem Merge nötig.
 
 ## 2026-12-13
+- Docs: auth-flow.md an Code und Resend-Absender angeglichen (#308)
 - Fix: Bilder werden beim Löschen eines Kontos mitgelöscht (#303)
 - Docs: database-schema.md an die Migrationen angeglichen (#307)
 - Docs: Design-Dokument nennt klassisch als Standardpalette (#306)
