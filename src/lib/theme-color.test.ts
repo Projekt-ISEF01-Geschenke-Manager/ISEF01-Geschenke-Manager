@@ -3,6 +3,13 @@ import { describe, it, expect, afterEach, beforeEach } from "vitest";
 import { applyThemeColor, getThemeColor, THEME_COLORS, DEFAULT_PALETTE } from "./theme-color";
 
 describe("getThemeColor", () => {
+  it.each(["constructor", "__proto__", "toString"])(
+    "behandelt den Prototype-Schluessel %s wie eine unbekannte Palette",
+    (key) => {
+      expect(getThemeColor(key, "light")).toBe(THEME_COLORS[DEFAULT_PALETTE].light);
+    },
+  );
+
   it("liefert die Hell-Farbe der Palette, wenn theme nicht dark ist", () => {
     expect(getThemeColor("ozean", "light")).toBe(THEME_COLORS.ozean.light);
     expect(getThemeColor("ozean", null)).toBe(THEME_COLORS.ozean.light);

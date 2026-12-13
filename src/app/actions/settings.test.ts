@@ -39,6 +39,14 @@ describe("savePalettePreference", () => {
     updateUserMock.mockReset().mockResolvedValue({ error: null });
   });
 
+  it.each(["constructor", "__proto__", "toString"])(
+    "speichert den Prototype-Schluessel %s nicht",
+    async (key) => {
+      await savePalettePreference(key);
+      expect(updateUserMock).not.toHaveBeenCalled();
+    },
+  );
+
   it("speichert eine gueltige Palette kontoweit in user_metadata (#207)", async () => {
     await savePalettePreference("ozean");
     expect(updateUserMock).toHaveBeenCalledWith({ data: { palette: "ozean" } });
