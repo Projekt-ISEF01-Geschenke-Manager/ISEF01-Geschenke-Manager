@@ -42,6 +42,12 @@ function safeNextPath(value: string | null, fallback: string): string {
       return fallback;
     }
 
+    // URL-Normalisierung kann aus "/..//evil.com" den Pfad "//evil.com"
+    // machen, der danach als protokollrelative Fremd-URL aufgeloest wuerde.
+    if (url.pathname.startsWith("//")) {
+      return fallback;
+    }
+
     return `${url.pathname}${url.search}${url.hash}`;
   } catch {
     return fallback;
