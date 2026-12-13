@@ -5,6 +5,9 @@ ergänzt der Workflow [`.github/workflows/changelog.yml`](.github/workflows/chan
 hier automatisch einen Eintrag mit PR-Titel und -Nummer. Kein manueller
 Schritt vor dem Merge nötig.
 
+## 2026-12-13
+- Fix: Namen und Ideen in Erinnerungs-Mails werden als Text dargestellt (#297)
+
 ## 2026-12-12
 - Fix: Einstellungsseite hat ein eigenes Lade-Skeleton (#260)
 - Fix: Lade-Skeleton der Personenseite zeigt die neue Vorschlagskarte (#259)
