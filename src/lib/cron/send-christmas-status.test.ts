@@ -116,6 +116,22 @@ describe("sendChristmasStatusOverview", () => {
     expect(listUsersMock).not.toHaveBeenCalled();
   });
 
+  it("maskiert HTML in Personennamen", async () => {
+    listUsersMock
+      .mockResolvedValueOnce({ data: { users: [confirmedUser()] }, error: null })
+      .mockResolvedValueOnce({ data: { users: [] }, error: null });
+    queueOccasion({ id: "occ-1" });
+    queueGifts([
+      { person_id: "p1", status: "purchased", people: { id: "p1", name: "<b>Anna</b>", reminders_enabled: true } },
+    ]);
+
+    await sendChristmasStatusOverview(new Date("2026-12-01"));
+
+    const html = sendEmailMock.mock.calls[0][0].html as string;
+    expect(html).toContain("&lt;b&gt;Anna&lt;/b&gt;");
+    expect(html).not.toContain("<b>Anna</b>");
+  });
+
   it.each([["2026-11-01"], ["2026-12-01"], ["2026-12-15"]])(
     "laeuft am Zieltag %s",
     async (dateStr) => {

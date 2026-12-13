@@ -193,6 +193,22 @@ describe("sendBirthdayReminders", () => {
     expect(call.html).not.toContain("Schon verschenktes Buch");
   });
 
+  it("maskiert HTML in Personennamen und Ideentiteln", async () => {
+    listUsersMock
+      .mockResolvedValueOnce({ data: { users: [confirmedUser()] }, error: null })
+      .mockResolvedValueOnce({ data: { users: [] }, error: null });
+    queuePeople([{ id: "p1", name: '<a href="https://evil.example">Anna</a>', birthday_day: 5 }]);
+    queueGifts([{ title: "<img src=x onerror=1>", status: "idea" }]);
+
+    await sendBirthdayReminders(new Date("2026-12-01"));
+
+    const html = sendEmailMock.mock.calls[0][0].html as string;
+    expect(html).toContain("&lt;a href=&quot;https://evil.example&quot;&gt;Anna&lt;/a&gt;");
+    expect(html).toContain("&lt;img src=x onerror=1&gt;");
+    expect(html).not.toContain("<a href=\"https://evil.example\">");
+    expect(html).not.toContain("<img src=x");
+  });
+
   it("setzt last_birthday_reminder_month und ueberspringt beim zweiten Lauf im selben Monat", async () => {
     listUsersMock
       .mockResolvedValueOnce({ data: { users: [confirmedUser()] }, error: null })
