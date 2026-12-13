@@ -77,7 +77,7 @@ export async function toggleGiftStatusViaSharedLink(
 
   const { data: gift } = await supabase
     .from("gifts")
-    .select("id, person_id")
+    .select("id, person_id, status")
     .eq("id", giftId)
     .single();
 
@@ -85,23 +85,37 @@ export async function toggleGiftStatusViaSharedLink(
   // freigegebenen Person gehoeren - sonst koennte ein gueltiger Token
   // genutzt werden, um eine fremde giftId (von einer anderen, nicht
   // freigegebenen Person) umzuschalten.
-  if (!gift || !allowedPersonIds.has(gift.person_id)) {
+  // "given" (private Historie) wird auf der geteilten Seite nie angezeigt und
+  // darf hier auch nicht per Gift-ID zurueck in die oeffentliche Liste geholt
+  // werden.
+  if (
+    !gift ||
+    !allowedPersonIds.has(gift.person_id) ||
+    !ACTIVE_GIFT_STATUSES.includes(gift.status as (typeof ACTIVE_GIFT_STATUSES)[number])
+  ) {
     return { error: "Diese Idee gehört nicht zu diesem geteilten Link." };
   }
 
   // Beim Zuruecksetzen auf "idea" (nicht mehr besorgt) auch den Namen
   // wieder leeren - sonst stuende nach einem Rueckgaengig noch der alte
   // Name bei einer wieder offenen Idee.
-  const { error } = await supabase
+  // Statusfilter auch im Update (nicht nur beim Lesen oben): wird das
+  // Geschenk zwischendurch auf "given" gesetzt, trifft das Update keine Zeile.
+  const { data: updated, error } = await supabase
     .from("gifts")
     .update({
       status: nextStatus,
       purchased_by: nextStatus === "purchased" ? trimmedName : null,
     })
-    .eq("id", giftId);
+    .eq("id", giftId)
+    .in("status", ACTIVE_GIFT_STATUSES)
+    .select("id");
 
   if (error) {
     return { error: error.message };
+  }
+  if (!updated || updated.length === 0) {
+    return { error: "Diese Idee gehört nicht zu diesem geteilten Link." };
   }
 
   revalidatePath(`/teilen/${token}`);
