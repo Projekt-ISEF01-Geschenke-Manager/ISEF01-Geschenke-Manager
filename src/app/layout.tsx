@@ -47,7 +47,7 @@ const themeInitScript = `(function() {
     if (!manualReduceMotion && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("reveal-ready");
     var storedPalette = localStorage.getItem("palette");
     if (storedPalette) document.documentElement.setAttribute("data-palette", storedPalette);
-    var entry = colors[storedPalette] || colors[defaultPalette];
+    var entry = storedPalette && Object.prototype.hasOwnProperty.call(colors, storedPalette) ? colors[storedPalette] : colors[defaultPalette];
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", theme === "dark" ? entry.dark : entry.light);
   } catch (e) {}
