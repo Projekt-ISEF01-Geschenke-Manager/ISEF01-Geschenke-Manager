@@ -21,7 +21,8 @@ mindestens 4,5:1, in beiden Modi getrennt abgestimmt.
 
 ## Buttons (einheitlich, zentral in globals.css)
 `btn` + Variante `btn-primary | btn-secondary | btn-outline | btn-danger |
-btn-danger-outline`, optional `btn-sm`. Hover (nur bei Zeigergeraeten), Aktiv
+btn-danger-outline`, optional `btn-sm`. Dazu `btn-success` als Zustand
+"erledigt" (Besorgt-Button, "Link kopiert"; Farbe aus `--success`). Hover (nur bei Zeigergeraeten), Aktiv
 (leichtes Eindruecken), Deaktiviert und sichtbarer Tastaturfokus sind fuer
 alle identisch; Uebergang 150 ms, `prefers-reduced-motion` wird beachtet.
 
