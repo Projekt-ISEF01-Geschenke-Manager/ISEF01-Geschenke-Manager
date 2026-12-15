@@ -9,6 +9,7 @@ import {
   releaseAttempt,
   RATE_LIMIT_MESSAGE,
 } from "@/lib/rate-limit";
+import { userErrorMessage } from "@/lib/user-error";
 
 // Oeffentliche, unauthentifizierte Aktionen fuer das Beitreten zu einer
 // Wichtel-Gruppe (Einladungslink). Wie bei toggleGiftStatusViaSharedLink
@@ -516,7 +517,7 @@ export async function upsertWish(
       .eq("participant_id", participant.id);
 
     if (error) {
-      return { error: error.message };
+      return { error: userErrorMessage(error.message) };
     }
   } else {
     const { error } = await supabase.from("wichtel_wishes").insert({
@@ -526,7 +527,7 @@ export async function upsertWish(
     });
 
     if (error) {
-      return { error: error.message };
+      return { error: userErrorMessage(error.message) };
     }
   }
 
@@ -564,7 +565,7 @@ export async function deleteWish(
     .eq("participant_id", participant.id);
 
   if (error) {
-    return { error: error.message };
+    return { error: userErrorMessage(error.message) };
   }
 
   // Nur bei Erfolg neu validieren - siehe upsertWish oben.

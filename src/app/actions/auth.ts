@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { checkAndRecordAttempt, releaseAttempt, RATE_LIMIT_MESSAGE } from "@/lib/rate-limit";
+import { userErrorMessage } from "@/lib/user-error";
 
 // Server Actions sind als Endpunkte aufrufbar, nicht nur über das eigene
 // Formular - formData.get() kann daher null oder eine File liefern statt
@@ -111,7 +112,7 @@ export async function signup(
   });
 
   if (error) {
-    return { error: error.message, values };
+    return { error: userErrorMessage(error.message, "Registrierung fehlgeschlagen. Bitte versuche es erneut."), values };
   }
 
   redirect("/register/check-email");
@@ -196,7 +197,7 @@ export async function setNewPassword(
   const { error } = await supabase.auth.updateUser({ password });
 
   if (error) {
-    return { error: error.message };
+    return { error: userErrorMessage(error.message, "Das Passwort konnte nicht geändert werden. Bitte versuche es erneut.") };
   }
 
   return { success: true };

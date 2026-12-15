@@ -245,7 +245,7 @@ describe("signup", () => {
 
     const result = await signup(undefined, formData(validFields));
 
-    expect(result?.error).toBe("User already registered");
+    expect(result?.error).toMatch(/schon ein Konto/);
     expect(redirectMock).not.toHaveBeenCalled();
   });
 });
@@ -407,7 +407,7 @@ describe("setNewPassword", () => {
       formData({ password: "neuesPasswort!1", passwordRepeat: "neuesPasswort!1" }),
     );
 
-    expect(result).toEqual({ error: "Auth session missing" });
+    expect(result).toEqual({ error: "Deine Sitzung ist abgelaufen. Bitte melde dich neu an." });
     expect(redirectMock).not.toHaveBeenCalled();
   });
 });

@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { THEME_COLORS, type PaletteId } from "@/lib/theme-color";
+import { userErrorMessage } from "@/lib/user-error";
 
 export type ReminderSettingsState = { error?: string; success?: boolean } | undefined;
 
@@ -16,7 +17,7 @@ export async function updateReminderSettings(
       remind_christmas: formData.has("remindChristmas"),
     },
   });
-  if (error) return { error: error.message };
+  if (error) return { error: userErrorMessage(error.message, "Die Einstellungen konnten nicht gespeichert werden.") };
   return { success: true };
 }
 

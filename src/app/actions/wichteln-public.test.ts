@@ -1057,7 +1057,7 @@ describe("upsertWish", () => {
       wishFormData("Ein Buch"),
     );
 
-    expect(result).toEqual({ error: "db down" });
+    expect(result).toEqual({ error: "Das hat nicht geklappt. Bitte versuche es erneut." });
     // Nur bei Erfolg neu validieren - wie bei toggleGiftStatusViaSharedLink
     // (shared-gifts.ts), ein Fehlschlag beim Insert darf die Route nicht
     // trotzdem neu rendern.
@@ -1147,7 +1147,7 @@ describe("upsertWish", () => {
       wishFormDataWithId("wish-1", "Titel"),
     );
 
-    expect(result).toEqual({ error: "db down" });
+    expect(result).toEqual({ error: "Das hat nicht geklappt. Bitte versuche es erneut." });
     expect(revalidatePathMock).not.toHaveBeenCalled();
   });
 });
@@ -1185,7 +1185,7 @@ describe("deleteWish", () => {
 
     const result = await deleteWish("token-1", "wish-1");
 
-    expect(result).toEqual({ error: "db down" });
+    expect(result).toEqual({ error: "Das hat nicht geklappt. Bitte versuche es erneut." });
     expect(revalidatePathMock).not.toHaveBeenCalled();
   });
 

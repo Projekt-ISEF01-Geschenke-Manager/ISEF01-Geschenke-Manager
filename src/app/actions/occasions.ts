@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { SYSTEM_OCCASION_NAMES } from "@/lib/occasion-constants";
+import { userErrorMessage } from "@/lib/user-error";
 
 // Server Actions sind als Endpunkte aufrufbar, nicht nur ueber das eigene
 // Formular - formData.get() kann daher null oder eine File liefern statt
@@ -117,7 +118,7 @@ export async function createOccasion(
     .insert({ user_id: user.id, ...toOccasionRecord(parsed.data) });
 
   if (error) {
-    return { error: error.message, values: parsed.values };
+    return { error: userErrorMessage(error.message, "Der Anlass konnte nicht gespeichert werden."), values: parsed.values };
   }
 
   revalidatePath("/dashboard", "layout");
@@ -169,7 +170,7 @@ export async function updateOccasion(
     .eq("id", occasionId);
 
   if (error) {
-    return { error: error.message, values: parsed.values };
+    return { error: userErrorMessage(error.message, "Der Anlass konnte nicht gespeichert werden."), values: parsed.values };
   }
 
   revalidatePath("/dashboard", "layout");
@@ -206,7 +207,7 @@ export async function deleteOccasion(
   const { error } = await supabase.from("occasions").delete().eq("id", occasionId);
 
   if (error) {
-    return { error: error.message };
+    return { error: userErrorMessage(error.message, "Der Anlass konnte nicht gelöscht werden.") };
   }
 
   revalidatePath("/dashboard", "layout");

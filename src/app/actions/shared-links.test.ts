@@ -94,7 +94,7 @@ describe("createSharedLink", () => {
 
     const result = await createSharedLink(undefined, formData(["person-1"]));
 
-    expect(result?.error).toBe("db down");
+    expect(result?.error).toBe("Link konnte nicht erstellt werden.");
     expect(insertPeopleMock).not.toHaveBeenCalled();
   });
 
@@ -108,7 +108,7 @@ describe("createSharedLink", () => {
 
     const result = await createSharedLink(undefined, formData(["person-1"]));
 
-    expect(result?.error).toBe("fk violation");
+    expect(result?.error).toBe("Link konnte nicht erstellt werden.");
     expect(deleteLinkMock).toHaveBeenCalledWith("id", "link-1");
     expect(revalidatePathMock).not.toHaveBeenCalled();
   });
@@ -135,7 +135,7 @@ describe("deleteSharedLink", () => {
 
     const result = await deleteSharedLink("link-1");
 
-    expect(result).toEqual({ error: "db down" });
+    expect(result).toEqual({ error: "Der Link konnte nicht widerrufen werden." });
     expect(revalidatePathMock).not.toHaveBeenCalled();
   });
 });

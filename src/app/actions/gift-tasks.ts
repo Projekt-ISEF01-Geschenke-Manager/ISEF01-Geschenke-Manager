@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { MAX_GIFT_TASK_TITLE_LENGTH } from "@/lib/gift-task";
+import { userErrorMessage } from "@/lib/user-error";
 
 export type GiftTaskFormState = { error?: string; success?: boolean } | undefined;
 
@@ -45,7 +46,7 @@ export async function addGiftTask(
   });
 
   if (error) {
-    return { error: error.message };
+    return { error: userErrorMessage(error.message, "Die Aufgabe konnte nicht gespeichert werden.") };
   }
 
   revalidatePath("/dashboard", "layout");
@@ -73,7 +74,7 @@ export async function deleteGiftTask(
   const { error } = await supabase.from("gift_tasks").delete().eq("id", taskId);
 
   if (error) {
-    return { error: error.message };
+    return { error: userErrorMessage(error.message, "Die Aufgabe konnte nicht gelöscht werden.") };
   }
 
   revalidatePath("/dashboard", "layout");

@@ -154,7 +154,7 @@ describe("deleteAccount", () => {
 
     const result = await deleteAccount(TARGET_ID);
 
-    expect(result?.error).toContain("kaputt");
+    expect(result?.error).toBe("Das hat nicht geklappt. Bitte versuche es erneut.");
     expect(removeImagesMock).toHaveBeenCalledTimes(1);
   });
 

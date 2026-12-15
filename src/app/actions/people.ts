@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { GIFT_IMAGE_BUCKET, giftImagePath } from "@/lib/gift-image";
+import { userErrorMessage } from "@/lib/user-error";
 
 // Server Actions sind als Endpunkte aufrufbar, nicht nur ueber das eigene
 // Formular - formData.get() kann daher null oder eine File liefern statt
@@ -159,7 +160,7 @@ export async function createPerson(
     .insert({ user_id: user.id, ...toPersonRecord(parsed.data) });
 
   if (error) {
-    return { error: error.message, values: parsed.values };
+    return { error: userErrorMessage(error.message, "Die Person konnte nicht gespeichert werden."), values: parsed.values };
   }
 
   revalidatePath("/dashboard", "layout");
@@ -186,7 +187,7 @@ export async function updatePerson(
     .eq("id", personId);
 
   if (error) {
-    return { error: error.message, values: parsed.values };
+    return { error: userErrorMessage(error.message, "Die Person konnte nicht gespeichert werden."), values: parsed.values };
   }
 
   revalidatePath("/dashboard", "layout");
@@ -234,7 +235,7 @@ export async function deletePerson(
   const { error } = await supabase.from("people").delete().eq("id", personId);
 
   if (error) {
-    return { error: error.message };
+    return { error: userErrorMessage(error.message, "Die Person konnte nicht gelöscht werden.") };
   }
 
   // Best-effort: Bild-Dateien der geloeschten Ideen mitraeumen. Schlaegt das
