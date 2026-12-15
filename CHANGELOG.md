@@ -6,6 +6,7 @@ hier automatisch einen Eintrag mit PR-Titel und -Nummer. Kein manueller
 Schritt vor dem Merge nötig.
 
 ## 2026-12-15
+- Fix: Deutsche Formularfehler ohne technische Rohtexte (#329)
 - Docs: Seiten ohne loading.tsx als Ausnahmen genannt (#337)
 - Docs: btn-success und Header-Buttons als Ausnahmen dokumentiert (#336)
 - Docs: Umsetzungspläne tragen den Status umgesetzt (#333)
