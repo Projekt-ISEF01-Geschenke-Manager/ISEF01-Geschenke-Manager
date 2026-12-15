@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { deletePerson } from "@/app/actions/people";
+import { ConfirmDeleteModal } from "@/components/confirm-delete-modal";
 
 export function DeletePersonButton({
   personId,
@@ -24,30 +25,12 @@ export function DeletePersonButton({
   );
 
   return (
-    <form
-      action={formAction}
-      onSubmit={(event) => {
-        if (
-          !confirm(
-            `${personName} wirklich löschen? Damit werden auch alle Ideen und Geschenke dieser Person gelöscht.`,
-          )
-        ) {
-          event.preventDefault();
-        }
-      }}
-    >
-      {state?.error && (
-        <p className="anim-in mb-1 text-xs text-danger">
-          {state.error}
-        </p>
-      )}
-      <button
-        type="submit"
-        disabled={isPending}
-        className="cursor-pointer text-sm text-danger underline transition hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        {isPending ? "Wird gelöscht …" : "Löschen"}
-      </button>
-    </form>
+    <ConfirmDeleteModal
+      title="Person löschen"
+      message={`${personName} wirklich löschen? Damit werden auch alle Ideen und Geschenke dieser Person gelöscht.`}
+      formAction={formAction}
+      isPending={isPending}
+      error={state?.error}
+    />
   );
 }

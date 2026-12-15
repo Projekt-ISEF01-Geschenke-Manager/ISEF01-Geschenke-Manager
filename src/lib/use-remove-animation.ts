@@ -11,6 +11,7 @@ const DURATION_MS = 300;
 // der Daten. Bei "Bewegung reduzieren" passiert nichts.
 export function useRemoveAnimation<T extends HTMLElement>() {
   const ref = useRef<T>(null);
+  const frame = useRef<number | null>(null);
 
   const start = useCallback(() => {
     const element = ref.current;
@@ -32,7 +33,9 @@ export function useRemoveAnimation<T extends HTMLElement>() {
       "opacity 220ms ease-in",
       `transform ${DURATION_MS}ms ease-in`,
     ].join(", ");
-    requestAnimationFrame(() => {
+    if (frame.current !== null) cancelAnimationFrame(frame.current);
+    frame.current = requestAnimationFrame(() => {
+      frame.current = null;
       style.height = "0px";
       style.paddingTop = "0px";
       style.paddingBottom = "0px";
@@ -45,6 +48,10 @@ export function useRemoveAnimation<T extends HTMLElement>() {
   }, []);
 
   const cancel = useCallback(() => {
+    if (frame.current !== null) {
+      cancelAnimationFrame(frame.current);
+      frame.current = null;
+    }
     const element = ref.current;
     if (!element) return;
     const style = element.style;

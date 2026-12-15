@@ -4,6 +4,7 @@ import { useActionState, useEffect, useState } from "react";
 import { Check, Copy, Link2 } from "lucide-react";
 import { useRemoveAnimation } from "@/lib/use-remove-animation";
 import { deleteSharedLink } from "@/app/actions/shared-links";
+import { ConfirmDeleteModal } from "@/components/confirm-delete-modal";
 
 export function SharedLinkItem({
   linkId,
@@ -26,8 +27,8 @@ export function SharedLinkItem({
   // Schlaegt das Widerrufen fehl, kommt der Eintrag wieder zurueck.
   const error = state?.error;
   useEffect(() => {
-    if (error) cancelRemove();
-  }, [error, cancelRemove]);
+    if (!isPending && error) cancelRemove();
+  }, [error, isPending, cancelRemove]);
 
   function copyLink() {
     const url = `${window.location.origin}/teilen/${token}`;
@@ -64,9 +65,6 @@ export function SharedLinkItem({
             year: "numeric",
           })}
         </p>
-        {state?.error && (
-          <p className="anim-in mt-1 text-xs text-danger">{state.error}</p>
-        )}
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
         <button
@@ -81,28 +79,16 @@ export function SharedLinkItem({
           )}
           {copied ? "Kopiert" : "Link kopieren"}
         </button>
-        <form
-          action={formAction}
-          onSubmit={(event) => {
-            if (
-              !confirm(
-                "Diesen Link wirklich widerrufen? Er funktioniert danach nicht mehr.",
-              )
-            ) {
-              event.preventDefault();
-              return;
-            }
-            startRemove();
-          }}
-        >
-          <button
-            type="submit"
-            disabled={isPending}
-            className="btn btn-danger-outline btn-sm"
-          >
-            {isPending ? "Wird widerrufen …" : "Widerrufen"}
-          </button>
-        </form>
+        <ConfirmDeleteModal
+          title="Link widerrufen"
+          message="Diesen Link wirklich widerrufen? Er funktioniert danach nicht mehr."
+          triggerLabel="Widerrufen"
+          pendingLabel="Wird widerrufen …"
+          formAction={formAction}
+          isPending={isPending}
+          error={state?.error}
+          onConfirm={startRemove}
+        />
       </div>
     </li>
   );

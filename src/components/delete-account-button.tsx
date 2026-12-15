@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { deleteAccount } from "@/app/actions/admin";
+import { ConfirmDeleteModal } from "@/components/confirm-delete-modal";
 
 export function DeleteAccountButton({
   accountId,
@@ -16,22 +17,12 @@ export function DeleteAccountButton({
   );
 
   return (
-    <form
-      action={formAction}
-      onSubmit={(event) => {
-        if (
-          !confirm(
-            `Konto ${email} wirklich unwiderruflich löschen? Damit werden auch alle Personen, Ideen und Geschenke dieses Kontos gelöscht.`,
-          )
-        ) {
-          event.preventDefault();
-        }
-      }}
-    >
-      {state?.error && <p className="anim-in mb-1 text-xs text-danger">{state.error}</p>}
-      <button type="submit" disabled={isPending} className="btn btn-danger-outline btn-sm">
-        {isPending ? "Wird gelöscht …" : "Löschen"}
-      </button>
-    </form>
+    <ConfirmDeleteModal
+      title="Konto löschen"
+      message={`Konto ${email} wirklich unwiderruflich löschen? Damit werden auch alle Personen, Ideen und Geschenke dieses Kontos gelöscht.`}
+      formAction={formAction}
+      isPending={isPending}
+      error={state?.error}
+    />
   );
 }

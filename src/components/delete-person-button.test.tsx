@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
-import { cleanup, render, screen, waitFor, fireEvent } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, fireEvent, within } from "@testing-library/react";
 import { DeletePersonButton } from "./delete-person-button";
 import { deletePerson } from "@/app/actions/people";
 
@@ -12,13 +12,29 @@ const deletePersonMock = vi.mocked(deletePerson);
 
 beforeEach(() => {
   deletePersonMock.mockReset();
-  vi.spyOn(window, "confirm").mockReturnValue(true);
+  HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
+    this.setAttribute("open", "");
+  });
+  HTMLDialogElement.prototype.close = vi.fn(function (this: HTMLDialogElement) {
+    this.removeAttribute("open");
+  });
 });
 
 afterEach(() => {
   cleanup();
+  // @ts-expect-error - jsdom kennt showModal()/close() nativ nicht, Stubs entfernen
+  delete HTMLDialogElement.prototype.showModal;
+  // @ts-expect-error - siehe oben
+  delete HTMLDialogElement.prototype.close;
   vi.restoreAllMocks();
 });
+
+// Auslöser öffnet das Popup, erst dort bestätigt man das Löschen.
+function confirmDelete() {
+  fireEvent.click(screen.getByRole("button", { name: "Löschen" }));
+  const dialog = screen.getByRole("dialog", { name: "Person löschen" });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Löschen" }));
+}
 
 describe("DeletePersonButton", () => {
   // Die eigentliche Weiterleitung passiert serverseitig in der
@@ -39,7 +55,7 @@ describe("DeletePersonButton", () => {
         />,
       );
 
-      fireEvent.click(screen.getByRole("button", { name: "Löschen" }));
+      confirmDelete();
 
       await waitFor(() =>
         expect(deletePersonMock).toHaveBeenCalledWith(
@@ -56,7 +72,7 @@ describe("DeletePersonButton", () => {
     deletePersonMock.mockResolvedValue({ success: true });
     render(<DeletePersonButton personId="person-1" personName="Oma Erna" />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Löschen" }));
+    confirmDelete();
 
     await waitFor(() =>
       expect(deletePersonMock).toHaveBeenCalledWith(
@@ -68,8 +84,7 @@ describe("DeletePersonButton", () => {
     );
   });
 
-  it("bricht ab, wenn die Sicherheitsabfrage abgelehnt wird", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(false);
+  it("bricht ab, wenn im Popup auf Abbrechen geklickt wird", async () => {
     render(
       <DeletePersonButton
         personId="person-1"
@@ -79,7 +94,19 @@ describe("DeletePersonButton", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Löschen" }));
+    const dialog = screen.getByRole("dialog", { name: "Person löschen" });
+    expect(within(dialog).getByText(/Oma Erna wirklich löschen/)).not.toBeNull();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Abbrechen" }));
 
     expect(deletePersonMock).not.toHaveBeenCalled();
+  });
+
+  it("nutzt kein window.confirm mehr", () => {
+    const confirmSpy = vi.spyOn(window, "confirm");
+    render(<DeletePersonButton personId="person-1" personName="Oma Erna" />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Löschen" }));
+
+    expect(confirmSpy).not.toHaveBeenCalled();
   });
 });
