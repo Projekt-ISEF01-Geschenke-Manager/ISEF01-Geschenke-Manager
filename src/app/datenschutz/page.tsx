@@ -50,9 +50,11 @@ export default function DatenschutzPage() {
 
         <p className="mt-2 text-muted">
           Als Betreiber kann ich in einem Administrationsbereich die
-          E-Mail-Adressen aller Konten mit Registrierungsdatum und
-          Bestätigungsstatus einsehen und Konten löschen. Das dient dem
-          sicheren Betrieb und der Kontoverwaltung (Art. 6 Abs. 1 lit. f DSGVO).
+          E-Mail-Adressen der Konten mit Registrierungsdatum und
+          Bestätigungsstatus einsehen und Konten löschen. Als Testkonten
+          gekennzeichnete Konten werden in der Liste nicht angezeigt. Das
+          berechtigte Interesse ist der sichere Betrieb und die Bearbeitung
+          von Kontolöschungen (Art. 6 Abs. 1 lit. f DSGVO).
           Deine gespeicherten Personen und Ideen zeigt dieser Bereich nicht an.
         </p>
 
@@ -73,7 +75,9 @@ export default function DatenschutzPage() {
           Beispiel „Karte schreiben“, und abhaken. Die Ideenvorschläge auf der
           Personenseite berechnet die App aus den Interessen, früheren
           Geschenken und vorhandenen Ideen dieser Person ohne externen Dienst.
-          Dafür werden keine Daten an Dritte übermittelt.
+          Dafür werden keine zusätzlichen externen Vorschlags- oder KI-Dienste
+          eingebunden; die in Abschnitt 7 genannten Hosting- und Datenbankdienste
+          bleiben Bestandteil der App.
         </p>
         <p className="mt-2 text-muted">
           Hochgeladene Geschenkbilder werden bei Supabase gespeichert und können
@@ -94,8 +98,8 @@ export default function DatenschutzPage() {
         <p className="mt-2 text-muted">
           Über einen Freigabelink können Personen ohne Konto die freigegebenen
           Personen mit Namen und Geburtstag (ohne Jahr) sowie deren aktuelle
-          Geschenkideen ansehen. Zu jeder Idee sind Titel, Anlass, Links, Bilder
-          und Linkvorschau sowie der Status sichtbar. Bereits verschenkte
+          Geschenkideen ansehen. Zu jeder Idee sind Titel und Status sowie, sofern vorhanden,
+          Anlass, Links, Bilder oder Linkvorschau sichtbar. Bereits verschenkte
           Geschenke werden nicht angezeigt. Besucher:innen können Ideen als
           besorgt oder offen markieren und dabei freiwillig einen Namen
           angeben. Dieser Name ist mit dem Status für andere Besucher:innen
@@ -126,7 +130,8 @@ export default function DatenschutzPage() {
           Für Geburtstags- und Weihnachts-Erinnerungen erhält Resend deine
           E-Mail-Adresse und den Nachrichteninhalt. Geburtstagsmails enthalten
           die Namen und Geburtstage der Personen sowie Titel und Status der
-          Geschenkideen.
+          Geschenkideen. Weihnachtsmails enthalten die Namen der berücksichtigten
+          Personen und ihren Besorgungsstatus.
           Die Erinnerungen sind Teil der Geschenkplanung (Art. 6 Abs. 1 lit. b
           DSGVO für den Versand an dich). Bei Angaben zu anderen Personen ist
           das berechtigte Interesse, dich an die von dir erfassten Anlässe zu
@@ -179,7 +184,7 @@ export default function DatenschutzPage() {
             </a>
           </li>
           <li>
-            <strong>IONOS (Deutschland)</strong> leitet Nachrichten an die
+            <strong>IONOS SE (Sitz: Deutschland)</strong> leitet Nachrichten an die
             Kontaktadresse in Abschnitt 1 an mein Postfach weiter und
             verarbeitet dabei Absenderadresse und Inhalt.
           </li>

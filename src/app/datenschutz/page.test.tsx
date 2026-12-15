@@ -32,10 +32,12 @@ describe("Datenschutzerklärung", () => {
     expect(text).toMatch(/Aufgaben zu Geschenkideen/);
     expect(text).toMatch(/Ideenvorschl/);
     expect(text).toMatch(/ohne externen Dienst/);
+    expect(text).toMatch(/keine zusätzlichen externen Vorschlags- oder KI-Dienste/);
   });
 
   it("sagt, dass Geburtstagsmails auch Ideentitel und Status enthalten", () => {
     expect(pageText()).toMatch(/Titel und Status der Geschenkideen/);
+    expect(pageText()).toMatch(/Weihnachtsmails enthalten die Namen .* Besorgungsstatus/);
   });
 
   it("sagt, dass der Einladungslink die Namen der Gruppe zeigt", () => {
@@ -45,7 +47,8 @@ describe("Datenschutzerklärung", () => {
   it("nennt die Einsicht des Betreibers in alle Konten", () => {
     const text = pageText();
     expect(text).toMatch(/Administrationsbereich/);
-    expect(text).toMatch(/E-Mail-Adressen aller Konten/);
+    expect(text).toMatch(/E-Mail-Adressen der Konten/);
+    expect(text).toMatch(/Testkonten .* nicht angezeigt/);
   });
 
   it("führt IONOS in der Dienstleisterliste", () => {
