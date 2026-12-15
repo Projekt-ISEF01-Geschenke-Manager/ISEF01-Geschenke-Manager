@@ -207,10 +207,12 @@ export async function setGiftStatus(giftId: string, status: GiftStatus) {
   }
 
   const supabase = await createClient();
-  const { error } = await supabase
-    .from("gifts")
-    .update({ status })
-    .eq("id", giftId);
+  // Beim Zurücksetzen auf "offen" auch den Namen der besorgenden Person
+  // leeren (wie in der Migration beschrieben und wie die geteilte Ansicht
+  // es tut, #267). Sonst erscheint er beim nächsten "besorgt" wieder.
+  const update =
+    status === "idea" ? { status, purchased_by: null } : { status };
+  const { error } = await supabase.from("gifts").update(update).eq("id", giftId);
 
   if (error) {
     throw new Error(error.message);
