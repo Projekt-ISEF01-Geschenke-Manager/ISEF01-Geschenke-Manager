@@ -100,8 +100,8 @@ export function DashboardNav() {
               key={key}
               href={href}
               aria-current={active === key ? "page" : undefined}
-              className={`relative z-10 flex items-center gap-2 rounded-full px-4 py-2 text-sm whitespace-nowrap text-white transition duration-150 ${
-                active === key ? "font-semibold" : "hover:bg-black/10"
+              className={`relative z-10 flex items-center gap-2 rounded-full px-4 py-2 text-sm whitespace-nowrap text-on-header transition duration-150 ${
+                active === key ? "font-semibold" : "hover:bg-on-header-hover"
               }`}
             >
               <Icon className="h-4 w-4 shrink-0" />
@@ -111,11 +111,11 @@ export function DashboardNav() {
             <span
               key={key}
               aria-disabled="true"
-              className="relative z-10 flex cursor-not-allowed items-center gap-2 rounded-full px-4 py-2 text-sm whitespace-nowrap text-white/70"
+              className="relative z-10 flex cursor-not-allowed items-center gap-2 rounded-full px-4 py-2 text-sm whitespace-nowrap text-on-header/70"
             >
               <Icon className="h-4 w-4 shrink-0" />
               {label}
-              <span className="rounded-full border border-white/40 px-1.5 text-[10px] leading-4">
+              <span className="rounded-full border border-on-header/40 px-1.5 text-[10px] leading-4">
                 bald
               </span>
             </span>
