@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useRef } from "react";
+import { useCopyFeedback } from "@/lib/use-copy-feedback";
 import { Check, Copy } from "lucide-react";
 import { createSharedLink } from "@/app/actions/shared-links";
 
@@ -15,18 +16,10 @@ export function ShareLinkForm({
 }) {
   const [state, formAction, isPending] = useActionState(createSharedLink, undefined);
   const formRef = useRef<HTMLFormElement>(null);
-  const [copied, setCopied] = useState(false);
+  const { copied, copy, reset } = useCopyFeedback();
 
   function copyLink(token: string) {
-    const url = `${window.location.origin}/teilen/${token}`;
-    navigator.clipboard
-      .writeText(url)
-      .then(() => {
-        setCopied(true);
-      })
-      .catch(() => {
-        setCopied(false);
-      });
+    void copy(`${window.location.origin}/teilen/${token}`);
   }
 
   if (state?.token) {
@@ -59,7 +52,7 @@ export function ShareLinkForm({
             type="button"
             onClick={() => {
               formRef.current?.reset();
-              setCopied(false);
+              reset();
               // state.token bleibt sonst stehen (useActionState kennt kein
               // "zurueck zum Formular") - einfachster Weg: Seite neu anfragen.
               window.location.reload();

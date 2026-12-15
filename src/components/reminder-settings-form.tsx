@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { updateReminderSettings } from "@/app/actions/settings";
 
 export function ReminderSettingsForm({
@@ -15,6 +15,21 @@ export function ReminderSettingsForm({
     undefined,
   );
 
+  const [dismissedState, setDismissedState] = useState<typeof state>();
+  const showSuccess = !!state?.success && state !== dismissedState && !isPending;
+
+  // Jeder erfolgreiche Speichervorgang hat seinen eigenen Timer. Bei einer
+  // neuen Eingabe oder einem erneuten Submit ist die alte Meldung nicht mehr aktuell.
+  useEffect(() => {
+    if (!showSuccess) return;
+    const timer = setTimeout(() => {
+      setDismissedState(state);
+    }, 3000);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [showSuccess, state]);
+
   return (
     <div>
       {state?.error && (
@@ -22,13 +37,13 @@ export function ReminderSettingsForm({
           {state.error}
         </p>
       )}
-      {state?.success && (
-        <p className="anim-in mb-3 rounded-lg border border-success-line bg-success-bg px-3 py-2 text-sm text-success">
+      {showSuccess && (
+        <p role="status" className="anim-in mb-3 rounded-lg border border-success-line bg-success-bg px-3 py-2 text-sm text-success">
           Einstellungen gespeichert.
         </p>
       )}
 
-      <form action={formAction} className="form-stagger flex flex-col gap-3">
+      <form action={formAction} onChange={() => { setDismissedState(state); }} className="form-stagger flex flex-col gap-3">
         <label className="flex items-center gap-2 text-sm">
           <input
             type="checkbox"

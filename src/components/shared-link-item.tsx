@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect } from "react";
+import { useCopyFeedback } from "@/lib/use-copy-feedback";
 import { Check, Copy, Link2 } from "lucide-react";
 import { useRemoveAnimation } from "@/lib/use-remove-animation";
 import { deleteSharedLink } from "@/app/actions/shared-links";
@@ -21,7 +22,7 @@ export function SharedLinkItem({
     deleteSharedLink.bind(null, linkId),
     undefined,
   );
-  const [copied, setCopied] = useState(false);
+  const { copied, copy } = useCopyFeedback();
   const [removeRef, startRemove, cancelRemove] = useRemoveAnimation<HTMLLIElement>();
 
   // Schlaegt das Widerrufen fehl, kommt der Eintrag wieder zurueck.
@@ -31,15 +32,7 @@ export function SharedLinkItem({
   }, [error, isPending, cancelRemove]);
 
   function copyLink() {
-    const url = `${window.location.origin}/teilen/${token}`;
-    navigator.clipboard
-      .writeText(url)
-      .then(() => {
-        setCopied(true);
-      })
-      .catch(() => {
-        setCopied(false);
-      });
+    void copy(`${window.location.origin}/teilen/${token}`);
   }
 
   return (
