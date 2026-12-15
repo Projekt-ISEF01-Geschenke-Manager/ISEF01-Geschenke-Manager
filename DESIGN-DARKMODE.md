@@ -54,6 +54,14 @@ Reduced-Motion-Block in `globals.css` kappt alle Transition-/Animation-Dauern
 auf ~0; einzelne Hooks pruefen das zusaetzlich selbst ueber `canAnimate()`,
 `src/lib/motion.ts`).
 
+Ausnahmen von "150-350 ms" und "nie reine Farbe allein" (bewusst laenger,
+weil sie eine abgeschlossene Aktion bestaetigen bzw. einen Fuellstand
+zeigen; die Aktion bleibt auch ohne die Animation erkennbar):
+`card-saved` (700 ms, animiert Schatten und Hintergrundfarbe der Karte nach
+dem Speichern), `status-done` (520 ms) und `status-check` (460 ms,
+Haken-Rueckmeldung am Besorgt-Button) sowie der Fortschrittsbalken der
+Weihnachts-Uebersicht (`dashboard-overview.tsx`, `duration-500`, Breite).
+
 - **Scroll-Reveal** (`reveal`-Klasse, `src/components/scroll-reveal.tsx`):
   Elemente blenden beim Hereinscrollen ein (Opacity + leichter Versatz nach
   oben), leicht gestaffelt ueber einen `IntersectionObserver`; neu eingefuegte
