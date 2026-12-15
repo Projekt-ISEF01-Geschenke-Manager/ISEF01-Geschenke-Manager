@@ -43,10 +43,10 @@ export function SiteHeader({
             className="h-10 w-10 shrink-0 object-contain brightness-0 invert sm:h-14 sm:w-14"
           />
           <span className="flex min-w-0 flex-col">
-            <span className="truncate text-xl font-light tracking-[0.18em] text-white sm:text-2xl">
+            <span className="truncate text-xl font-light tracking-[0.18em] text-on-header sm:text-2xl">
               GIFTWISE
             </span>
-            <span className="truncate text-xs tracking-[0.12em] text-white/90 sm:text-sm">
+            <span className="truncate text-xs tracking-[0.12em] text-on-header/90 sm:text-sm">
               {badge ?? "Klug schenken"}
             </span>
           </span>
@@ -57,8 +57,8 @@ export function SiteHeader({
         <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-4">
           {userName && (
             <>
-              <span className="hidden text-sm text-white/90 sm:inline">
-                Angemeldet als <strong className="font-semibold text-white">{userName}</strong>
+              <span className="hidden text-sm text-on-header/90 sm:inline">
+                Angemeldet als <strong className="font-semibold text-on-header">{userName}</strong>
               </span>
               <form action={signout}>
                 <PendingSubmitButton
