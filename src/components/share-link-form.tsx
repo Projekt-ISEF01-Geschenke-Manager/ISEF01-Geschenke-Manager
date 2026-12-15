@@ -76,7 +76,7 @@ export function ShareLinkForm({
   return (
     <form ref={formRef} action={formAction} className="flex flex-col gap-4">
       {state?.error && (
-        <p className="rounded-md border border-danger-line bg-danger-bg px-3 py-2 text-sm text-danger">
+        <p className="anim-in rounded-md border border-danger-line bg-danger-bg px-3 py-2 text-sm text-danger">
           {state.error}
         </p>
       )}

@@ -68,7 +68,7 @@ export function OccasionListItem({
 
       <Modal dialogRef={deleteDialogRef} title="Anlass löschen">
         <p className="text-sm">„{occasion.name}“ wirklich löschen?</p>
-        {error && <p className="mt-2 text-xs text-danger">{error}</p>}
+        {error && <p className="anim-in mt-2 text-xs text-danger">{error}</p>}
         <div className="mt-4 flex justify-end gap-3">
           <button
             type="button"
