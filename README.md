@@ -53,9 +53,17 @@ Vorausgesetzt sind Node.js 22 und ein Supabase-Projekt.
 
 1. Abhängigkeiten mit `npm ci` installieren.
 2. `.env.example` nach `.env.local` kopieren und die Supabase-Projekt-URL und
-   Schlüssel eintragen. `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY` und
+   Schlüssel eintragen. `NEXT_PUBLIC_SUPABASE_ANON_KEY` ist der Schlüssel, den
+   das Supabase-Dashboard als *Publishable key* führt (bei älteren Projekten
+   *anon key*). `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY` und
    `CRON_SECRET` bleiben serverseitig. Für die Erinnerungsmails
    `RESEND_API_KEY` und `RESEND_FROM_EMAIL` konfigurieren.
+   `NEXT_PUBLIC_SITE_URL` ist die Basisadresse der App (lokal
+   `http://localhost:3000`, in Produktion z. B. `https://gift-wise.de`, ohne
+   abschließenden Schrägstrich). Ohne sie verwendet die App
+   `http://localhost:3000` für die an Supabase übergebenen Redirect-Ziele
+   und für App-Links in Erinnerungsmails. Die in Schritt 4 dokumentierten
+   Auth-Vorlagen verwenden hingegen die *Site URL* des Supabase-Projekts.
 3. Die SQL-Migrationen aus [`supabase/migrations/`](supabase/migrations/) in
    chronologischer Reihenfolge auf das Supabase-Projekt anwenden. Sie richten
    unter anderem die Tabellen, Zugriffsregeln und den Storage-Bucket
