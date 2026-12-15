@@ -94,6 +94,22 @@ describe("DashboardNav", () => {
     expect(grid!.className).not.toMatch(/grid-cols-\d/);
   });
 
+  it("positioniert die mobile Markierung unter dem aktiven Tab", () => {
+    pathname = "/dashboard/einstellungen";
+    const { container } = render(<DashboardNav />);
+    const tabs = Array.from(container.querySelectorAll(".tabbar a, .tabbar [aria-disabled]"));
+    const index = tabs.findIndex((tab) => tab.getAttribute("aria-current") === "page");
+    expect(index).toBeGreaterThanOrEqual(0);
+    expect(container.querySelector<HTMLElement>(".tabbar-glider")?.style.getPropertyValue("--tab-index")).toBe(String(index));
+  });
+
+  it("markiert keine Route mit nur ähnlich beginnendem Pfad als aktiv", () => {
+    pathname = "/dashboard/wichteln-extra";
+    const { container } = render(<DashboardNav />);
+    expect(container.querySelector('[aria-current="page"]')).toBeNull();
+    expect(container.querySelector(".tabbar-glider")).toBeNull();
+  });
+
   it("die Breite der gleitenden Markierung hängt an --tab-count statt an einer festen Zahl", () => {
     const css = readFileSync(join(__dirname, "../app/globals.css"), "utf8");
     const glider = css.match(/\.tabbar-glider\s*\{[^}]*\}/)?.[0] ?? "";

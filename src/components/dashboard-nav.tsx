@@ -30,24 +30,26 @@ const TABS: { key: string; href: string | null; label: string; Icon: LucideIcon 
 ];
 
 // Einstellungen: auf Desktop kein Haupt-Tab (eigenes Icon im Header,
-// siehe site-header.tsx), auf Mobile aber vierter Eintrag der unteren
+// siehe site-header.tsx), auf Mobile aber letzter Eintrag der unteren
 // Tabbar - deshalb eigene Konstante statt in TABS.
 const SETTINGS_TAB = { key: "einstellungen", href: "/dashboard/einstellungen", label: "Einstellungen", Icon: Settings };
 const MOBILE_TABS = [...TABS, SETTINGS_TAB];
 
 function activeKey(pathname: string) {
-  if (pathname === "/dashboard") return "uebersicht";
-  if (pathname.startsWith("/dashboard/gesamtliste")) return "gesamtliste";
-  if (pathname.startsWith("/dashboard/teilen")) return "teilen";
-  if (pathname.startsWith("/dashboard/wichteln")) return "wichteln";
-  if (pathname.startsWith("/dashboard/einstellungen")) return "einstellungen";
-  return null;
+  let best: { key: string; href: string } | null = null;
+  for (const { key, href } of MOBILE_TABS) {
+    if (!href) continue;
+    // Übersicht bleibt nur auf der Startseite des Dashboards aktiv.
+    const matches = pathname === href || (href !== "/dashboard" && pathname.startsWith(`${href}/`));
+    if (matches && (!best || href.length > best.href.length)) best = { key, href };
+  }
+  return best?.key ?? null;
 }
 
 export function DashboardNav() {
   const pathname = usePathname();
   const active = activeKey(pathname);
-  // Fuer die mobile Tabbar (4 Eintraege inkl. Einstellungen) - der Desktop-
+  // Fuer die mobile Tabbar (inkl. Einstellungen) - der Desktop-
   // nav-glider ermittelt seine Position stattdessen direkt per DOM
   // (aria-current), siehe place() unten.
   const activeIndex = MOBILE_TABS.findIndex((tab) => tab.key === active);
