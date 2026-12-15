@@ -23,7 +23,7 @@
   --ease: 160ms cubic-bezier(0.2, 0, 0, 1);
   --on-header: #ffffff;
   --on-header-btn-border: rgba(255, 255, 255, 0.7);
-  --on-header-btn-bg: rgba(255, 255, 255, 0.16);
+  --on-header-btn-bg: rgb(0 0 0 / 0.16);
   --switch-track-bg: rgba(255, 255, 255, 0.2);
   --switch-thumb: #ffffff;
   --switch-thumb-shadow: rgba(0, 0, 0, 0.25);
@@ -70,7 +70,7 @@
   --subtle: #f1e8e4;
   --focus-ring: #c08a9a;
   --avatar: #e6d5cf;
-  --header-bg: linear-gradient(110deg, #8f6465 0%, #966b66 50%, #86666d 100%);
+  --header-bg: linear-gradient(110deg, #885b5c 0%, #8a605d 50%, #7e595f 100%);
   --h1: #241b1d;
   --tile: #ffffff;
   --bg-fade-top: #eddfda;
@@ -103,7 +103,7 @@
   --subtle: #262122;
   --focus-ring: #c08a9a;
   --avatar: #2f282a;
-  --header-bg: linear-gradient(110deg, #8f6465 0%, #966b66 50%, #86666d 100%);
+  --header-bg: linear-gradient(110deg, #885b5c 0%, #8a605d 50%, #7e595f 100%);
   --h1: #f8f3f1;
   --tile: #221e1f;
   --bg-fade-top: #261f21;

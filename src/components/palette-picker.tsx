@@ -14,7 +14,7 @@ import { savePalettePreference } from "@/app/actions/settings";
 // falls dieses Geraet noch keine eigene localStorage-Wahl hat - danach
 // schreibt jede Auswahl per savePalettePreference() zurueck ins Konto.
 export const PALETTES = [
-  { id: "klassisch", label: "Klassisch", swatch: "linear-gradient(110deg, #8f6465, #966b66, #86666d)" },
+  { id: "klassisch", label: "Klassisch", swatch: "linear-gradient(110deg, #885b5c, #8a605d, #7e595f)" },
   { id: "rose", label: "Rosé", swatch: "#8a3552" },
   { id: "beere", label: "Beere", swatch: "#9b1d52" },
   { id: "ozean", label: "Ozean", swatch: "#1f5f99" },
