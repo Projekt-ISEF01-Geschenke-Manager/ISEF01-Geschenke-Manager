@@ -48,6 +48,14 @@ export default function DatenschutzPage() {
           Das berechtigte Interesse ist der sichere Betrieb (Art. 6 Abs. 1 lit. f DSGVO).
         </p>
 
+        <p className="mt-2 text-muted">
+          Als Betreiber kann ich in einem Administrationsbereich die
+          E-Mail-Adressen aller Konten mit Registrierungsdatum und
+          Bestätigungsstatus einsehen und Konten löschen. Das dient dem
+          sicheren Betrieb und der Kontoverwaltung (Art. 6 Abs. 1 lit. f DSGVO).
+          Deine gespeicherten Personen und Ideen zeigt dieser Bereich nicht an.
+        </p>
+
         <h2 className="mt-8 text-lg font-semibold">3. Personen, Anlässe und Geschenkideen</h2>
         <p className="mt-2 text-muted">
           Giftwise speichert die von dir angelegten Personen mit Namen und
@@ -59,6 +67,13 @@ export default function DatenschutzPage() {
           berechtigte Interesse, die von dir gewünschte Geschenkplanung und
           Zusammenarbeit zu ermöglichen (Art. 6 Abs. 1 lit. f DSGVO).
           Bitte trage nur dafür erforderliche Angaben ein.
+        </p>
+        <p className="mt-2 text-muted">
+          Du kannst Aufgaben zu Geschenkideen mit eigenem Titel anlegen, zum
+          Beispiel „Karte schreiben“, und abhaken. Die Ideenvorschläge auf der
+          Personenseite berechnet die App aus den Interessen, früheren
+          Geschenken und vorhandenen Ideen dieser Person ohne externen Dienst.
+          Dafür werden keine Daten an Dritte übermittelt.
         </p>
         <p className="mt-2 text-muted">
           Hochgeladene Geschenkbilder werden bei Supabase gespeichert und können
@@ -78,9 +93,13 @@ export default function DatenschutzPage() {
         <h2 className="mt-8 text-lg font-semibold">4. Freigabelinks und Wichteln</h2>
         <p className="mt-2 text-muted">
           Über einen Freigabelink können Personen ohne Konto die freigegebenen
-          Namen und Geschenkideen ansehen und Ideen als besorgt oder offen
-          markieren. Sie können beim Abhaken freiwillig einen Namen angeben,
-          der mit dem Status für andere Besucher:innen sichtbar ist. Du kannst
+          Personen mit Namen und Geburtstag (ohne Jahr) sowie deren aktuelle
+          Geschenkideen ansehen. Zu jeder Idee sind Titel, Anlass, Links, Bilder
+          und Linkvorschau sowie der Status sichtbar. Bereits verschenkte
+          Geschenke werden nicht angezeigt. Besucher:innen können Ideen als
+          besorgt oder offen markieren und dabei freiwillig einen Namen
+          angeben. Dieser Name ist mit dem Status für andere Besucher:innen
+          sichtbar, sodass erkennbar ist, wer eine Idee besorgt hat. Du kannst
           einen Freigabelink jederzeit widerrufen. Auf der Freigabeseite wird
           dein Vorname angezeigt („Vorname hat diese Geschenkideen mit dir
           geteilt“). Er ist damit für alle sichtbar, die den Link kennen, auch
@@ -90,7 +109,9 @@ export default function DatenschutzPage() {
           Beim Wichteln verarbeitet Giftwise Gruppendaten, Teilnehmendennamen,
           optionale Ausschlusspaare, die ausgelosten Zuordnungen und Wunschlisten.
           Namen können von der Gruppenleitung eingetragen oder beim Beitritt
-          angegeben werden. Einladungslinks ermöglichen den Beitritt ohne Konto.
+          angegeben werden. Einladungslinks ermöglichen den Beitritt ohne Konto. Wer den
+          Einladungslink kennt, sieht den Gruppennamen und die Namen der
+          Teilnehmenden.
           Persönliche Zugangslinks zeigen die eigene Zuordnung und ermöglichen
           das Bearbeiten der eigenen Wunschliste. Die Daten dienen der
           Durchführung der gewünschten Freigabe oder Wichtelrunde (Art. 6
@@ -104,7 +125,8 @@ export default function DatenschutzPage() {
         <p className="mt-2 text-muted">
           Für Geburtstags- und Weihnachts-Erinnerungen erhält Resend deine
           E-Mail-Adresse und den Nachrichteninhalt. Geburtstagsmails enthalten
-          beispielsweise Namen und die jeweiligen Geburtstagsdaten.
+          die Namen und Geburtstage der Personen sowie Titel und Status der
+          Geschenkideen.
           Die Erinnerungen sind Teil der Geschenkplanung (Art. 6 Abs. 1 lit. b
           DSGVO für den Versand an dich). Bei Angaben zu anderen Personen ist
           das berechtigte Interesse, dich an die von dir erfassten Anlässe zu
@@ -155,6 +177,11 @@ export default function DatenschutzPage() {
             <a href="https://supabase.com/legal/privacy-resources/data-residency-and-transfers-faq" className="underline">
               Supabase zu Datenstandorten und Übermittlungen
             </a>
+          </li>
+          <li>
+            <strong>IONOS (Deutschland)</strong> leitet Nachrichten an die
+            Kontaktadresse in Abschnitt 1 an mein Postfach weiter und
+            verarbeitet dabei Absenderadresse und Inhalt.
           </li>
           <li>
             <strong>Resend (USA)</strong> versendet Erinnerungsmails und die
@@ -211,7 +238,7 @@ export default function DatenschutzPage() {
           (Art. 77 DSGVO).
         </p>
 
-        <p className="mt-8 text-sm text-muted">Stand 6. Dezember 2026</p>
+        <p className="mt-8 text-sm text-muted">Stand 15. Dezember 2026</p>
       </main>
       <SiteFooter />
     </>
