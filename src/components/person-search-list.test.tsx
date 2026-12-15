@@ -35,8 +35,9 @@ describe("PersonSearchList", () => {
       "focus:border-focus-ring",
       "focus:ring-3",
       "focus:ring-focus-ring/25",
+      "focus:outline-hidden",
     ]) {
-      expect(input.className).toContain(cls);
+      expect(input.classList.contains(cls)).toBe(true);
     }
   });
 
