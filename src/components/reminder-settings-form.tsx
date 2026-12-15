@@ -22,8 +22,12 @@ export function ReminderSettingsForm({
   // neuen Eingabe oder einem erneuten Submit ist die alte Meldung nicht mehr aktuell.
   useEffect(() => {
     if (!showSuccess) return;
-    const timer = setTimeout(() => setDismissedState(state), 3000);
-    return () => clearTimeout(timer);
+    const timer = setTimeout(() => {
+      setDismissedState(state);
+    }, 3000);
+    return () => {
+      clearTimeout(timer);
+    };
   }, [showSuccess, state]);
 
   return (
@@ -39,7 +43,7 @@ export function ReminderSettingsForm({
         </p>
       )}
 
-      <form action={formAction} onChange={() => setDismissedState(state)} className="form-stagger flex flex-col gap-3">
+      <form action={formAction} onChange={() => { setDismissedState(state); }} className="form-stagger flex flex-col gap-3">
         <label className="flex items-center gap-2 text-sm">
           <input
             type="checkbox"
