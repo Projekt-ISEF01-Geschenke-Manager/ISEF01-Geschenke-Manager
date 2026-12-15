@@ -12,6 +12,7 @@ const linkSingleMock = vi.fn();
 const giftsSelectMock = vi.fn();
 const giftsInPersonMock = vi.fn();
 const giftsInStatusMock = vi.fn();
+const giftsEqMock = vi.fn();
 const giftsOrderMock = vi.fn();
 const getUserByIdMock = vi.fn();
 
@@ -37,7 +38,12 @@ vi.mock("@/lib/supabase/service", () => ({
                 return {
                   in: (statusColumn: string, statusValue: unknown) => {
                     giftsInStatusMock(statusColumn, statusValue);
-                    return { order: giftsOrderMock };
+                    return {
+                      eq: (ownerColumn: string, ownerValue: unknown) => {
+                        giftsEqMock(ownerColumn, ownerValue);
+                        return { order: giftsOrderMock };
+                      },
+                    };
                   },
                 };
               },
@@ -63,6 +69,7 @@ describe("SharedViewPage", () => {
     giftsSelectMock.mockClear();
     giftsInPersonMock.mockClear();
     giftsInStatusMock.mockClear();
+    giftsEqMock.mockClear();
     giftsOrderMock.mockReset();
     getUserByIdMock.mockReset();
     notFoundMock.mockClear();
@@ -143,6 +150,32 @@ describe("SharedViewPage", () => {
     await SharedViewPage({ params: params("gueltig") });
 
     expect(giftsInStatusMock).toHaveBeenCalledWith("status", ["idea", "purchased"]);
+  });
+
+  it("liest Ideen nur vom Besitzer des Links (Defense in Depth zu RLS, #273)", async () => {
+    linkSingleMock.mockResolvedValue({
+      data: {
+        id: "link-1",
+        user_id: "user-1",
+        shared_link_people: [
+          {
+            people: {
+              id: "person-1",
+              name: "Oma Erna",
+              birthday_day: 14,
+              birthday_month: 11,
+            },
+          },
+        ],
+      },
+      error: null,
+    });
+    giftsOrderMock.mockResolvedValue({ data: [] });
+    getUserByIdMock.mockResolvedValue({ data: { user: { user_metadata: {} } } });
+
+    await SharedViewPage({ params: params("gueltig") });
+
+    expect(giftsEqMock).toHaveBeenCalledWith("user_id", "user-1");
   });
 
   it("rendert die freigegebenen Personen mit ihren Ideen, Jahr bleibt verborgen", async () => {

@@ -65,6 +65,9 @@ export default async function SharedViewPage({
     )
     .in("person_id", personIds)
     .in("status", ACTIVE_GIFT_STATUSES)
+    // Service-Role umgeht RLS: nur Ideen des Link-Besitzers lesen, selbst wenn
+    // eine Idee mit fremdem user_id an dieser person_id hängt (#273).
+    .eq("user_id", link.user_id)
     .order("created_at", { ascending: false });
 
   const giftsByPerson = new Map<string, SharedGift[]>();
