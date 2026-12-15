@@ -22,17 +22,17 @@ import { Gift, LayoutGrid, ListChecks, Settings, Share2, type LucideIcon } from 
 // none und damit auch fuer Screenreader weg) - kein doppelter Landmark.
 // Typ ausdruecklich angegeben (statt "as const"), damit der Platzhalter-
 // Zweig gueltig bleibt, auch wenn gerade alle Tabs eine Adresse haben.
-const TABS: { key: string; href: string | null; label: string; Icon: LucideIcon }[] = [
+const TABS: { key: string; href: string | null; label: string; mobileLabel?: string; mobileAriaLabel?: string; Icon: LucideIcon }[] = [
   { key: "uebersicht", href: "/dashboard", label: "Übersicht", Icon: LayoutGrid },
-  { key: "gesamtliste", href: "/dashboard/gesamtliste", label: "Gesamtliste", Icon: ListChecks },
-  { key: "teilen", href: "/dashboard/teilen", label: "Geteilte Links", Icon: Share2 },
+  { key: "gesamtliste", href: "/dashboard/gesamtliste", label: "Gesamtliste", mobileLabel: "Liste", Icon: ListChecks },
+  { key: "teilen", href: "/dashboard/teilen", label: "Geteilte Links", mobileLabel: "Links", Icon: Share2 },
   { key: "wichteln", href: "/dashboard/wichteln", label: "Wichteln", Icon: Gift },
 ];
 
 // Einstellungen: auf Desktop kein Haupt-Tab (eigenes Icon im Header,
 // siehe site-header.tsx), auf Mobile aber letzter Eintrag der unteren
 // Tabbar - deshalb eigene Konstante statt in TABS.
-const SETTINGS_TAB = { key: "einstellungen", href: "/dashboard/einstellungen", label: "Einstellungen", Icon: Settings };
+const SETTINGS_TAB = { key: "einstellungen", href: "/dashboard/einstellungen", label: "Einstellungen", mobileLabel: "Optionen", mobileAriaLabel: "Optionen und Einstellungen", Icon: Settings };
 const MOBILE_TABS = [...TABS, SETTINGS_TAB];
 
 function activeKey(pathname: string) {
@@ -148,27 +148,28 @@ export function DashboardNav() {
               style={{ "--tab-index": activeIndex } as React.CSSProperties}
             />
           )}
-          {MOBILE_TABS.map(({ key, href, label, Icon }) =>
+          {MOBILE_TABS.map(({ key, href, label, mobileLabel, mobileAriaLabel, Icon }) =>
             href ? (
               <Link
                 key={key}
                 href={href}
+                aria-label={mobileAriaLabel ?? label}
                 aria-current={active === key ? "page" : undefined}
-                className={`relative flex h-14 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] transition-colors duration-150 active:scale-95 ${
+                className={`relative flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-full px-0.5 py-1 text-center text-xs leading-tight transition-colors duration-150 active:scale-95 ${
                   active === key ? "font-semibold text-accent" : "text-muted"
                 }`}
               >
-                <Icon className="h-5 w-5" />
-                {label}
+                <Icon aria-hidden="true" className="h-5 w-5 shrink-0" />
+                <span className="w-full wrap-anywhere">{mobileLabel ?? label}</span>
               </Link>
             ) : (
               <span
                 key={key}
                 aria-disabled="true"
-                className="relative flex h-14 cursor-not-allowed flex-col items-center justify-center gap-0.5 rounded-full text-[11px] text-muted opacity-60"
+                className="relative flex min-h-14 min-w-0 cursor-not-allowed flex-col items-center justify-center gap-0.5 rounded-full px-0.5 py-1 text-center text-xs leading-tight text-muted opacity-60"
               >
-                <Icon className="h-5 w-5" />
-                {label} · bald
+                <Icon aria-hidden="true" className="h-5 w-5 shrink-0" />
+                <span className="w-full wrap-anywhere">{mobileLabel ?? label} · bald</span>
               </span>
             ),
           )}
