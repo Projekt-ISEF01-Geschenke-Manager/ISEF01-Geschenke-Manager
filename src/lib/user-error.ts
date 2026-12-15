@@ -1,4 +1,4 @@
-// Fehlertexte von Supabase (Auth, Postgres, Storage) sind englisch und
+// Fehlertexte von Supabase Auth sind englisch und
 // technisch. Nutzer:innen bekommen stattdessen einen deutschen Text (#278):
 // bekannte Meldungen werden übersetzt, alles andere fällt auf einen
 // Rückfalltext zurück. Der Rohtext gelangt nie in die Oberfläche.
@@ -8,10 +8,6 @@ const KNOWN_MESSAGES: ReadonlyArray<readonly [RegExp, string]> = [
   [
     /rate limit|too many requests|for security purposes/i,
     "Zu viele Anfragen. Bitte warte einige Minuten und versuche es dann erneut.",
-  ],
-  [
-    /already (been )?registered|already exists/i,
-    "Mit dieser E-Mail-Adresse gibt es schon ein Konto. Melde dich an oder setze dein Passwort zurück.",
   ],
   [
     /different from the old password|same as the old/i,
@@ -32,7 +28,7 @@ const KNOWN_MESSAGES: ReadonlyArray<readonly [RegExp, string]> = [
   ],
 ];
 
-export function userErrorMessage(
+export function userAuthErrorMessage(
   message: string | null | undefined,
   fallback: string = DEFAULT_ERROR_MESSAGE,
 ): string {

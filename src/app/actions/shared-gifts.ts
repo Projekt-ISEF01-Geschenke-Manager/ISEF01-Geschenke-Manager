@@ -4,7 +4,6 @@ import { revalidatePath } from "next/cache";
 import { createServiceClient } from "@/lib/supabase/service";
 import { checkAndRecordAttempt, RATE_LIMIT_MESSAGE } from "@/lib/rate-limit";
 import { ACTIVE_GIFT_STATUSES, type GiftStatus } from "@/lib/gift-status";
-import { userErrorMessage } from "@/lib/user-error";
 
 export type SharedGiftStatusState = { error?: string; success?: boolean } | undefined;
 
@@ -120,7 +119,7 @@ export async function toggleGiftStatusViaSharedLink(
     .select("id");
 
   if (error) {
-    return { error: userErrorMessage(error.message, "Der Status konnte nicht geändert werden.") };
+    return { error: "Der Status konnte nicht geändert werden." };
   }
   if (!updated || updated.length === 0) {
     return { error: "Diese Idee gehört nicht zu diesem geteilten Link." };

@@ -5,7 +5,7 @@ import { requireAdmin } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { removeUserGiftImages } from "@/lib/remove-user-gift-images";
 import { normalizeAccountId } from "@/lib/account-id";
-import { userErrorMessage } from "@/lib/user-error";
+import { DEFAULT_ERROR_MESSAGE } from "@/lib/user-error";
 
 const USERS_PER_PAGE = 200;
 
@@ -122,7 +122,7 @@ export async function deleteAccount(
   const { error } = await supabase.auth.admin.deleteUser(targetId);
 
   if (error) {
-    return { error: userErrorMessage(error.message) };
+    return { error: DEFAULT_ERROR_MESSAGE };
   }
 
   // Neue autorisierte Uploads sind ab dem Marker gesperrt. Ein Upload,

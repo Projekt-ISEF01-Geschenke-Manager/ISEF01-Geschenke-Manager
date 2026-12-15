@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { drawAssignments } from "@/lib/wichtel-draw";
-import { userErrorMessage } from "@/lib/user-error";
+import { DEFAULT_ERROR_MESSAGE } from "@/lib/user-error";
 
 // Admin-Server-Actions für die Organisator:in einer Wichtel-Gruppe
 // (eingeloggt, "/dashboard/wichteln/..."). Wichtiger Unterschied zu
@@ -120,7 +120,7 @@ export async function createGroup(
 
   if (groupError || !group) {
     return {
-      error: userErrorMessage(groupError?.message, "Gruppe konnte nicht angelegt werden."),
+      error: "Gruppe konnte nicht angelegt werden.",
       values,
     };
   }
@@ -136,7 +136,7 @@ export async function createGroup(
       );
 
     if (participantsError) {
-      return { error: userErrorMessage(participantsError.message), values };
+      return { error: DEFAULT_ERROR_MESSAGE, values };
     }
   }
 
@@ -332,7 +332,7 @@ export async function addParticipant(
     .insert({ group_id: groupId, name: trimmedName });
 
   if (error) {
-    return { error: userErrorMessage(error.message) };
+    return { error: DEFAULT_ERROR_MESSAGE };
   }
 
   revalidatePath(`/dashboard/wichteln/${groupId}`);
@@ -367,7 +367,7 @@ export async function removeParticipant(
     .eq("group_id", groupId);
 
   if (error) {
-    return { error: userErrorMessage(error.message) };
+    return { error: DEFAULT_ERROR_MESSAGE };
   }
 
   revalidatePath(`/dashboard/wichteln/${groupId}`);
@@ -432,7 +432,7 @@ export async function addExclusion(
   });
 
   if (error) {
-    return { error: userErrorMessage(error.message) };
+    return { error: DEFAULT_ERROR_MESSAGE };
   }
 
   revalidatePath(`/dashboard/wichteln/${groupId}`);
@@ -465,7 +465,7 @@ export async function removeExclusion(
     .eq("group_id", groupId);
 
   if (error) {
-    return { error: userErrorMessage(error.message) };
+    return { error: DEFAULT_ERROR_MESSAGE };
   }
 
   revalidatePath(`/dashboard/wichteln/${groupId}`);
@@ -529,7 +529,7 @@ export async function drawGroup(
     .eq("group_id", groupId);
 
   if (exclusionsError) {
-    return { error: userErrorMessage(exclusionsError.message) };
+    return { error: DEFAULT_ERROR_MESSAGE };
   }
 
   const exclusionPairs: Array<[string, string]> = (exclusionsData ?? []).map(
@@ -601,7 +601,7 @@ export async function drawGroup(
       .eq("id", groupId)
       .eq("drawn_at", drawnAtTimestamp);
 
-    return { error: userErrorMessage(assignmentsError.message) };
+    return { error: DEFAULT_ERROR_MESSAGE };
   }
 
   revalidatePath(`/dashboard/wichteln/${groupId}`);
@@ -667,7 +667,7 @@ export async function resetParticipantAccess(
     .eq("group_id", groupId);
 
   if (error) {
-    return { error: userErrorMessage(error.message) };
+    return { error: DEFAULT_ERROR_MESSAGE };
   }
 
   revalidatePath(`/dashboard/wichteln/${groupId}`);

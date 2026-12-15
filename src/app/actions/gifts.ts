@@ -11,7 +11,6 @@ import {
   giftImagePath,
 } from "@/lib/gift-image";
 import { fetchLinkPreview } from "@/lib/link-preview";
-import { userErrorMessage } from "@/lib/user-error";
 
 export type { GiftStatus };
 
@@ -85,7 +84,7 @@ export async function createGift(
   });
 
   if (error) {
-    return { error: userErrorMessage(error.message, "Die Idee konnte nicht gespeichert werden."), values };
+    return { error: "Die Idee konnte nicht gespeichert werden.", values };
   }
 
   revalidatePath("/dashboard", "layout");
@@ -175,7 +174,7 @@ export async function updateGift(
       .from(GIFT_IMAGE_BUCKET)
       .upload(path, image, { contentType: image.type, upsert: true });
     if (uploadError) {
-      return { error: userErrorMessage(uploadError.message, "Das Bild konnte nicht hochgeladen werden."), values };
+      return { error: "Das Bild konnte nicht hochgeladen werden.", values };
     }
 
     const {
@@ -195,7 +194,7 @@ export async function updateGift(
   const { error } = await supabase.from("gifts").update(update).eq("id", giftId);
 
   if (error) {
-    return { error: userErrorMessage(error.message, "Die Idee konnte nicht gespeichert werden."), values };
+    return { error: "Die Idee konnte nicht gespeichert werden.", values };
   }
 
   revalidatePath("/dashboard", "layout");
@@ -237,7 +236,7 @@ export async function deleteGift(
   const { error } = await supabase.from("gifts").delete().eq("id", giftId);
 
   if (error) {
-    return { error: userErrorMessage(error.message, "Die Idee konnte nicht gelöscht werden.") };
+    return { error: "Die Idee konnte nicht gelöscht werden." };
   }
 
   // Best-effort: Bild-Datei mitloeschen, falls vorhanden. Schlaegt das fehl
@@ -309,7 +308,7 @@ export async function addPastGift(
   });
 
   if (error) {
-    return { error: userErrorMessage(error.message, "Das frühere Geschenk konnte nicht gespeichert werden."), values };
+    return { error: "Das frühere Geschenk konnte nicht gespeichert werden.", values };
   }
 
   revalidatePath("/dashboard", "layout");

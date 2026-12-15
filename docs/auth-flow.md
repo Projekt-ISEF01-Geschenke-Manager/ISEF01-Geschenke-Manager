@@ -77,7 +77,7 @@ Das markiert die Seite als bewusst dynamisch/serverseitig gerendert. Gesetzt ist
 
 ## 5. Bekannte Einschränkung: E-Mail-Rate-Limits
 
-Supabase Auth begrenzt den E-Mail-Versand pro Projekt. Mit dem eingebauten Maildienst gilt ein enges Limit; bei eigenem SMTP wie Resend lässt sich das Supabase-Limit im Dashboard konfigurieren. Zusätzlich gelten die Limits des SMTP-Anbieters und die anwendungsseitigen Rate-Limits aus Abschnitt 3. Beim Testen kann auf der Registrierungsseite "email rate limit exceeded" erscheinen; das ist eine Folge des Versandlimits. Den aktuellen Produktionswert im Dashboard prüfen, siehe [Supabase Auth Rate Limits](https://supabase.com/docs/guides/auth/rate-limits). Relevant für:
+Supabase Auth begrenzt den E-Mail-Versand pro Projekt. Mit dem eingebauten Maildienst gilt ein enges Limit; bei eigenem SMTP wie Resend lässt sich das Supabase-Limit im Dashboard konfigurieren. Zusätzlich gelten die Limits des SMTP-Anbieters und die anwendungsseitigen Rate-Limits aus Abschnitt 3. Ist das Versandlimit erreicht, meldet die Registrierungsseite „Zu viele Anfragen“. In Supabase kann die technische Ursache als „email rate limit exceeded“ erscheinen. Den aktuellen Produktionswert im Dashboard prüfen, siehe [Supabase Auth Rate Limits](https://supabase.com/docs/guides/auth/rate-limits). Relevant für:
 
 - **Testen im Team:** Nicht in kurzer Folge viele Test-Accounts anlegen.
 - **Live-Demo/Video (MS 5):** Vorher einmal kurz testen, ob das Limit gerade nicht ausgeschöpft ist, oder einen bereits bestätigten Test-Account vorbereiten.
