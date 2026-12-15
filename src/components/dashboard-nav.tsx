@@ -127,11 +127,18 @@ export function DashboardNav() {
         aria-label="Hauptnavigation"
         className="tabbar surface fixed inset-x-4 z-40 rounded-full p-1.5 shadow-pop sm:hidden print:hidden"
       >
-        {/* Fuenf Eintraege seit dem Wichteln-Tab (vorher vier) - grid-cols-5
-            hier UND .tabbar-glider (globals.css, width: calc(100% / 5))
-            muessen bei einer weiteren Aenderung der Tab-Anzahl gemeinsam
-            angepasst werden. */}
-        <div className="relative grid grid-cols-5">
+        {/* Die Spaltenzahl kommt aus MOBILE_TABS.length (--tab-count): Grid
+            hier und .tabbar-glider (globals.css) lesen dieselbe Variable,
+            ein neuer Eintrag in TABS passt sich also von selbst an (#290). */}
+        <div
+          className="relative grid"
+          style={
+            {
+              "--tab-count": MOBILE_TABS.length,
+              gridTemplateColumns: "repeat(var(--tab-count), minmax(0, 1fr))",
+            } as React.CSSProperties
+          }
+        >
           {activeIndex >= 0 && (
             <span
               aria-hidden="true"
