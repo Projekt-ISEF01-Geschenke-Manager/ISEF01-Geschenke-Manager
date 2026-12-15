@@ -22,14 +22,15 @@ mindestens 4,5:1, in beiden Modi getrennt abgestimmt.
 ## Buttons (einheitlich, zentral in globals.css)
 `btn` + Variante `btn-primary | btn-secondary | btn-outline | btn-danger |
 btn-danger-outline`, optional `btn-sm`. Dazu `btn-success` als Zustand
-"erledigt" (Besorgt-Button, "Link kopiert"; Farbe aus `--success`). Ausnahmen mit
+"erledigt" (Farbe aus `--success`): dauerhaft bei „besorgt“, rund 2 Sekunden
+nach „Link kopiert“. Ausnahmen mit
 eigenen Hover-/Aktiv-Effekten: die runden Icon-Buttons im Header
 (`site-header.tsx`, `theme-toggle.tsx`, `palette-picker.tsx`, `active:scale-95`)
 und der Link-Chip `gift-link.tsx` (`hover:-translate-y-px`, mit
 `motion-reduce`-Ausnahme). Fuer alle anderen Buttons gilt: Hover (nur bei
 Zeigergeraeten), Aktiv
 (leichtes Eindruecken), Deaktiviert und sichtbarer Tastaturfokus sind fuer
-alle identisch; Uebergang 150 ms, `prefers-reduced-motion` wird beachtet.
+alle identisch; Uebergang 160 ms (`--ease` in `globals.css`), `prefers-reduced-motion` wird beachtet.
 
 ## Formularfelder und Hinweise
 Felder: `rounded-lg border border-input-border bg-input-bg` mit Fokusring.
@@ -81,7 +82,8 @@ Weihnachts-Uebersicht (`dashboard-overview.tsx`, `duration-500`, Breite).
   `start()` beim Absenden des Loeschens aufrufen - das Element schrumpft
   (Hoehe, Innen-/Aussenabstand, Randbreite), blendet aus und zieht den
   Listenabstand mit ein, damit nichts springt; `cancel()` bei Fehlschlag, dann
-  bleibt das Element wie vorher. Muster siehe `gift-item.tsx`/`person-card.tsx`.
+  bleibt das Element wie vorher. Muster siehe `gift-item.tsx` und
+  `occasion-list-item.tsx` (`person-card.tsx` nutzt den Hook nicht).
 - **Popups**: `Modal` (`src/components/modal.tsx`, HTML `<dialog>` + Klasse
   `app-dialog`) blendet beim Oeffnen/Schliessen ein/aus (Opacity + Skalierung,
   inkl. Backdrop). Meldungen laufen ueber `Toast` (`src/components/toast.tsx`,
@@ -94,16 +96,18 @@ Weihnachts-Uebersicht (`dashboard-overview.tsx`, `duration-500`, Breite).
 - **Formulare**: `form-stagger` auf dem Formular-Container staffelt das
   Einblenden der Kind-Elemente; `form-out` fuer das Abbrechen/Schliessen ohne
   Animation, wenn keine sinnvoll ist; `form-shake` auf Validierungsfehler;
-  `card-saved` kurz nach erfolgreichem Speichern. Muster siehe
-  `gift-item.tsx`/`person-card.tsx`.
+  `card-saved` kurz nach erfolgreichem Speichern. `form-shake` und
+  `card-saved` kommen bisher nur in `gift-item.tsx` vor, `person-card.tsx`
+  zeigt das Schliessen mit `form-out`.
 
 ## Skeletons
 `loading.tsx`-Dateien bauen den echten Seitenaufbau nach (keine generische
 Spinner-Seite) mit Bausteinen aus `src/components/skeleton.tsx`
 (`SkeletonRegion`, `Skeleton`, Karten in `.surface`). Platzhalter-Flaechen
 nutzen die Klassen `skeleton`/`skeleton-round` (schimmernder Verlauf per
-`::after`) und blenden beim Nachladen der echten Inhalte sanft aus
-(`skeleton-fade`). Kein `animate-pulse`.
+`::after`). Der Skeleton-Bereich selbst blendet beim Erscheinen sanft ein
+(`skeleton-fade`, 200 ms, in `SkeletonRegion`); ein Ausblenden beim
+Nachladen der echten Inhalte gibt es nicht. Kein `animate-pulse`.
 
 ## Navigation
 `DashboardNav` (`src/components/dashboard-nav.tsx`) zeigt die Dashboard-Bereiche
