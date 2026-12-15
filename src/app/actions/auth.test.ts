@@ -270,9 +270,12 @@ describe("resendConfirmation", () => {
 
     await resendConfirmation();
 
+    // #277: dieselbe Redirect-Option wie bei signUp. Der Test prüft den
+    // API-Aufruf, nicht den Inhalt der Supabase-E-Mail-Vorlage.
     expect(resendMock).toHaveBeenCalledWith({
       type: "signup",
       email: "jakob@example.com",
+      options: { emailRedirectTo: expect.stringMatching(/\/auth\/confirm$/) },
     });
     expect(redirectMock).not.toHaveBeenCalled();
   });

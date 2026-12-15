@@ -216,5 +216,12 @@ export async function resendConfirmation() {
     return;
   }
 
-  await supabase.auth.resend({ type: "signup", email: user.email });
+  // Dieselbe Redirect-Option wie bei signUp (#277). Nutzt die Vorlage
+  // {{ .SiteURL }}, bestimmt weiterhin die Projektkonfiguration den Link.
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+  await supabase.auth.resend({
+    type: "signup",
+    email: user.email,
+    options: { emailRedirectTo: `${siteUrl}/auth/confirm` },
+  });
 }
