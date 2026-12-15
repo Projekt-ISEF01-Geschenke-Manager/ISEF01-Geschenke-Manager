@@ -115,13 +115,13 @@ export async function deleteAccount(
 
   const images = await removeUserGiftImages(supabase, targetId);
   if (images.error) {
-    return { error: images.error };
+    return { error: "Die Bilder konnten nicht vollständig entfernt werden. Die Upload-Sperre bleibt aktiv. Bitte versuche die Kontolöschung erneut." };
   }
 
   const { error } = await supabase.auth.admin.deleteUser(targetId);
 
   if (error) {
-    return { error: error.message };
+    return { error: "Kontolöschung konnte nicht bestätigt werden. Falls das Konto weiterhin besteht, bleibt die Upload-Sperre aktiv. Bitte prüfe den Kontostand und versuche es gegebenenfalls erneut." };
   }
 
   // Neue autorisierte Uploads sind ab dem Marker gesperrt. Ein Upload,

@@ -107,7 +107,7 @@ describe("addGiftTask", () => {
 
     const result = await addGiftTask("gift-1", undefined, formData({ title: "Einpacken" }));
 
-    expect(result).toEqual({ error: "db down" });
+    expect(result).toEqual({ error: "Die Aufgabe konnte nicht gespeichert werden." });
     expect(revalidatePathMock).not.toHaveBeenCalled();
   });
 
@@ -154,7 +154,7 @@ describe("deleteGiftTask", () => {
 
     const result = await deleteGiftTask("task-1");
 
-    expect(result).toEqual({ error: "db down" });
+    expect(result).toEqual({ error: "Die Aufgabe konnte nicht gelöscht werden." });
     expect(revalidatePathMock).not.toHaveBeenCalled();
   });
 });

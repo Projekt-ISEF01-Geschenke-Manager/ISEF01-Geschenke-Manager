@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { checkAndRecordAttempt, releaseAttempt, RATE_LIMIT_MESSAGE } from "@/lib/rate-limit";
+import { userAuthErrorMessage } from "@/lib/user-error";
 
 // Server Actions sind als Endpunkte aufrufbar, nicht nur über das eigene
 // Formular - formData.get() kann daher null oder eine File liefern statt
@@ -110,8 +111,17 @@ export async function signup(
     },
   });
 
-  if (error) {
-    return { error: error.message, values };
+  // Ein bestehendes Konto darf nicht an der öffentlichen Antwort erkennbar sein.
+  // Aktuelle Auth-Codepfade und die exakte Meldung älterer Server gleich behandeln.
+  const alreadyRegistered =
+    error?.code === "user_already_exists" ||
+    error?.code === "email_exists" ||
+    (!error?.code && error?.message === "User already registered");
+  if (error && !alreadyRegistered) {
+    return {
+      error: userAuthErrorMessage(error.message, "Registrierung fehlgeschlagen. Bitte versuche es erneut."),
+      values,
+    };
   }
 
   redirect("/register/check-email");
@@ -196,7 +206,7 @@ export async function setNewPassword(
   const { error } = await supabase.auth.updateUser({ password });
 
   if (error) {
-    return { error: error.message };
+    return { error: userAuthErrorMessage(error.message, "Das Passwort konnte nicht geändert werden. Bitte versuche es erneut.") };
   }
 
   return { success: true };

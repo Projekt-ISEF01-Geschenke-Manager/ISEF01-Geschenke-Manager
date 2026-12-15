@@ -45,7 +45,7 @@ export async function addGiftTask(
   });
 
   if (error) {
-    return { error: error.message };
+    return { error: "Die Aufgabe konnte nicht gespeichert werden." };
   }
 
   revalidatePath("/dashboard", "layout");
@@ -73,7 +73,7 @@ export async function deleteGiftTask(
   const { error } = await supabase.from("gift_tasks").delete().eq("id", taskId);
 
   if (error) {
-    return { error: error.message };
+    return { error: "Die Aufgabe konnte nicht gelöscht werden." };
   }
 
   revalidatePath("/dashboard", "layout");

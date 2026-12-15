@@ -117,7 +117,7 @@ export async function createOccasion(
     .insert({ user_id: user.id, ...toOccasionRecord(parsed.data) });
 
   if (error) {
-    return { error: error.message, values: parsed.values };
+    return { error: "Der Anlass konnte nicht gespeichert werden.", values: parsed.values };
   }
 
   revalidatePath("/dashboard", "layout");
@@ -169,7 +169,7 @@ export async function updateOccasion(
     .eq("id", occasionId);
 
   if (error) {
-    return { error: error.message, values: parsed.values };
+    return { error: "Der Anlass konnte nicht gespeichert werden.", values: parsed.values };
   }
 
   revalidatePath("/dashboard", "layout");
@@ -206,7 +206,7 @@ export async function deleteOccasion(
   const { error } = await supabase.from("occasions").delete().eq("id", occasionId);
 
   if (error) {
-    return { error: error.message };
+    return { error: "Der Anlass konnte nicht gelöscht werden." };
   }
 
   revalidatePath("/dashboard", "layout");

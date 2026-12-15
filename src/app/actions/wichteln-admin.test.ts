@@ -1201,7 +1201,7 @@ describe("drawGroup", () => {
 
       const result = await drawGroup("group-1");
 
-      expect(result?.error).toBe("fk violation");
+      expect(result?.error).toBe("Das hat nicht geklappt. Bitte versuche es erneut.");
       // Erster update()-Aufruf ist die Sperre selbst (drawn_at: <Zeitstempel>).
       const lockTimestamp = serviceGroupsUpdateMock.mock.calls[0][0].drawn_at;
       expect(typeof lockTimestamp).toBe("string");

@@ -16,7 +16,7 @@ export async function updateReminderSettings(
       remind_christmas: formData.has("remindChristmas"),
     },
   });
-  if (error) return { error: error.message };
+  if (error) return { error: "Die Einstellungen konnten nicht gespeichert werden." };
   return { success: true };
 }
 

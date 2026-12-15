@@ -154,7 +154,7 @@ describe("deleteAccount", () => {
 
     const result = await deleteAccount(TARGET_ID);
 
-    expect(result?.error).toContain("kaputt");
+    expect(result?.error).toBe("Kontolöschung konnte nicht bestätigt werden. Falls das Konto weiterhin besteht, bleibt die Upload-Sperre aktiv. Bitte prüfe den Kontostand und versuche es gegebenenfalls erneut.");
     expect(removeImagesMock).toHaveBeenCalledTimes(1);
   });
 
@@ -188,13 +188,13 @@ describe("deleteAccount", () => {
   it("loescht das Konto nicht, wenn das Entfernen der Bilder fehlschlaegt", async () => {
     requireAdminMock.mockResolvedValue(adminResult());
     removeImagesMock.mockResolvedValueOnce({
-      error: "Bilder konnten nicht gelöscht werden.",
+      error: "storage backend detail",
     });
 
     const result = await deleteAccount(TARGET_ID);
 
     expect(deleteUserMock).not.toHaveBeenCalled();
-    expect(result).toEqual({ error: "Bilder konnten nicht gelöscht werden." });
+    expect(result).toEqual({ error: "Die Bilder konnten nicht vollständig entfernt werden. Die Upload-Sperre bleibt aktiv. Bitte versuche die Kontolöschung erneut." });
   });
 
   it.each(["", "/", "../other", "wrong", `${TARGET_ID}\n`, null, 123])("lehnt eine ungueltige Konto-ID ab: %s", async (id) => {

@@ -159,7 +159,7 @@ export async function createPerson(
     .insert({ user_id: user.id, ...toPersonRecord(parsed.data) });
 
   if (error) {
-    return { error: error.message, values: parsed.values };
+    return { error: "Die Person konnte nicht gespeichert werden.", values: parsed.values };
   }
 
   revalidatePath("/dashboard", "layout");
@@ -186,7 +186,7 @@ export async function updatePerson(
     .eq("id", personId);
 
   if (error) {
-    return { error: error.message, values: parsed.values };
+    return { error: "Die Person konnte nicht gespeichert werden.", values: parsed.values };
   }
 
   revalidatePath("/dashboard", "layout");
@@ -234,7 +234,7 @@ export async function deletePerson(
   const { error } = await supabase.from("people").delete().eq("id", personId);
 
   if (error) {
-    return { error: error.message };
+    return { error: "Die Person konnte nicht gelöscht werden." };
   }
 
   // Best-effort: Bild-Dateien der geloeschten Ideen mitraeumen. Schlaegt das

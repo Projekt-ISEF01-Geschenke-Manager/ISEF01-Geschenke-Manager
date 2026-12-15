@@ -138,7 +138,7 @@ describe("createGift", () => {
   it("gibt einen Supabase-Fehler weiter, statt die Übersicht zu aktualisieren", async () => {
     insertMock.mockResolvedValue({ error: { message: "db down" } });
     const result = await createGift(undefined, formData(validFields));
-    expect(result?.error).toBe("db down");
+    expect(result?.error).toBe("Die Idee konnte nicht gespeichert werden.");
     expect(revalidatePathMock).not.toHaveBeenCalled();
   });
 
@@ -351,7 +351,7 @@ describe("updateGift", () => {
   it("gibt einen Supabase-Fehler weiter, statt die Übersicht zu aktualisieren", async () => {
     updateMock.mockResolvedValue({ error: { message: "db down" } });
     const result = await updateGift("gift-1", undefined, formData(validFields));
-    expect(result?.error).toBe("db down");
+    expect(result?.error).toBe("Die Idee konnte nicht gespeichert werden.");
     expect(revalidatePathMock).not.toHaveBeenCalled();
   });
 
@@ -442,7 +442,7 @@ describe("updateGift", () => {
       undefined,
       formDataWithImage(validFields, makeImageFile(1024, "image/jpeg")),
     );
-    expect(result?.error).toBe("upload failed");
+    expect(result?.error).toBe("Das Bild konnte nicht hochgeladen werden.");
     expect(updateMock).not.toHaveBeenCalled();
   });
 
@@ -526,7 +526,7 @@ describe("deleteGift", () => {
 
     const result = await deleteGift("gift-1");
 
-    expect(result).toEqual({ error: "db down" });
+    expect(result).toEqual({ error: "Die Idee konnte nicht gelöscht werden." });
     expect(revalidatePathMock).not.toHaveBeenCalled();
   });
 
@@ -651,6 +651,6 @@ describe("addPastGift", () => {
       formData(validPastGiftFields),
     );
 
-    expect(result?.error).toBe("db down");
+    expect(result?.error).toBe("Das frühere Geschenk konnte nicht gespeichert werden.");
   });
 });

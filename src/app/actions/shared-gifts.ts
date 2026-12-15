@@ -119,7 +119,7 @@ export async function toggleGiftStatusViaSharedLink(
     .select("id");
 
   if (error) {
-    return { error: error.message };
+    return { error: "Der Status konnte nicht geändert werden." };
   }
   if (!updated || updated.length === 0) {
     return { error: "Diese Idee gehört nicht zu diesem geteilten Link." };

@@ -238,14 +238,23 @@ describe("signup", () => {
     expect(redirectMock).not.toHaveBeenCalled();
   });
 
-  it("gibt einen Supabase-Fehler weiter, z. B. bei bereits registrierter E-Mail", async () => {
-    signUpMock.mockResolvedValue({
-      error: { message: "User already registered" },
-    });
+  it.each([
+    { code: "user_already_exists", message: "provider detail" },
+    { code: "email_exists", message: "provider detail" },
+    { message: "User already registered" },
+  ])("zeigt bei Duplikaten dieselbe Bestätigungsseite wie bei Erfolg: %j", async (error) => {
+    signUpMock.mockResolvedValue({ error });
+
+    expect(await signup(undefined, formData(validFields))).toBeUndefined();
+    expect(redirectMock).toHaveBeenCalledWith("/register/check-email");
+  });
+
+  it("zeigt bei unerwarteten Supabase-Fehlern nur einen deutschen Rückfalltext", async () => {
+    signUpMock.mockResolvedValue({ error: { message: "database detail" } });
 
     const result = await signup(undefined, formData(validFields));
 
-    expect(result?.error).toBe("User already registered");
+    expect(result?.error).toBe("Registrierung fehlgeschlagen. Bitte versuche es erneut.");
     expect(redirectMock).not.toHaveBeenCalled();
   });
 });
@@ -410,7 +419,7 @@ describe("setNewPassword", () => {
       formData({ password: "neuesPasswort!1", passwordRepeat: "neuesPasswort!1" }),
     );
 
-    expect(result).toEqual({ error: "Auth session missing" });
+    expect(result).toEqual({ error: "Deine Sitzung ist abgelaufen. Bitte melde dich neu an." });
     expect(redirectMock).not.toHaveBeenCalled();
   });
 });

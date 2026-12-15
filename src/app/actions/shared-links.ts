@@ -36,7 +36,7 @@ export async function createSharedLink(
     .single();
 
   if (linkError || !link) {
-    return { error: linkError?.message ?? "Link konnte nicht erstellt werden." };
+    return { error: "Link konnte nicht erstellt werden." };
   }
 
   const { error: peopleError } = await supabase
@@ -47,7 +47,7 @@ export async function createSharedLink(
     // Ein Link ohne zugeordnete Personen waere nutzlos (zeigt niemanden) -
     // aufraeumen statt eine Karteileiche zu hinterlassen.
     await supabase.from("shared_links").delete().eq("id", link.id);
-    return { error: peopleError.message };
+    return { error: "Link konnte nicht erstellt werden." };
   }
 
   revalidatePath("/dashboard", "layout");
@@ -67,7 +67,7 @@ export async function deleteSharedLink(
   const { error } = await supabase.from("shared_links").delete().eq("id", linkId);
 
   if (error) {
-    return { error: error.message };
+    return { error: "Der Link konnte nicht widerrufen werden." };
   }
 
   revalidatePath("/dashboard", "layout");

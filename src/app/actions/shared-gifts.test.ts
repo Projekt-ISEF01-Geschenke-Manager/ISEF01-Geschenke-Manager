@@ -370,6 +370,6 @@ describe("toggleGiftStatusViaSharedLink", () => {
       formData(),
     );
 
-    expect(result).toEqual({ error: "db down" });
+    expect(result).toEqual({ error: "Der Status konnte nicht geändert werden." });
   });
 });

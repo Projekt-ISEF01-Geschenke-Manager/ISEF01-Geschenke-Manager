@@ -264,6 +264,6 @@ describe("deleteOccasion", () => {
   it("gibt die Fehlermeldung der Datenbank zurück, wenn das Löschen fehlschlägt", async () => {
     deleteEqMock.mockResolvedValue({ error: { message: "DB-Fehler" } });
     const state = await deleteOccasion("occ-1");
-    expect(state?.error).toBe("DB-Fehler");
+    expect(state?.error).toBe("Der Anlass konnte nicht gelöscht werden.");
   });
 });

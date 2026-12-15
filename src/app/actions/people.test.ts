@@ -191,7 +191,7 @@ describe("createPerson", () => {
     revalidatePathMock.mockClear();
     insertMock.mockResolvedValue({ error: { message: "db down" } });
     const result = await createPerson(undefined, formData(validFields));
-    expect(result?.error).toBe("db down");
+    expect(result?.error).toBe("Die Person konnte nicht gespeichert werden.");
     expect(revalidatePathMock).not.toHaveBeenCalled();
   });
 
@@ -249,7 +249,7 @@ describe("updatePerson", () => {
     revalidatePathMock.mockClear();
     updateMock.mockResolvedValue({ error: { message: "db down" } });
     const result = await updatePerson("person-42", undefined, formData(validFields));
-    expect(result?.error).toBe("db down");
+    expect(result?.error).toBe("Die Person konnte nicht gespeichert werden.");
     expect(revalidatePathMock).not.toHaveBeenCalled();
   });
 });
@@ -320,7 +320,7 @@ describe("deletePerson", () => {
 
     const result = await deletePerson("person-42");
 
-    expect(result).toEqual({ error: "db down" });
+    expect(result).toEqual({ error: "Die Person konnte nicht gelöscht werden." });
     expect(revalidatePathMock).not.toHaveBeenCalled();
   });
 

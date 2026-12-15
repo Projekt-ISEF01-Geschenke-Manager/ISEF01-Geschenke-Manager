@@ -30,7 +30,7 @@ describe("updateReminderSettings", () => {
   it("gibt einen Fehler zurück, wenn Supabase einen Fehler liefert", async () => {
     updateUserMock.mockResolvedValue({ error: { message: "kaputt" } });
     const result = await updateReminderSettings(undefined, new FormData());
-    expect(result?.error).toBe("kaputt");
+    expect(result?.error).toBe("Die Einstellungen konnten nicht gespeichert werden.");
   });
 });
 
