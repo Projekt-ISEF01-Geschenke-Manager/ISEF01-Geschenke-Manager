@@ -6,6 +6,7 @@ hier automatisch einen Eintrag mit PR-Titel und -Nummer. Kein manueller
 Schritt vor dem Merge nötig.
 
 ## 2026-12-15
+- Docs: surface und reveal gehören zusammen gesetzt (#319)
 - Fix: Header-Farben laufen über Design-Tokens (#316)
 - Fix: Fehlermeldungen blenden überall weich ein (#314)
 - Fix: Dashboard nennt keine falsche Uhrzeit für die Erinnerung mehr (#312)
