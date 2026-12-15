@@ -33,10 +33,10 @@ export function ConfirmDeleteModal({
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
-    if (!error) return;
+    if (isPending || !error) return;
     const dialog = dialogRef.current;
     if (dialog && !dialog.open) dialog.showModal();
-  }, [error]);
+  }, [error, isPending]);
 
   return (
     <>
@@ -50,7 +50,7 @@ export function ConfirmDeleteModal({
       </button>
       <Modal dialogRef={dialogRef} title={title}>
         <p className="text-sm">{message}</p>
-        {error && <p className="anim-in mt-2 text-xs text-danger">{error}</p>}
+        {error && <p role="alert" className="anim-in mt-2 text-xs text-danger">{error}</p>}
         <div className="mt-4 flex justify-end gap-3">
           <button
             type="button"

@@ -27,8 +27,8 @@ export function SharedLinkItem({
   // Schlaegt das Widerrufen fehl, kommt der Eintrag wieder zurueck.
   const error = state?.error;
   useEffect(() => {
-    if (error) cancelRemove();
-  }, [error, cancelRemove]);
+    if (!isPending && error) cancelRemove();
+  }, [error, isPending, cancelRemove]);
 
   function copyLink() {
     const url = `${window.location.origin}/teilen/${token}`;

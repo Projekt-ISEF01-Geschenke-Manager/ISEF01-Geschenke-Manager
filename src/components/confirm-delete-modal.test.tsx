@@ -86,6 +86,26 @@ describe("ConfirmDeleteModal", () => {
     expect(screen.getByText("Person konnte nicht gelöscht werden.")).not.toBeNull();
   });
 
+  it("zeigt denselben Fehler nach einem erneuten Versuch wieder an", () => {
+    const props = {
+      title: "Person löschen",
+      message: "Oma Erna wirklich löschen?",
+      formAction: vi.fn(),
+      error: "Person konnte nicht gelöscht werden.",
+    };
+    const { rerender } = render(<ConfirmDeleteModal {...props} isPending={false} />);
+    const dialog = screen.getByRole("dialog", { name: "Person löschen" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Löschen" }));
+    expect(dialog.hasAttribute("open")).toBe(false);
+
+    rerender(<ConfirmDeleteModal {...props} isPending />);
+    expect(dialog.hasAttribute("open")).toBe(false);
+    rerender(<ConfirmDeleteModal {...props} isPending={false} />);
+
+    expect(dialog.hasAttribute("open")).toBe(true);
+    expect(within(dialog).getByRole("alert").textContent).toBe(props.error);
+  });
+
   it("zeigt am Auslöser den Wartezustand", () => {
     setup({ isPending: true, pendingLabel: "Wird gelöscht …" });
 
