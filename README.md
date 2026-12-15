@@ -60,9 +60,10 @@ Vorausgesetzt sind Node.js 22 und ein Supabase-Projekt.
    `RESEND_API_KEY` und `RESEND_FROM_EMAIL` konfigurieren.
    `NEXT_PUBLIC_SITE_URL` ist die Basisadresse der App (lokal
    `http://localhost:3000`, in Produktion z. B. `https://gift-wise.de`, ohne
-   abschließenden Schrägstrich). Ohne sie fällt die App auf
-   `http://localhost:3000` zurück, und Bestätigungs- und Reset-Links in den
-   Mails zeigen dann in Produktion auf localhost.
+   abschließenden Schrägstrich). Ohne sie verwendet die App
+   `http://localhost:3000` für die an Supabase übergebenen Redirect-Ziele
+   und für App-Links in Erinnerungsmails. Die in Schritt 4 dokumentierten
+   Auth-Vorlagen verwenden hingegen die *Site URL* des Supabase-Projekts.
 3. Die SQL-Migrationen aus [`supabase/migrations/`](supabase/migrations/) in
    chronologischer Reihenfolge auf das Supabase-Projekt anwenden. Sie richten
    unter anderem die Tabellen, Zugriffsregeln und den Storage-Bucket
