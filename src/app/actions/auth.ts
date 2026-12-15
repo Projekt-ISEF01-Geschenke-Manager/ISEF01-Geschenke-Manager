@@ -216,5 +216,12 @@ export async function resendConfirmation() {
     return;
   }
 
-  await supabase.auth.resend({ type: "signup", email: user.email });
+  // Gleicher Rücksprung wie bei signUp (/auth/confirm), sonst landet der
+  // erneut gesendete Link auf der Site-URL aus dem Supabase-Dashboard (#277).
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+  await supabase.auth.resend({
+    type: "signup",
+    email: user.email,
+    options: { emailRedirectTo: `${siteUrl}/auth/confirm` },
+  });
 }

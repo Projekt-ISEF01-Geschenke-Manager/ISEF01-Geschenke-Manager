@@ -270,9 +270,12 @@ describe("resendConfirmation", () => {
 
     await resendConfirmation();
 
+    // #277: derselbe Rücksprung wie bei signUp, sonst nutzt Supabase die
+    // Site-URL aus dem Dashboard statt /auth/confirm.
     expect(resendMock).toHaveBeenCalledWith({
       type: "signup",
       email: "jakob@example.com",
+      options: { emailRedirectTo: expect.stringMatching(/\/auth\/confirm$/) },
     });
     expect(redirectMock).not.toHaveBeenCalled();
   });
