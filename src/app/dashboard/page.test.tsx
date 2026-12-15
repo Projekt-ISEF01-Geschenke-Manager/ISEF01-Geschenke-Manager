@@ -152,6 +152,31 @@ describe("DashboardPage", () => {
     },
   );
 
+  it.each([
+    [2027, 28],
+    [2028, 29],
+  ])("zeigt einen 29.02.-Geburtstag im Jahr %i am %i. Februar", async (year, day) => {
+    vi.setSystemTime(new Date(year, 1, 27));
+    peopleOrderMock.mockResolvedValue({
+      data: [{
+        id: "person-leap",
+        name: "Anna",
+        birthday_day: 29,
+        birthday_month: 2,
+        birthday_year: null,
+        interests: [],
+      }],
+    });
+    occasionsOrderMock.mockResolvedValue({ data: [] });
+    giftsSelectMock.mockResolvedValue({ data: [] });
+
+    render(await DashboardPage());
+
+    const entries = screen.getByText("Nächste Anlässe").nextElementSibling;
+    expect(entries?.textContent).toContain(`${day}.Feb`);
+    expect(entries?.textContent).toContain(day === 28 ? "Geburtstag · morgen" : "Geburtstag · in 2 Tagen");
+  });
+
   it("zeigt den Weihnachtsstatus nur, wenn es Weihnachts-Ideen gibt", async () => {
     peopleOrderMock.mockResolvedValue({
       data: [
