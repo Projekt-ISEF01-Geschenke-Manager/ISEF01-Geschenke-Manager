@@ -70,7 +70,8 @@ describe("AdminPage", () => {
     const element = await AdminPage();
     render(element);
 
-    expect(screen.getAllByText("Löschen")).toHaveLength(2);
+    // Das Bestätigungs-Popup ist geschlossen und zählt nicht mit.
+    expect(screen.getAllByRole("button", { name: "Löschen" })).toHaveLength(2);
   });
 
   it("zeigt eine Meldung, wenn kein Konto in der Liste ist", async () => {
