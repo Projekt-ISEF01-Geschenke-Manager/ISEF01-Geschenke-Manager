@@ -6,6 +6,7 @@ hier automatisch einen Eintrag mit PR-Titel und -Nummer. Kein manueller
 Schritt vor dem Merge nötig.
 
 ## 2026-12-15
+- Fix: Kopier- und Speicherfeedback verschwindet wieder automatisch (#325)
 - Fix: 29. Februar funktioniert auch in Nicht-Schaltjahren (#323)
 - Docs: Datenschutzerklärung beschreibt alle Datenflüsse (#322)
 - Docs: Anforderungen A1-A12 den Dateien zugeordnet (#321)
