@@ -112,7 +112,7 @@ export default async function DashboardPage() {
     hasEligibleWeihnachtenRecipient;
   const nextReminder = nextChristmasReminderDate(today);
   const nextReminderText = showNextReminder
-    ? `Nächste Erinnerung per E-Mail: ${nextReminder.day}. ${monthName(nextReminder.month)}, 8:00 Uhr`
+    ? `Nächste Erinnerung per E-Mail: ${nextReminder.day}. ${monthName(nextReminder.month)}, morgens`
     : null;
 
   for (const person of people ?? []) {
