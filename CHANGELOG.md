@@ -6,6 +6,7 @@ hier automatisch einen Eintrag mit PR-Titel und -Nummer. Kein manueller
 Schritt vor dem Merge nötig.
 
 ## 2026-12-15
+- Fix: Fehlermeldungen blenden überall weich ein (#314)
 - Fix: Dashboard nennt keine falsche Uhrzeit für die Erinnerung mehr (#312)
 - Fix: Zurücksetzen auf offen leert den Namen der besorgenden Person (#311)
 
