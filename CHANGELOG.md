@@ -6,6 +6,7 @@ hier automatisch einen Eintrag mit PR-Titel und -Nummer. Kein manueller
 Schritt vor dem Merge nötig.
 
 ## 2026-12-15
+- Docs: README nennt NEXT_PUBLIC_SITE_URL und die Schlüsselnamen (#330)
 - Fix: Suchfeld zeigt den Fokusring (#327)
 - Docs: Design-Dokument stimmt wieder mit dem Code überein (#335)
 - Chore: npm run lint ignoriert Werkzeugordner (#334)
