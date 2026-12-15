@@ -5,7 +5,6 @@ import { requireAdmin } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { removeUserGiftImages } from "@/lib/remove-user-gift-images";
 import { normalizeAccountId } from "@/lib/account-id";
-import { DEFAULT_ERROR_MESSAGE } from "@/lib/user-error";
 
 const USERS_PER_PAGE = 200;
 
@@ -116,13 +115,13 @@ export async function deleteAccount(
 
   const images = await removeUserGiftImages(supabase, targetId);
   if (images.error) {
-    return { error: images.error };
+    return { error: "Die Bilder konnten nicht vollständig entfernt werden. Die Upload-Sperre bleibt aktiv. Bitte versuche die Kontolöschung erneut." };
   }
 
   const { error } = await supabase.auth.admin.deleteUser(targetId);
 
   if (error) {
-    return { error: DEFAULT_ERROR_MESSAGE };
+    return { error: "Kontolöschung konnte nicht bestätigt werden. Falls das Konto weiterhin besteht, bleibt die Upload-Sperre aktiv. Bitte prüfe den Kontostand und versuche es gegebenenfalls erneut." };
   }
 
   // Neue autorisierte Uploads sind ab dem Marker gesperrt. Ein Upload,
