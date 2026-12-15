@@ -476,6 +476,17 @@ describe("setGiftStatus", () => {
     expect(revalidatePathMock).toHaveBeenCalledWith("/dashboard", "layout");
   });
 
+  it("leert beim Zurücksetzen auf 'idea' auch purchased_by (#267)", async () => {
+    updateMock.mockResolvedValue({ error: null });
+    await setGiftStatus("gift-1", "idea");
+    expect(updateMock).toHaveBeenCalledWith(
+      "gifts",
+      { status: "idea", purchased_by: null },
+      "id",
+      "gift-1",
+    );
+  });
+
   it("lehnt einen ungültigen Status ab, ohne die Datenbank anzufassen", async () => {
     await expect(
       // @ts-expect-error -- bewusst ungültiger Wert für den Test. "given"
