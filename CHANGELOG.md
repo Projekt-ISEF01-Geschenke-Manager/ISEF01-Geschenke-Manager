@@ -6,6 +6,7 @@ hier automatisch einen Eintrag mit PR-Titel und -Nummer. Kein manueller
 Schritt vor dem Merge nötig.
 
 ## 2026-12-15
+- Docs: Umsetzungspläne tragen den Status umgesetzt (#333)
 - Docs: README nennt die Grenzen bei Cron-Ausfall (#332)
 - Fix: Erneuter Bestätigungsversand nutzt dieselbe Redirect-Option (#328)
 - Docs: README nennt Einstellungen und Admin-Bereich (#331)
