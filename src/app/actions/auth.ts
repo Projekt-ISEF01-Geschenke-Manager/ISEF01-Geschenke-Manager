@@ -216,8 +216,8 @@ export async function resendConfirmation() {
     return;
   }
 
-  // Gleicher Rücksprung wie bei signUp (/auth/confirm), sonst landet der
-  // erneut gesendete Link auf der Site-URL aus dem Supabase-Dashboard (#277).
+  // Dieselbe Redirect-Option wie bei signUp (#277). Nutzt die Vorlage
+  // {{ .SiteURL }}, bestimmt weiterhin die Projektkonfiguration den Link.
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
   await supabase.auth.resend({
     type: "signup",
