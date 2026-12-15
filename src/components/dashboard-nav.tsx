@@ -30,24 +30,26 @@ const TABS: { key: string; href: string | null; label: string; Icon: LucideIcon 
 ];
 
 // Einstellungen: auf Desktop kein Haupt-Tab (eigenes Icon im Header,
-// siehe site-header.tsx), auf Mobile aber vierter Eintrag der unteren
+// siehe site-header.tsx), auf Mobile aber letzter Eintrag der unteren
 // Tabbar - deshalb eigene Konstante statt in TABS.
 const SETTINGS_TAB = { key: "einstellungen", href: "/dashboard/einstellungen", label: "Einstellungen", Icon: Settings };
 const MOBILE_TABS = [...TABS, SETTINGS_TAB];
 
 function activeKey(pathname: string) {
-  if (pathname === "/dashboard") return "uebersicht";
-  if (pathname.startsWith("/dashboard/gesamtliste")) return "gesamtliste";
-  if (pathname.startsWith("/dashboard/teilen")) return "teilen";
-  if (pathname.startsWith("/dashboard/wichteln")) return "wichteln";
-  if (pathname.startsWith("/dashboard/einstellungen")) return "einstellungen";
-  return null;
+  let best: { key: string; href: string } | null = null;
+  for (const { key, href } of MOBILE_TABS) {
+    if (!href) continue;
+    // Übersicht bleibt nur auf der Startseite des Dashboards aktiv.
+    const matches = pathname === href || (href !== "/dashboard" && pathname.startsWith(`${href}/`));
+    if (matches && (!best || href.length > best.href.length)) best = { key, href };
+  }
+  return best?.key ?? null;
 }
 
 export function DashboardNav() {
   const pathname = usePathname();
   const active = activeKey(pathname);
-  // Fuer die mobile Tabbar (4 Eintraege inkl. Einstellungen) - der Desktop-
+  // Fuer die mobile Tabbar (inkl. Einstellungen) - der Desktop-
   // nav-glider ermittelt seine Position stattdessen direkt per DOM
   // (aria-current), siehe place() unten.
   const activeIndex = MOBILE_TABS.findIndex((tab) => tab.key === active);
@@ -127,11 +129,18 @@ export function DashboardNav() {
         aria-label="Hauptnavigation"
         className="tabbar surface fixed inset-x-4 z-40 rounded-full p-1.5 shadow-pop sm:hidden print:hidden"
       >
-        {/* Fuenf Eintraege seit dem Wichteln-Tab (vorher vier) - grid-cols-5
-            hier UND .tabbar-glider (globals.css, width: calc(100% / 5))
-            muessen bei einer weiteren Aenderung der Tab-Anzahl gemeinsam
-            angepasst werden. */}
-        <div className="relative grid grid-cols-5">
+        {/* Die Spaltenzahl kommt aus MOBILE_TABS.length (--tab-count): Grid
+            hier und .tabbar-glider (globals.css) lesen dieselbe Variable,
+            ein neuer Eintrag in TABS passt sich also von selbst an (#290). */}
+        <div
+          className="relative grid"
+          style={
+            {
+              "--tab-count": MOBILE_TABS.length,
+              gridTemplateColumns: "repeat(var(--tab-count), minmax(0, 1fr))",
+            } as React.CSSProperties
+          }
+        >
           {activeIndex >= 0 && (
             <span
               aria-hidden="true"

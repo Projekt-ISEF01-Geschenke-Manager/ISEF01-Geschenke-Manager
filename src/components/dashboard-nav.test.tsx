@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 // DashboardNav ermittelt den aktiven Tab ueber usePathname() - fuer die
 // Tests wird der jeweils gewuenschte Pfad ueber diese veraenderbare
@@ -75,5 +77,43 @@ describe("DashboardNav", () => {
     for (const link of links) {
       expect(link.getAttribute("aria-current")).toBeNull();
     }
+  });
+  // #290: Die Spaltenzahl der mobilen Tabbar kam fest (grid-cols-5 und
+  // calc(100% / 5)) doppelt vor. Neue Tabs in TABS reichten deshalb nicht.
+  it("leitet die Spaltenzahl der mobilen Tabbar aus der Tab-Anzahl ab", () => {
+    pathname = "/dashboard";
+    const { container } = render(<DashboardNav />);
+
+    const grid = container.querySelector<HTMLElement>(".tabbar > div");
+    expect(grid).not.toBeNull();
+    const tabCount = container.querySelectorAll(".tabbar a, .tabbar [aria-disabled]").length;
+
+    expect(tabCount).toBeGreaterThan(0);
+    expect(grid!.style.getPropertyValue("--tab-count")).toBe(String(tabCount));
+    expect(grid!.style.gridTemplateColumns).toBe("repeat(var(--tab-count), minmax(0, 1fr))");
+    expect(grid!.className).not.toMatch(/grid-cols-\d/);
+  });
+
+  it("positioniert die mobile Markierung unter dem aktiven Tab", () => {
+    pathname = "/dashboard/einstellungen";
+    const { container } = render(<DashboardNav />);
+    const tabs = Array.from(container.querySelectorAll(".tabbar a, .tabbar [aria-disabled]"));
+    const index = tabs.findIndex((tab) => tab.getAttribute("aria-current") === "page");
+    expect(index).toBeGreaterThanOrEqual(0);
+    expect(container.querySelector<HTMLElement>(".tabbar-glider")?.style.getPropertyValue("--tab-index")).toBe(String(index));
+  });
+
+  it("markiert keine Route mit nur ähnlich beginnendem Pfad als aktiv", () => {
+    pathname = "/dashboard/wichteln-extra";
+    const { container } = render(<DashboardNav />);
+    expect(container.querySelector('[aria-current="page"]')).toBeNull();
+    expect(container.querySelector(".tabbar-glider")).toBeNull();
+  });
+
+  it("die Breite der gleitenden Markierung hängt an --tab-count statt an einer festen Zahl", () => {
+    const css = readFileSync(join(__dirname, "../app/globals.css"), "utf8");
+    const glider = css.match(/\.tabbar-glider\s*\{[^}]*\}/)?.[0] ?? "";
+
+    expect(glider).toContain("width: calc(100% / var(--tab-count))");
   });
 });
