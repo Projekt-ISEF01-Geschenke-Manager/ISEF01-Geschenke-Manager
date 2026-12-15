@@ -6,6 +6,7 @@ hier automatisch einen Eintrag mit PR-Titel und -Nummer. Kein manueller
 Schritt vor dem Merge nötig.
 
 ## 2026-12-15
+- Docs: Design-Dokument stimmt wieder mit dem Code überein (#335)
 - Chore: npm run lint ignoriert Werkzeugordner (#334)
 - Fix: Mobile Dashboard-Tabs lesbar und zentriert halten (#326)
 - Fix: Kopier- und Speicherfeedback verschwindet wieder automatisch (#325)
