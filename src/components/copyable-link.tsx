@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
+import { useCopyFeedback } from "@/lib/use-copy-feedback";
 import { Check, Copy } from "lucide-react";
 
 // window.location.origin aendert sich zur Laufzeit nicht - kein Abo noetig.
@@ -26,18 +27,10 @@ export function CopyableLink({
     () => window.location.origin,
     () => "",
   );
-  const [copied, setCopied] = useState(false);
+  const { copied, copy } = useCopyFeedback();
 
   function copyLink() {
-    const url = `${window.location.origin}${path}`;
-    navigator.clipboard
-      .writeText(url)
-      .then(() => {
-        setCopied(true);
-      })
-      .catch(() => {
-        setCopied(false);
-      });
+    void copy(`${window.location.origin}${path}`);
   }
 
   return (
