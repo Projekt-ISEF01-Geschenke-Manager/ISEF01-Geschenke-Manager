@@ -20,7 +20,7 @@ Der MVP (IM-4.1) ist umgesetzt. [Die Zuordnung A1–A12](docs/anforderungen.md) 
 | Erinnerungen | Die Geburtstagsmail listet am Monatsersten die Geburtstage des nächsten Monats mit bereits erfassten Ideen. Die Weihnachtsmail zeigt am 1. November, 1. Dezember und 15. Dezember den Kaufstatus je eingeplanter Person. Beide Mailtypen lassen sich getrennt schalten und einzelne Personen ausnehmen. |
 | Darstellung | Mobile und Desktop-Ansicht mit sechs Farbpaletten, Hell- und Dunkelmodus sowie reduzierbaren Animationen. |
 | Einstellungen | Unter „Einstellungen“ lassen sich Geburtstags- und Weihnachtserinnerungen getrennt ein- und ausschalten sowie Farbpalette, Hell-/Dunkelmodus und reduzierte Animationen wählen. |
-| Admin | Ein Konto mit `app_metadata.is_admin` sieht unter `/admin` alle Konten mit E-Mail, Registrierungsdatum und Bestätigungsstatus und kann Konten löschen. Personen, Ideen und Geschenke der Nutzer:innen zeigt der Bereich nicht ([Spec](docs/superpowers/specs/2026-11-24-admin-account-design.md)). |
+| Admin | Ein Konto mit `app_metadata.is_admin` sieht unter `/admin` die Konten (außer markierten Testkonten) mit E-Mail, Registrierungsdatum und Bestätigungsstatus. Admins können andere Konten einschließlich ihrer hochgeladenen Geschenkbilder löschen. Personen, Ideen und Geschenke der Nutzer:innen zeigt der Bereich nicht ([Spec](docs/superpowers/specs/2026-11-24-admin-account-design.md)). |
 | Rechtliches | Das [Impressum](https://gift-wise.de/impressum) nennt Anbieter und Kontakt. Die [Datenschutzerklärung](https://gift-wise.de/datenschutz) beschreibt die aktuellen Funktionen, Dienstleister und Datenübermittlungen. |
 
 ### Für die Abgabe noch offen
