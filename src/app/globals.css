@@ -24,6 +24,8 @@
   --on-header: #ffffff;
   --on-header-btn-border: rgba(255, 255, 255, 0.7);
   --on-header-btn-bg: rgb(0 0 0 / 0.16);
+  --on-header-hover: rgb(0 0 0 / 0.1);
+  --on-header-glider: rgb(0 0 0 / 0.22);
   --switch-track-bg: rgba(255, 255, 255, 0.2);
   --switch-thumb: #ffffff;
   --switch-thumb-shadow: rgba(0, 0, 0, 0.25);
@@ -489,6 +491,7 @@
   --color-on-header: var(--on-header);
   --color-on-header-btn-border: var(--on-header-btn-border);
   --color-on-header-btn-bg: var(--on-header-btn-bg);
+  --color-on-header-hover: var(--on-header-hover);
   --color-switch-track-bg: var(--switch-track-bg);
   --color-switch-thumb: var(--switch-thumb);
   --color-switch-thumb-icon: var(--switch-thumb-icon);
@@ -977,7 +980,7 @@ body {
   left: 0;
   height: 100%;
   border-radius: 9999px;
-  background: rgb(0 0 0 / 0.22);
+  background: var(--on-header-glider);
   opacity: 0;
   pointer-events: none;
 }
