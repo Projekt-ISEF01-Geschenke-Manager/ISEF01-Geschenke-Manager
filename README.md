@@ -6,9 +6,7 @@ Geschenkideen übers Jahr sammeln, vor dem Geburtstag wiederfinden und mit der F
 
 ## Projektstand
 
-Der MVP (IM-4.1) ist umgesetzt. Von den zwölf Anforderungen für Thema E
-„Geschenke-Manager“ im ISEF01-Projektbericht sind **alle zwölf im Code
-abgedeckt**. Stand vom 13. Dezember 2026.
+Der MVP (IM-4.1) ist umgesetzt. [Die Zuordnung A1–A12](docs/anforderungen.md) zeigt den Stand im Code und bekannte Abweichungen von den GitHub-Issues. Der Originalwortlaut des ISEF01-Projektberichts liegt nicht im Repo; eine vollständige Anforderungsabdeckung ist damit nicht bestätigt. Stand vom 13. Dezember 2026.
 
 ### ✅ Umgesetzt in `main`
 
