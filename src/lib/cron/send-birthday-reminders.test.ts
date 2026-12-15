@@ -193,6 +193,32 @@ describe("sendBirthdayReminders", () => {
     expect(call.html).not.toContain("Schon verschenktes Buch");
   });
 
+  it("zeigt einen 29.02.-Geburtstag im Nicht-Schaltjahr als 28. Februar (#268)", async () => {
+    listUsersMock
+      .mockResolvedValueOnce({ data: { users: [confirmedUser()] }, error: null })
+      .mockResolvedValueOnce({ data: { users: [] }, error: null });
+    queuePeople([{ id: "p1", name: "Schaltjahr-Kind", birthday_day: 29 }]);
+    queueGifts([]);
+
+    await sendBirthdayReminders(new Date(2027, 0, 1)); // 01.01.2027, Ziel: Februar 2027
+
+    const html = sendEmailMock.mock.calls[0][0].html as string;
+    expect(html).toContain("28. Februar");
+    expect(html).not.toContain("29. Februar");
+  });
+
+  it("zeigt einen 29.02.-Geburtstag im Schaltjahr als 29. Februar (#268)", async () => {
+    listUsersMock
+      .mockResolvedValueOnce({ data: { users: [confirmedUser()] }, error: null })
+      .mockResolvedValueOnce({ data: { users: [] }, error: null });
+    queuePeople([{ id: "p1", name: "Schaltjahr-Kind", birthday_day: 29 }]);
+    queueGifts([]);
+
+    await sendBirthdayReminders(new Date(2028, 0, 1)); // 01.01.2028, Ziel: Februar 2028
+
+    expect(sendEmailMock.mock.calls[0][0].html as string).toContain("29. Februar");
+  });
+
   it("maskiert HTML in Personennamen und Ideentiteln", async () => {
     listUsersMock
       .mockResolvedValueOnce({ data: { users: [confirmedUser()] }, error: null })

@@ -38,19 +38,34 @@ export function nextChristmasReminderDate(from: Date): { day: number; month: num
   return { day: best!.getDate(), month: best!.getMonth() + 1 };
 }
 
+export function isLeapYear(year: number): boolean {
+  return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+}
+
+// Der 29.02. ist als Geburtstag und eigener Anlass erlaubt (people.ts,
+// Migration), existiert aber nur in Schaltjahren. Ohne diese Abbildung
+// wuerde new Date(2027, 1, 29) zum 1. Maerz, und ein Vergleich mit dem Tag
+// 29 koennte in Nicht-Schaltjahren nie treffen (#268). Einheitliche
+// Regel fuer alle Funktionen: in Nicht-Schaltjahren gilt der 28.02.
+export function effectiveDay(year: number, month: number, day: number): number {
+  return month === 2 && day === 29 && !isLeapYear(year) ? 28 : day;
+}
+
 // Naechstes Vorkommen eines Tag/Monat-Datums (Geburtstag, Weihnachten) ab
 // "from", in ganzen Tagen. Liegt der Tag dieses Jahr schon in der
-// Vergangenheit, wird das naechste Jahr genommen.
+// Vergangenheit, wird das naechste Jahr genommen. Der 29.02. faellt in
+// Nicht-Schaltjahren auf den 28.02. (effectiveDay).
 export function daysUntilNextOccurrence(
   day: number,
   month: number,
   from: Date,
 ): number {
   const today = new Date(from.getFullYear(), from.getMonth(), from.getDate());
-  let next = new Date(today.getFullYear(), month - 1, day);
+  const year = today.getFullYear();
+  let next = new Date(year, month - 1, effectiveDay(year, month, day));
 
   if (next < today) {
-    next = new Date(today.getFullYear() + 1, month - 1, day);
+    next = new Date(year + 1, month - 1, effectiveDay(year + 1, month, day));
   }
 
   const msPerDay = 24 * 60 * 60 * 1000;
@@ -78,7 +93,10 @@ export function findRecentOccurrence(
 ): Date | null {
   for (let i = 1; i <= windowDays; i++) {
     const past = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
-    if (past.getDate() === day && past.getMonth() + 1 === month) {
+    if (
+      past.getMonth() + 1 === month &&
+      past.getDate() === effectiveDay(past.getFullYear(), month, day)
+    ) {
       return past;
     }
   }

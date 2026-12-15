@@ -124,10 +124,16 @@ export default async function DashboardPage() {
     );
     if (daysUntil > UPCOMING_WINDOW_DAYS) continue;
 
+    // Das Datum im Chip muss dasselbe sein wie das Ziel des Countdowns.
+    const birthdayDate = new Date(
+      today.getFullYear(),
+      today.getMonth(),
+      today.getDate() + daysUntil,
+    );
     const ideaCount = ideaCounts.get(person.id) ?? 0;
     upcoming.push({
       key: `birthday-${person.id}`,
-      day: person.birthday_day,
+      day: birthdayDate.getDate(),
       month: person.birthday_month,
       daysUntil,
       title: person.name,
