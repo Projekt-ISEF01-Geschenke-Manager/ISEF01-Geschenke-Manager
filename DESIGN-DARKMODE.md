@@ -58,7 +58,9 @@ auf ~0; einzelne Hooks pruefen das zusaetzlich selbst ueber `canAnimate()`,
   Elemente blenden beim Hereinscrollen ein (Opacity + leichter Versatz nach
   oben), leicht gestaffelt ueber einen `IntersectionObserver`; neu eingefuegte
   Elemente (Routenwechsel, Listen) werden per `MutationObserver` nachtraeglich
-  erfasst. Alle `surface`-Elemente haben die Klasse bereits. Nur aktiv mit
+  erfasst. `surface` bringt die Klasse nicht von selbst mit: `surface reveal` zusammen
+  setzen. Ausnahmen sind Skeletons (`loading.tsx`, `skeleton.tsx`, sie sollen
+  sofort stehen) und die feste mobile Tabbar. Nur aktiv mit
   `html.reveal-ready` (Inline-Script in `layout.tsx`, nicht bei Reduced
   Motion/ohne JS - dann bleibt alles sofort sichtbar).
 - **Entfernen aus Listen** (`useRemoveAnimation`, `src/lib/use-remove-animation.ts`):
