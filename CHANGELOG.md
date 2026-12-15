@@ -6,6 +6,7 @@ hier automatisch einen Eintrag mit PR-Titel und -Nummer. Kein manueller
 Schritt vor dem Merge nötig.
 
 ## 2026-12-15
+- Docs: Seiten ohne loading.tsx als Ausnahmen genannt (#337)
 - Docs: btn-success und Header-Buttons als Ausnahmen dokumentiert (#336)
 - Docs: Umsetzungspläne tragen den Status umgesetzt (#333)
 - Docs: README nennt die Grenzen bei Cron-Ausfall (#332)
