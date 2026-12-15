@@ -1023,6 +1023,36 @@ describe("drawGroup", () => {
   );
 
   it(
+    "erklärt bei genau 3 Teilnehmenden mit Ausschluss, dass das nie lösbar ist (#271)",
+    async () => {
+      requireUserMock.mockResolvedValue(authResult());
+      authGroupsSingleResultMock.mockResolvedValue({
+        data: { id: "group-1", drawn_at: null },
+        error: null,
+      });
+      participantsListResultMock.mockResolvedValue({
+        data: [
+          { id: "p-1", claim_token: "t-1" },
+          { id: "p-2", claim_token: "t-2" },
+          { id: "p-3", claim_token: "t-3" },
+        ],
+        error: null,
+      });
+      exclusionsListResultMock.mockResolvedValue({
+        data: [{ id: "e-1", participant_a_id: "p-1", participant_b_id: "p-2" }],
+        error: null,
+      });
+      drawAssignmentsMock.mockReturnValue(null);
+
+      const result = await drawGroup("group-1");
+
+      expect(result?.error).toMatch(/genau 3/);
+      expect(result?.error).toMatch(/Ausschluss/);
+      expect(serviceGroupsUpdateMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it(
     "lehnt ab, wenn die atomare Sperre keinen Treffer liefert (Doppelklick/Race), " +
       "ohne einen Insert in wichtel_assignments",
     async () => {

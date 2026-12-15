@@ -477,6 +477,10 @@ const NOT_ENOUGH_PARTICIPANTS_ERROR =
 const ALREADY_DRAWN_ERROR = "Diese Gruppe wurde schon ausgelost.";
 const UNSOLVABLE_EXCLUSIONS_ERROR =
   "Mit diesen Ausschlüssen nicht lösbar, bitte Ausschlüsse reduzieren.";
+// Bei genau 3 Personen gibt es nur zwei mögliche Ringe (A→B→C→A und
+// A→C→B→A); schon ein einziges Ausschlusspaar zerstört beide (#271).
+const UNSOLVABLE_THREE_ERROR =
+  "Bei genau 3 Teilnehmer:innen ist jeder Ausschluss unlösbar. Entferne den Ausschluss oder lade mindestens eine weitere Person ein.";
 
 export async function drawGroup(
   groupId: string,
@@ -533,7 +537,12 @@ export async function drawGroup(
 
   const assignments = drawAssignments(confirmedParticipantIds, exclusionPairs);
   if (!assignments) {
-    return { error: UNSOLVABLE_EXCLUSIONS_ERROR };
+    return {
+      error:
+        confirmedParticipantIds.length === MIN_PARTICIPANTS_FOR_DRAW && exclusionPairs.length > 0
+          ? UNSOLVABLE_THREE_ERROR
+          : UNSOLVABLE_EXCLUSIONS_ERROR,
+    };
   }
 
   // Atomare Sperre, genau wie claimParticipant (wichteln-public.ts):
