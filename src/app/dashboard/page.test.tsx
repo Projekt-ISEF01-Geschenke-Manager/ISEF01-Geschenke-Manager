@@ -252,7 +252,7 @@ describe("DashboardPage", () => {
     render(element);
 
     expect(
-      screen.getByText("Nächste Erinnerung per E-Mail: 1. November, 8:00 Uhr"),
+      screen.getByText("Nächste Erinnerung per E-Mail: 1. November, morgens"),
     ).not.toBeNull();
   });
 
