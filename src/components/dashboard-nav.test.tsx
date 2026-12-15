@@ -94,6 +94,22 @@ describe("DashboardNav", () => {
     expect(grid!.className).not.toMatch(/grid-cols-\d/);
   });
 
+  it("nutzt kurze, zentrierte Mobile-Labels mit vollständigen zugänglichen Namen", () => {
+    pathname = "/dashboard/teilen";
+    const { container } = render(<DashboardNav />);
+    const links = Array.from(container.querySelectorAll(".tabbar a"));
+    expect(links.map((link) => link.textContent)).toEqual([
+      "Übersicht", "Liste", "Links", "Wichteln", "Optionen",
+    ]);
+    const active = container.querySelector(".tabbar a[aria-current='page']");
+    expect(active?.getAttribute("aria-label")).toBe("Geteilte Links");
+    for (const link of links) {
+      expect(link.classList.contains("text-center")).toBe(true);
+      expect(link.classList.contains("min-h-14")).toBe(true);
+      expect(link.querySelector("span")?.classList.contains("wrap-anywhere")).toBe(true);
+    }
+  });
+
   it("positioniert die mobile Markierung unter dem aktiven Tab", () => {
     pathname = "/dashboard/einstellungen";
     const { container } = render(<DashboardNav />);
