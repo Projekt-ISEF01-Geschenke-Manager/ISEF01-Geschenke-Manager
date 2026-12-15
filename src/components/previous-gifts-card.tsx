@@ -135,7 +135,7 @@ export function PreviousGiftsCard({
             />
           </label>
           {state?.error && (
-            <p className="text-xs text-danger">
+            <p className="anim-in text-xs text-danger">
               {state.error}
             </p>
           )}

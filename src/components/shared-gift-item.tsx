@@ -124,7 +124,7 @@ export function SharedGiftItem({
             </div>
           )}
           {!isPurchased && state?.error && (
-            <p className="mt-1.5 text-xs text-danger">
+            <p className="anim-in mt-1.5 text-xs text-danger">
               {state.error}
             </p>
           )}
@@ -147,7 +147,7 @@ export function SharedGiftItem({
             Damit andere sehen, wer „{gift.title}“ schon besorgt hat.
           </p>
           {state?.error && (
-            <p className="mt-2 text-xs text-danger">
+            <p className="anim-in mt-2 text-xs text-danger">
               {state.error}
             </p>
           )}

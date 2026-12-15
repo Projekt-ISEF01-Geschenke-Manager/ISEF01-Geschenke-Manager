@@ -17,7 +17,7 @@ export function RegisterForm() {
       </p>
 
       {state?.error && (
-        <p className="mt-3 rounded-lg border border-danger-line bg-danger-bg px-3 py-2 text-sm text-danger">
+        <p className="anim-in mt-3 rounded-lg border border-danger-line bg-danger-bg px-3 py-2 text-sm text-danger">
           {state.error}
         </p>
       )}
