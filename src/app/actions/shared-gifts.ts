@@ -61,7 +61,7 @@ export async function toggleGiftStatusViaSharedLink(
 
   const { data: link } = await supabase
     .from("shared_links")
-    .select("shared_link_people(person_id)")
+    .select("user_id, shared_link_people(person_id)")
     .eq("token", token)
     .single();
 
@@ -69,16 +69,20 @@ export async function toggleGiftStatusViaSharedLink(
     return { error: "Dieser Link ist nicht mehr gültig." };
   }
 
-  const allowedPersonIds = new Set(
-    (
-      link.shared_link_people as unknown as { person_id: string }[]
-    ).map((entry) => entry.person_id),
-  );
+  const allowedPersonIds = (
+    link.shared_link_people as unknown as { person_id: string }[]
+  ).map((entry) => entry.person_id);
+  if (allowedPersonIds.length === 0) {
+    return { error: "Diese Idee gehört nicht zu diesem geteilten Link." };
+  }
 
   const { data: gift } = await supabase
     .from("gifts")
     .select("id, person_id, status")
     .eq("id", giftId)
+    .eq("user_id", link.user_id)
+    .in("person_id", allowedPersonIds)
+    .in("status", ACTIVE_GIFT_STATUSES)
     .single();
 
   // Nur Ideen umschalten, die tatsaechlich zu einer ueber DIESEN Token
@@ -90,7 +94,7 @@ export async function toggleGiftStatusViaSharedLink(
   // werden.
   if (
     !gift ||
-    !allowedPersonIds.has(gift.person_id) ||
+    !allowedPersonIds.includes(gift.person_id) ||
     !ACTIVE_GIFT_STATUSES.includes(gift.status as (typeof ACTIVE_GIFT_STATUSES)[number])
   ) {
     return { error: "Diese Idee gehört nicht zu diesem geteilten Link." };
@@ -99,8 +103,9 @@ export async function toggleGiftStatusViaSharedLink(
   // Beim Zuruecksetzen auf "idea" (nicht mehr besorgt) auch den Namen
   // wieder leeren - sonst stuende nach einem Rueckgaengig noch der alte
   // Name bei einer wieder offenen Idee.
-  // Statusfilter auch im Update (nicht nur beim Lesen oben): wird das
-  // Geschenk zwischendurch auf "given" gesetzt, trifft das Update keine Zeile.
+  // Dieselben Rechte- und Statusfilter im Update erneut prüfen: hat sich
+  // die Zuordnung oder der Status zwischenzeitlich geändert, bleibt die
+  // Idee unverändert, wenn sie nicht mehr im freigegebenen Bereich liegt.
   const { data: updated, error } = await supabase
     .from("gifts")
     .update({
@@ -108,6 +113,8 @@ export async function toggleGiftStatusViaSharedLink(
       purchased_by: nextStatus === "purchased" ? trimmedName : null,
     })
     .eq("id", giftId)
+    .eq("user_id", link.user_id)
+    .in("person_id", allowedPersonIds)
     .in("status", ACTIVE_GIFT_STATUSES)
     .select("id");
 
