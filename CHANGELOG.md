@@ -6,6 +6,7 @@ hier automatisch einen Eintrag mit PR-Titel und -Nummer. Kein manueller
 Schritt vor dem Merge nötig.
 
 ## 2026-12-15
+- Fix: Geteilte Seite zeigt nur Ideen des Link-Besitzers (#310)
 - Fix: Wichtel-Auslosung meldet „nicht lösbar“ nur noch, wenn es stimmt (#324)
 - Docs: surface und reveal gehören zusammen gesetzt (#319)
 - Fix: Header-Farben laufen über Design-Tokens (#316)
