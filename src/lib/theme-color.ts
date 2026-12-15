@@ -10,7 +10,7 @@ export const DEFAULT_PALETTE: PaletteId = "klassisch";
 
 export const THEME_COLORS: Record<PaletteId, { light: string; dark: string }> = {
   rose: { light: "#7a4a58", dark: "#2a1b21" },
-  klassisch: { light: "#a57878", dark: "#a57878" },
+  klassisch: { light: "#8f6465", dark: "#8f6465" },
   beere: { light: "#7d1a4a", dark: "#24141c" },
   ozean: { light: "#1d4f7c", dark: "#14212e" },
   salbei: { light: "#2a5d41", dark: "#15241b" },
