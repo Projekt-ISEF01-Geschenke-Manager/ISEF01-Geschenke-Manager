@@ -37,7 +37,7 @@ export function DeletePersonButton({
       }}
     >
       {state?.error && (
-        <p className="mb-1 text-xs text-danger">
+        <p className="anim-in mb-1 text-xs text-danger">
           {state.error}
         </p>
       )}

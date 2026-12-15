@@ -28,7 +28,7 @@ export function DeleteAccountButton({
         }
       }}
     >
-      {state?.error && <p className="mb-1 text-xs text-danger">{state.error}</p>}
+      {state?.error && <p className="anim-in mb-1 text-xs text-danger">{state.error}</p>}
       <button type="submit" disabled={isPending} className="btn btn-danger-outline btn-sm">
         {isPending ? "Wird gelöscht …" : "Löschen"}
       </button>

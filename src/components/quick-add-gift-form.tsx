@@ -86,7 +86,7 @@ export function QuickAddGiftForm({
         </button>
       </form>
       {state?.error ? (
-        <p className="mt-1 text-xs text-danger">
+        <p className="anim-in mt-1 text-xs text-danger">
           {state.error}
         </p>
       ) : (

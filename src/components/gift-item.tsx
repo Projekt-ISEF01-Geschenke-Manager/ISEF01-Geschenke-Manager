@@ -321,7 +321,7 @@ export function GiftItem({
       <Modal dialogRef={deleteDialogRef} title="Idee löschen">
         <p className="text-sm">„{gift.title}“ wirklich löschen?</p>
         {deleteState?.error && (
-          <p className="mt-2 text-xs text-danger">
+          <p className="anim-in mt-2 text-xs text-danger">
             {deleteState.error}
           </p>
         )}
