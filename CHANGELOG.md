@@ -5,6 +5,9 @@ ergänzt der Workflow [`.github/workflows/changelog.yml`](.github/workflows/chan
 hier automatisch einen Eintrag mit PR-Titel und -Nummer. Kein manueller
 Schritt vor dem Merge nötig.
 
+## 2026-12-15
+- Fix: Zurücksetzen auf offen leert den Namen der besorgenden Person (#311)
+
 ## 2026-12-13
 - Docs: README beschreibt die nötige Supabase-Auth-Konfiguration (#309)
 - Docs: auth-flow.md an Code und Resend-Absender angeglichen (#308)
