@@ -1,5 +1,7 @@
 # Automatische Link-Vorschau Implementation Plan
 
+> **Status: Funktion im Code umgesetzt.** Dieser historische Plan dokumentiert den damaligen Entwurf. Die Umsetzung kann in Details abweichen; die Checkboxen sind nicht nachgepflegt und belegen keine Tests, Abnahme oder Bereitstellung. Maßgeblich ist der aktuelle Code.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Hat eine Idee einen Link aber kein eigenes Bild, wird automatisch ein Vorschaubild von der verlinkten Seite angezeigt (`og:image`-Meta-Tag), ohne das Bild selbst herunterzuladen oder zu kopieren (Issue #223, Erweiterung über #95 hinaus).

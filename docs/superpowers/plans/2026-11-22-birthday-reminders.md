@@ -1,5 +1,7 @@
 # Geburtstagserinnerung (#3) + Einstellungsseite Implementation Plan
 
+> **Status: Funktion im Code umgesetzt.** Dieser historische Plan dokumentiert den damaligen Entwurf. Die Umsetzung kann in Details abweichen; die Checkboxen sind nicht nachgepflegt und belegen keine Tests, Abnahme oder Bereitstellung. Maßgeblich ist der aktuelle Code.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Monatlich am 1. erhalten Nutzer:innen mit bestätigtem Konto eine E-Mail mit allen Personen, die im nächsten Monat Geburtstag haben, inkl. deren aktueller Geschenkideen; dazu eine neue Einstellungsseite mit Kontoschaltern (Geburtstag/Weihnachten) und ein Pro-Person-Schalter.

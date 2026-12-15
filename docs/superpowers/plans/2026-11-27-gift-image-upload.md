@@ -1,5 +1,7 @@
 # Bild-Upload für Idee Implementation Plan
 
+> **Status: Funktion im Code umgesetzt.** Dieser historische Plan dokumentiert den damaligen Entwurf. Die Umsetzung kann in Details abweichen; die Checkboxen sind nicht nachgepflegt und belegen keine Tests, Abnahme oder Bereitstellung. Maßgeblich ist der aktuelle Code.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Beim Bearbeiten einer Idee (`GiftItem`) ein eigenes Bild hochladen können; das gespeicherte Bild wird dort und auf der öffentlichen Teilen-Seite angezeigt (Issue #95, Teil 2 von A8).

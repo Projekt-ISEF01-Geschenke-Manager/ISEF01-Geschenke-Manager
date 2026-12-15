@@ -1,5 +1,7 @@
 # Admin-Account (#90, ZA5) Implementation Plan
 
+> **Status: Funktion im Code umgesetzt.** Dieser historische Plan dokumentiert den damaligen Entwurf. Die Umsetzung kann in Details abweichen; die Checkboxen sind nicht nachgepflegt und belegen keine Tests, Abnahme oder Bereitstellung. Maßgeblich ist der aktuelle Code.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Eine Admin-Rolle (`app_metadata.is_admin === true`, manuell im Supabase-Dashboard gesetzt) bekommt unter `/admin` eine Liste aller Konten (E-Mail, Registrierungsdatum, bestätigt ja/nein, Test-Accounts ausgeschlossen) mit Löschfunktion pro Konto. Alle anderen Konten (eingeloggt oder nicht) landen beim Aufruf von `/admin` wie nicht eingeloggte Nutzer:innen auf der Startseite.
