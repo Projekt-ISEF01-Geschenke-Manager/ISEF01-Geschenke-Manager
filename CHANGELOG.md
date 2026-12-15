@@ -6,6 +6,7 @@ hier automatisch einen Eintrag mit PR-Titel und -Nummer. Kein manueller
 Schritt vor dem Merge nötig.
 
 ## 2026-12-15
+- Fix: Mobile Tabbar passt sich neuen Tabs automatisch an (#318)
 - Fix: Header der klassischen Palette hat genug Kontrast (#317)
 - Fix: Löschen und Widerrufen fragen im App-Popup nach (#315)
 - Fix: Geteilte Seite zeigt nur Ideen des Link-Besitzers (#310)
