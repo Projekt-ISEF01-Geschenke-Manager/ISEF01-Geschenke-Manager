@@ -243,6 +243,31 @@ describe("SharedViewPage", () => {
     expect(element).toBeTruthy();
   });
 
+  it("nennt die Ansicht nicht 'nur lesen', weil Besucher:innen abhaken dürfen (#266)", async () => {
+    linkSingleMock.mockResolvedValue({
+      data: {
+        id: "link-1",
+        user_id: "user-1",
+        shared_link_people: [
+          {
+            people: { id: "person-1", name: "Oma Erna", birthday_day: null, birthday_month: null },
+          },
+        ],
+      },
+      error: null,
+    });
+    giftsOrderMock.mockResolvedValue({ data: [] });
+    getUserByIdMock.mockResolvedValue({ data: { user: { user_metadata: {} } } });
+
+    const element = await SharedViewPage({ params: params("gueltig") });
+    // Wurzel ist ein Fragment: erstes Kind ist der SiteHeader mit dem Badge.
+    const [header] = (element as { props: { children: { props: { badge: string } }[] } })
+      .props.children;
+
+    expect(header.props.badge).not.toContain("nur lesen");
+    expect(header.props.badge).toBe("Geteilte Ansicht · zum Abhaken");
+  });
+
   it("zeigt einen generischen Namen, wenn kein Vorname gespeichert ist", async () => {
     linkSingleMock.mockResolvedValue({
       data: {
