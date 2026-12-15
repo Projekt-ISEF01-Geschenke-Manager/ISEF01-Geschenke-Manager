@@ -46,7 +46,7 @@ export function PersonSearchList({
               setQuery(event.target.value);
             }}
             placeholder="Person suchen …"
-            className="h-12 w-[260px] max-w-full rounded-xl border border-input-border bg-input-bg px-4 text-base text-text placeholder:text-muted sm:text-[15px]"
+            className="h-12 w-[260px] max-w-full rounded-xl border border-input-border bg-input-bg px-4 text-base text-text placeholder:text-muted focus:border-focus-ring focus:ring-3 focus:ring-focus-ring/25 focus:outline-hidden sm:text-[15px]"
           />
         )}
       </div>

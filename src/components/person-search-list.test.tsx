@@ -27,6 +27,20 @@ const people = [
 ];
 
 describe("PersonSearchList", () => {
+  it("das Suchfeld trägt den vorgeschriebenen Fokusring (#293)", () => {
+    render(<PersonSearchList people={people} onAddPerson={() => {}} />);
+
+    const input = screen.getByPlaceholderText("Person suchen …");
+    for (const cls of [
+      "focus:border-focus-ring",
+      "focus:ring-3",
+      "focus:ring-focus-ring/25",
+      "focus:outline-hidden",
+    ]) {
+      expect(input.classList.contains(cls)).toBe(true);
+    }
+  });
+
   it("ist das Sprungziel #personen des Links „Status je Person ansehen“", () => {
     const { container } = render(<PersonSearchList people={people} onAddPerson={vi.fn()} />);
     expect(container.querySelector("#personen")).toBeTruthy();
