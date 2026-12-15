@@ -107,7 +107,7 @@ export default async function SharedViewPage({
 
   return (
     <>
-      <SiteHeader badge="Geteilte Ansicht · nur lesen" />
+      <SiteHeader badge="Geteilte Ansicht · zum Abhaken" />
       {/* Gleiche Container-Breite wie Dashboard/Personenseite (dort
           max-w-[1140px] ... 2xl:max-w-[1600px]) statt der bisherigen
           max-w-2xl - Wireframe (geteilte-ansicht.html) nutzt --container:

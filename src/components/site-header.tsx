@@ -7,7 +7,7 @@ import { signout } from "@/app/actions/auth";
 import { PendingSubmitButton } from "./pending-submit-button";
 
 // Gleiche Kopfzeile auf allen Seiten (Wireframe-Annotation "Allgemein").
-// badge: zusaetzliche Kennzeichnung, z. B. "Geteilte Ansicht · nur lesen"
+// badge: zusaetzliche Kennzeichnung, z. B. "Geteilte Ansicht · zum Abhaken"
 // auf der oeffentlichen Teilen-Route (A10) - ersetzt dort den Claim-Text.
 // userName: nur auf eingeloggten Seiten gesetzt (Dashboard) - zeigt
 // "Angemeldet als" + Abmelden-Button direkt im Header statt verstreut auf
