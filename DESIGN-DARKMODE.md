@@ -21,7 +21,14 @@ mindestens 4,5:1, in beiden Modi getrennt abgestimmt.
 
 ## Buttons (einheitlich, zentral in globals.css)
 `btn` + Variante `btn-primary | btn-secondary | btn-outline | btn-danger |
-btn-danger-outline`, optional `btn-sm`. Hover (nur bei Zeigergeraeten), Aktiv
+btn-danger-outline`, optional `btn-sm`. Dazu `btn-success` als Zustand
+"erledigt" (Farbe aus `--success`): dauerhaft bei „besorgt“, rund 2 Sekunden
+nach „Link kopiert“. Ausnahmen mit
+eigenen Hover-/Aktiv-Effekten: die runden Icon-Buttons im Header
+(`site-header.tsx`, `theme-toggle.tsx`, `palette-picker.tsx`, `active:scale-95`)
+und der Link-Chip `gift-link.tsx` (`hover:-translate-y-px`, mit
+`motion-reduce`-Ausnahme). Fuer alle anderen Buttons gilt: Hover (nur bei
+Zeigergeraeten), Aktiv
 (leichtes Eindruecken), Deaktiviert und sichtbarer Tastaturfokus sind fuer
 alle identisch; Uebergang 160 ms (`--ease` in `globals.css`), `prefers-reduced-motion` wird beachtet.
 

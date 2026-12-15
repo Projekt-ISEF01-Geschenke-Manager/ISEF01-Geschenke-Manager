@@ -14,7 +14,7 @@ Details und Werte: `DESIGN-DARKMODE.md`, Tokens und Komponenten in `src/app/glob
 
 - **Farben nur über Tokens** (`bg-card`, `text-muted`, `border-line`, `text-accent`, `bg-danger-bg` ...). Keine rohen Tailwind-Farben (`neutral-*`, `red-*`, `green-*`, Hex-Werte) und keine `dark:`-Farbpaare in Komponenten. Hell/Dunkel und alle Paletten (`data-palette`: klassisch, rose, beere, ozean, salbei, graphit) laufen allein über die Tokens.
 - **Neue Palette** = ein Hell- und ein Dunkel-Block in `globals.css` plus Eintrag in `PALETTES` (`src/components/palette-picker.tsx`).
-- **Buttons:** `btn` + `btn-primary | btn-secondary | btn-outline | btn-danger | btn-danger-outline`, optional `btn-sm`. Keine eigenen Hover-/Aktiv-Effekte pro Button.
+- **Buttons:** `btn` + `btn-primary | btn-secondary | btn-outline | btn-danger | btn-danger-outline`, optional `btn-sm`. Keine eigenen Hover-/Aktiv-Effekte pro Button. Zusätzlich gibt es `btn-success` für bestätigte Zustände (dauerhaft bei „besorgt“, rund 2 Sekunden nach „Link kopiert“). Ausnahmen mit eigenen Effekten: die runden Icon-Buttons im Header (`site-header.tsx`, `theme-toggle.tsx`, `palette-picker.tsx`, mit `active:scale-95`, weil `btn` auf der Headerfläche nicht passt) und der Link-Chip `gift-link.tsx` (kleine Verschiebung beim Hover, kein Button).
 - **Karten/Boxen:** `surface` (Rand + Schatten); klickbare Karten zusätzlich `surface-interactive`, gestrichelte Platzhalter `surface-dashed`. Hover nur bei Zeigergeräten, 150-200 ms, `prefers-reduced-motion` beachten.
 - **Eingabefelder:** `rounded-lg border border-input-border bg-input-bg` mit Fokusring (`focus:border-focus-ring focus:ring-3 focus:ring-focus-ring/25`).
 - **Status-Hinweise:** `danger-*` / `success-*`-Tokens, nie nur Farbe (immer Text/Icon dazu).
