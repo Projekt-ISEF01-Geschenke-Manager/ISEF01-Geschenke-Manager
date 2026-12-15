@@ -61,6 +61,41 @@ describe("convertPastGifts", () => {
     expect(updateEqMock).toHaveBeenCalledWith("id", "gift-geburtstag");
   });
 
+  it("stellt ein 29.02.-Geburtstagsgeschenk im Nicht-Schaltjahr am 28.02. um (#268)", async () => {
+    giftsEqMock.mockResolvedValue({
+      data: [
+        gift({
+          id: "gift-schalttag",
+          people: { birthday_day: 29, birthday_month: 2 },
+        }),
+      ],
+      error: null,
+    });
+    const today = new Date(2027, 2, 1); // 01.03.2027, 2027 hat keinen 29.02.
+
+    await convertPastGifts(today);
+
+    expect(updateMock).toHaveBeenCalledWith({
+      status: "given",
+      gift_date: "2027-02-28",
+    });
+    expect(updateEqMock).toHaveBeenCalledWith("id", "gift-schalttag");
+  });
+
+  it("stellt ein 29.02.-Geburtstagsgeschenk im Schaltjahr am echten 29.02. um (#268)", async () => {
+    giftsEqMock.mockResolvedValue({
+      data: [gift({ people: { birthday_day: 29, birthday_month: 2 } })],
+      error: null,
+    });
+
+    await convertPastGifts(new Date(2028, 2, 1)); // 01.03.2028
+
+    expect(updateMock).toHaveBeenCalledWith({
+      status: "given",
+      gift_date: "2028-02-29",
+    });
+  });
+
   it("stellt ein besorgtes Weihnachtsgeschenk um, wenn Weihnachten gerade vorbei ist", async () => {
     giftsEqMock.mockResolvedValue({
       data: [

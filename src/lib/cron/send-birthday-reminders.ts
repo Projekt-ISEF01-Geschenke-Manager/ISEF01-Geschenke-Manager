@@ -3,6 +3,7 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { ACTIVE_GIFT_STATUSES } from "@/lib/gift-status";
 import { monthName } from "@/lib/format";
 import { escapeHtml } from "@/lib/html";
+import { effectiveDay } from "@/lib/upcoming";
 import { EMAIL_COLORS, renderEmailLayout } from "@/lib/email-layout";
 
 const USERS_PER_PAGE = 200;
@@ -59,14 +60,25 @@ function renderGiftsHtml(gifts: GiftRow[]): string {
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:10px;">${rows}</table>`;
 }
 
-function renderPersonRow(person: PersonWithGifts, monthLabel: string): string {
+function renderPersonRow(
+  person: PersonWithGifts,
+  monthLabel: string,
+  targetMonth: number,
+  targetYear: number,
+): string {
+  // 29.02. gibt es nicht in jedem Jahr - gleiche Regel wie Countdown und
+  // Verlauf-Uebernahme (#268).
+  const day =
+    person.birthday_day === null
+      ? null
+      : effectiveDay(targetYear, targetMonth, person.birthday_day);
   return `
     <tr>
       <td style="padding-bottom:16px;">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:${EMAIL_COLORS.bg}; border-left:4px solid ${EMAIL_COLORS.accent}; border-radius:12px;">
           <tr>
             <td style="padding:16px 20px;">
-              <p style="margin:0; font-size:16px; font-weight:600; color:${EMAIL_COLORS.heading};">${escapeHtml(person.name)}<span style="font-weight:400; color:${EMAIL_COLORS.accent};"> – ${person.birthday_day}. ${monthLabel}</span></p>
+              <p style="margin:0; font-size:16px; font-weight:600; color:${EMAIL_COLORS.heading};">${escapeHtml(person.name)}<span style="font-weight:400; color:${EMAIL_COLORS.accent};"> – ${day}. ${monthLabel}</span></p>
               ${renderGiftsHtml(person.gifts)}
             </td>
           </tr>
@@ -75,11 +87,15 @@ function renderPersonRow(person: PersonWithGifts, monthLabel: string): string {
     </tr>`;
 }
 
-function renderBirthdayEmailHtml(targetMonth: number, people: PersonWithGifts[]): string {
+function renderBirthdayEmailHtml(
+  targetMonth: number,
+  targetYear: number,
+  people: PersonWithGifts[],
+): string {
   const monthLabel = monthName(targetMonth);
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
-  const peopleHtml = people.map((person) => renderPersonRow(person, monthLabel)).join("");
+  const peopleHtml = people.map((person) => renderPersonRow(person, monthLabel, targetMonth, targetYear)).join("");
 
   const bodyHtml = `
     <p style="margin:0 0 4px; font-size:16px; color:${EMAIL_COLORS.heading};">Hallo,</p>
@@ -97,6 +113,7 @@ async function processAccount(
   supabase: ReturnType<typeof createServiceClient>,
   user: { id: string; email?: string; user_metadata?: Record<string, unknown> },
   targetMonth: number,
+  targetYear: number,
   currentRunMonthKey: string,
 ): Promise<void> {
   // Zweiter Lauf im selben Monat (z. B. Cron erneut getriggert) - diesem
@@ -157,7 +174,7 @@ async function processAccount(
     await sendEmail({
       to: user.email ?? "",
       subject: `Geburtstage im ${monthName(targetMonth)}`,
-      html: renderBirthdayEmailHtml(targetMonth, peopleWithGifts),
+      html: renderBirthdayEmailHtml(targetMonth, targetYear, peopleWithGifts),
     });
   }
 
@@ -183,6 +200,8 @@ export async function sendBirthdayReminders(now: Date = new Date()): Promise<voi
 
   const supabase = createServiceClient();
   const targetMonth = nextMonth(now);
+  // Dezember -> Januar des Folgejahres, sonst dasselbe Jahr.
+  const targetYear = now.getFullYear() + (targetMonth === 1 ? 1 : 0);
   const currentRunMonthKey = runMonthKey(now);
 
   const candidates: { id: string; email?: string; user_metadata?: Record<string, unknown> }[] = [];
@@ -221,7 +240,7 @@ export async function sendBirthdayReminders(now: Date = new Date()): Promise<voi
   const errors: string[] = [];
   for (const user of candidates) {
     try {
-      await processAccount(supabase, user, targetMonth, currentRunMonthKey);
+      await processAccount(supabase, user, targetMonth, targetYear, currentRunMonthKey);
     } catch (error) {
       errors.push(`${user.id}: ${error instanceof Error ? error.message : String(error)}`);
     }
