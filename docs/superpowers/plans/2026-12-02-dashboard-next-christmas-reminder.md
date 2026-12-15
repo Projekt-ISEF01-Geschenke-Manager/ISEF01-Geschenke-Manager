@@ -1,5 +1,7 @@
 # Weihnachten-Status: nächster Mail-Termin im Dashboard Implementation Plan
 
+> **Status: umgesetzt.** Dieser Plan ist abgearbeitet und im Code enthalten. Die Checkboxen unten sind nicht nachgepflegt und bilden den Umsetzungsstand nicht ab. Maßgeblich ist der Code.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Der bestehende Weihnachten-Status-Block im Dashboard zeigt zusätzlich an, wann die nächste Weihnachts-Statusmail verschickt wird - nur wenn diese Mail tatsächlich noch kommt (bestätigte Adresse, nicht abbestellt).

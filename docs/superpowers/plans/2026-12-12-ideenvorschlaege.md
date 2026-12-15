@@ -1,5 +1,7 @@
 # Ideenvorschläge Implementation Plan
 
+> **Status: umgesetzt.** Dieser Plan ist abgearbeitet und im Code enthalten. Die Checkboxen unten sind nicht nachgepflegt und bilden den Umsetzungsstand nicht ab. Maßgeblich ist der Code.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Die Vorschläge auf der Personenseite entstehen aus Interessen, früheren Geschenken und vorhandenen Ideen und nennen ihre Quelle.

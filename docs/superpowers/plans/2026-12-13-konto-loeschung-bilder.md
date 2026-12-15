@@ -1,5 +1,7 @@
 # Bilder beim Konto-Löschen mitlöschen (#262) Implementation Plan
 
+> **Status: umgesetzt.** Dieser Plan ist abgearbeitet und im Code enthalten. Die Checkboxen unten sind nicht nachgepflegt und bilden den Umsetzungsstand nicht ab. Maßgeblich ist der Code.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** `deleteAccount` entfernt vor `auth.admin.deleteUser` alle Dateien unter `{user_id}/` im Bucket `gift-images`.

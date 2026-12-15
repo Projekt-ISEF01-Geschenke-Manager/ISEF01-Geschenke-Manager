@@ -1,5 +1,7 @@
 # Eigene Anlässe mit Datum Implementation Plan
 
+> **Status: umgesetzt.** Dieser Plan ist abgearbeitet und im Code enthalten. Die Checkboxen unten sind nicht nachgepflegt und bilden den Umsetzungsstand nicht ab. Maßgeblich ist der Code.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Nutzer:innen können eigene Anlässe (Name + wiederkehrendes Tag/Monat-Datum) anlegen und bearbeiten, direkt auf der Dashboard-Übersicht, und besorgte Geschenke dazu rutschen automatisch zu "Frühere Geschenke", sobald das Datum vorbei ist — wie bei Weihnachten/Geburtstag.

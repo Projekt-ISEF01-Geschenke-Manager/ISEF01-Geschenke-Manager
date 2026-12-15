@@ -1,5 +1,7 @@
 # Weihnachts-Statusübersicht (#2) Implementation Plan
 
+> **Status: umgesetzt.** Dieser Plan ist abgearbeitet und im Code enthalten. Die Checkboxen unten sind nicht nachgepflegt und bilden den Umsetzungsstand nicht ab. Maßgeblich ist der Code.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Am 1. November, 1. Dezember und 15. Dezember erhalten Nutzer:innen mit bestätigtem Konto und `remind_christmas !== false` eine E-Mail mit dem Status ("besorgt"/"noch offen") aller Personen, für die mindestens ein Weihnachten-Geschenk existiert - identische Statuslogik wie das bestehende Dashboard. Zusätzlich wird das gestylte E-Mail-Layout, das für die Geburtstagserinnerung entworfen, aber nie nach `main` gemergt wurde, als gemeinsames Modul wiederhergestellt und von beiden Mail-Typen genutzt.
