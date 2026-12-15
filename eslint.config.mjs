@@ -12,6 +12,11 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // ESLint liest .gitignore nicht. Werkzeugordner mit Projektkopien und
+    // Analyse-Ausgaben würden sonst mitgelintet (#281: 63239 Meldungen).
+    ".claude/**",
+    ".worktrees/**",
+    ".ua/**",
   ]),
 ]);
 
