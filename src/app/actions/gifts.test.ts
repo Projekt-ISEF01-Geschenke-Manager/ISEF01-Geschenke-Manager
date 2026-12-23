@@ -9,6 +9,7 @@ const insertMock = vi.fn();
 const updateMock = vi.fn();
 const updatePastGiftMock = vi.fn();
 const deleteMock = vi.fn();
+const deletePastGiftMock = vi.fn();
 const selectSingleMock = vi.fn();
 const eqMockForUpdate = vi.fn((...args: unknown[]) => updateMock(...args));
 const eqMockForDelete = vi.fn((...args: unknown[]) => deleteMock(...args));
@@ -46,8 +47,16 @@ vi.mock("@/lib/supabase/server", () => ({
         }),
       }),
       delete: () => ({
-        eq: (column: string, value: unknown) =>
-          eqMockForDelete(table, column, value),
+        eq: (column: string, value: unknown) => ({
+          then: (resolve: (v: unknown) => unknown, reject: (e: unknown) => unknown) =>
+            Promise.resolve(eqMockForDelete(table, column, value)).then(resolve, reject),
+          eq: (column2: string, value2: unknown) => ({
+            eq: (column3: string, value3: unknown) => ({
+              select: (columns: string) =>
+                deletePastGiftMock(table, { [column]: value, [column2]: value2, [column3]: value3 }, columns),
+            }),
+          }),
+        }),
       }),
     }),
     storage: {
@@ -772,27 +781,56 @@ describe("updatePastGift", () => {
 describe("deletePastGift", () => {
   beforeEach(() => {
     revalidatePathMock.mockClear();
+    deletePastGiftMock.mockReset().mockResolvedValue({ data: [{ id: "gift-1" }], error: null });
     getUserMock.mockReset().mockResolvedValue({ data: { user: { id: "user-1" } } });
     removeStorageMock.mockReset().mockResolvedValue({ data: {}, error: null });
   });
 
-  it("löscht das Geschenk samt Bild-Datei und aktualisiert die Ansicht", async () => {
-    deleteMock.mockReset().mockResolvedValue({ error: null });
-
+  it("löscht nur das eigene Geschenk im Verlauf samt Bild und aktualisiert die Ansicht", async () => {
     const result = await deletePastGift("gift-1");
 
     expect(result).toEqual({ success: true });
-    expect(deleteMock).toHaveBeenCalledWith("gifts", "id", "gift-1");
+    expect(deletePastGiftMock).toHaveBeenCalledWith(
+      "gifts",
+      { id: "gift-1", user_id: "user-1", status: "given" },
+      "id",
+    );
     expect(removeStorageMock).toHaveBeenCalledWith("gift-images", ["user-1/gift-1"]);
     expect(revalidatePathMock).toHaveBeenCalledWith("/dashboard", "layout");
   });
 
+  it("meldet fehlende Berechtigung vor der Löschung", async () => {
+    getUserMock.mockResolvedValue({ data: { user: null } });
+
+    expect(await deletePastGift("gift-1")).toEqual({ error: "Bitte melde dich erneut an." });
+    expect(deletePastGiftMock).not.toHaveBeenCalled();
+    expect(removeStorageMock).not.toHaveBeenCalled();
+  });
+
+  it("meldet kein getroffenes Geschenk statt falschem Erfolg", async () => {
+    deletePastGiftMock.mockResolvedValue({ data: [], error: null });
+
+    expect(await deletePastGift("gift-1")).toEqual({
+      error: "Das frühere Geschenk wurde nicht gefunden.",
+    });
+    expect(removeStorageMock).not.toHaveBeenCalled();
+    expect(revalidatePathMock).not.toHaveBeenCalled();
+  });
+
   it("spricht im Fehlerfall vom früheren Geschenk statt von einer Idee", async () => {
-    deleteMock.mockReset().mockResolvedValue({ error: { message: "db down" } });
+    deletePastGiftMock.mockResolvedValue({ data: null, error: { message: "db down" } });
 
     const result = await deletePastGift("gift-1");
 
     expect(result).toEqual({ error: "Das frühere Geschenk konnte nicht gelöscht werden." });
     expect(removeStorageMock).not.toHaveBeenCalled();
+    expect(revalidatePathMock).not.toHaveBeenCalled();
+  });
+
+  it("behält die erfolgreiche Löschung bei, wenn die Bildbereinigung fehlschlägt", async () => {
+    removeStorageMock.mockResolvedValue({ data: null, error: { message: "Storage down" } });
+
+    expect(await deletePastGift("gift-1")).toEqual({ success: true });
+    expect(revalidatePathMock).toHaveBeenCalledWith("/dashboard", "layout");
   });
 });

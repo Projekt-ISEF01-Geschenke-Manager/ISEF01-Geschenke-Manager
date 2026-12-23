@@ -72,7 +72,7 @@ export function PreviousGiftItem({
           <div className="min-w-0">
             <p className="font-semibold break-words">{gift.title}</p>
             <p className="mt-1 text-sm text-muted">
-              {gift.occasion_name ?? "ohne Anlass"} ·{" "}
+              {gift.occasion_name ?? "Ohne Anlass"} ·{" "}
               {formatGiftDate(gift.gift_date)}
             </p>
             {gift.description && (
