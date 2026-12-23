@@ -25,6 +25,11 @@ describe("GET /auth/confirm", () => {
     expect(response.headers.get("location")).toBe(
       "https://gift-wise.de/dashboard",
     );
+    expect(verifyOtpMock).toHaveBeenCalledTimes(1);
+    expect(verifyOtpMock).toHaveBeenCalledWith({
+      token_hash: "abc",
+      type: "signup",
+    });
   });
 
   it("folgt einem relativen next-Pfad", async () => {
@@ -105,17 +110,47 @@ describe("GET /auth/confirm", () => {
     },
   );
 
-  it("leitet bei ungültigem/abgelaufenem Token neutral zur Startseite mit Fehlermeldung weiter", async () => {
-    verifyOtpMock.mockResolvedValue({ error: { message: "expired" } });
+  it.each(["signup", "recovery"])(
+    "leitet bei ungültigem/abgelaufenem %s-Token zur Startseite mit Fehlermeldung weiter",
+    async (type) => {
+      verifyOtpMock.mockResolvedValue({ error: { message: "expired" } });
 
-    const response = await GET(confirmRequest("?token_hash=abc&type=signup"));
+      const response = await GET(
+        confirmRequest(`?token_hash=abc&type=${type}&next=/dashboard`),
+      );
 
-    expect(response.headers.get("location")).toContain("/?error=");
-  });
+      const location = new URL(response.headers.get("location")!);
+      expect(location.origin).toBe("https://gift-wise.de");
+      expect(location.pathname).toBe("/");
+      expect(location.searchParams.get("error")).toBe(
+        "Bestätigungslink ungültig oder abgelaufen",
+      );
+      expect(verifyOtpMock).toHaveBeenCalledTimes(1);
+      expect(verifyOtpMock).toHaveBeenCalledWith({
+        type,
+        token_hash: "abc",
+      });
+    },
+  );
 
-  it("ruft verifyOtp nicht auf, wenn token_hash oder type fehlen", async () => {
-    await GET(confirmRequest(""));
+  it.each([
+    "",
+    "?type=signup",
+    "?token_hash=abc",
+    "?token_hash=&type=recovery",
+    "?token_hash=abc&type=",
+    "?token_hash=abc&type=unknown",
+    "?token_hash=abc&type=email",
+    "?token_hash=abc&type=invite",
+    "?token_hash=abc&type=__proto__",
+    "?token_hash=abc&type=SIGNUP",
+  ])("weist fehlende oder nicht unterstützte Parameter ab: %s", async (query) => {
+    const response = await GET(confirmRequest(query));
 
+    const location = new URL(response.headers.get("location")!);
+    expect(location.origin).toBe("https://gift-wise.de");
+    expect(location.pathname).toBe("/");
+    expect(location.searchParams.has("error")).toBe(true);
     expect(verifyOtpMock).not.toHaveBeenCalled();
   });
 
@@ -133,6 +168,11 @@ describe("GET /auth/confirm", () => {
       expect(response.headers.get("location")).toBe(
         "https://gift-wise.de/konto/neues-passwort",
       );
+      expect(verifyOtpMock).toHaveBeenCalledTimes(1);
+      expect(verifyOtpMock).toHaveBeenCalledWith({
+        token_hash: "abc",
+        type: "recovery",
+      });
     },
   );
 
