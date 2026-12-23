@@ -252,18 +252,45 @@ export async function deleteGift(
   return { success: true };
 }
 
-export type AddPastGiftState =
-  | {
-      error?: string;
-      success?: boolean;
-      values?: {
-        title: string;
-        occasionId: string;
-        giftDate: string;
-        description: string;
-      };
-    }
+type PastGiftValues = {
+  title: string;
+  occasionId: string;
+  giftDate: string;
+  description: string;
+};
+
+export type PastGiftFormState =
+  | { error?: string; success?: boolean; values?: PastGiftValues }
   | undefined;
+
+// Date rollt unmoegliche Tage weiter (30. Februar -> 2. Maerz), deshalb der
+// Vergleich mit der Eingabe.
+function isValidIsoDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
+}
+
+// Gemeinsame Pruefung fuer Nachtragen und Bearbeiten frueherer Geschenke.
+function readPastGiftForm(formData: FormData): { values: PastGiftValues; error?: string } {
+  const values = {
+    title: formString(formData.get("title")),
+    occasionId: formString(formData.get("occasionId")),
+    giftDate: formString(formData.get("giftDate")),
+    description: formString(formData.get("description")),
+  };
+
+  if (!values.title) {
+    return { values, error: "Bitte gib einen Titel für das Geschenk ein." };
+  }
+  if (!values.giftDate) {
+    return { values, error: "Bitte gib ein Datum an." };
+  }
+  if (!isValidIsoDate(values.giftDate)) {
+    return { values, error: "Bitte gib ein gültiges Datum an." };
+  }
+  return { values };
+}
 
 // #21: Geschenk direkt als "Frühere Geschenke"-Eintrag anlegen, ohne den
 // Umweg über eine Idee - fuer Geschenke, die schon vor der Nutzung der App
@@ -272,21 +299,12 @@ export type AddPastGiftState =
 // convert-past-gifts-Job nicht automatisch erfassen kann (siehe dort).
 export async function addPastGift(
   personId: string,
-  _prevState: AddPastGiftState,
+  _prevState: PastGiftFormState,
   formData: FormData,
-): Promise<AddPastGiftState> {
-  const title = formString(formData.get("title"));
-  const occasionId = formString(formData.get("occasionId"));
-  const giftDate = formString(formData.get("giftDate"));
-  const description = formString(formData.get("description"));
-
-  const values = { title, occasionId, giftDate, description };
-
-  if (!title) {
-    return { error: "Bitte gib einen Titel für das Geschenk ein.", values };
-  }
-  if (!giftDate) {
-    return { error: "Bitte gib ein Datum an.", values };
+): Promise<PastGiftFormState> {
+  const { values, error: validationError } = readPastGiftForm(formData);
+  if (validationError) {
+    return { error: validationError, values };
   }
 
   const supabase = await createClient();
@@ -300,11 +318,11 @@ export async function addPastGift(
   const { error } = await supabase.from("gifts").insert({
     user_id: user.id,
     person_id: personId,
-    occasion_id: occasionId || null,
-    title,
+    occasion_id: values.occasionId || null,
+    title: values.title,
     status: "given",
-    gift_date: giftDate,
-    description: description || null,
+    gift_date: values.giftDate,
+    description: values.description || null,
   });
 
   if (error) {
@@ -313,4 +331,66 @@ export async function addPastGift(
 
   revalidatePath("/dashboard", "layout");
   return { success: true };
+}
+
+// #340: Eintrag unter "Frühere Geschenke" korrigieren - egal ob nachgetragen
+// oder vom convert-past-gifts-Job uebernommen. Status und Person bleiben
+// unveraendert.
+export async function updatePastGift(
+  giftId: string,
+  _prevState: PastGiftFormState,
+  formData: FormData,
+): Promise<PastGiftFormState> {
+  const { values, error: validationError } = readPastGiftForm(formData);
+  if (validationError) {
+    return { error: validationError, values };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return { error: "Bitte melde dich erneut an.", values };
+  }
+
+  // RLS laesst nur eigene Geschenke (und eigene Anlaesse) zu, der Filter auf
+  // "given" nur Eintraege im Verlauf. Trifft das Update keine Zeile, meldet
+  // Supabase keinen Fehler - deshalb die geaenderten Zeilen zurueckgeben
+  // lassen, statt einen Erfolg anzuzeigen, der keiner war.
+  const { data, error } = await supabase
+    .from("gifts")
+    .update({
+      title: values.title,
+      occasion_id: values.occasionId || null,
+      gift_date: values.giftDate,
+      description: values.description || null,
+    })
+    .eq("id", giftId)
+    .eq("status", "given")
+    .select("id");
+
+  if (error) {
+    return { error: "Das frühere Geschenk konnte nicht gespeichert werden.", values };
+  }
+  if (!data || data.length === 0) {
+    return { error: "Das frühere Geschenk wurde nicht gefunden.", values };
+  }
+
+  revalidatePath("/dashboard", "layout");
+  return { success: true };
+}
+
+// Gleiche Loeschlogik wie bei Ideen (inkl. Bild-Datei), nur mit passender
+// Fehlermeldung.
+export async function deletePastGift(
+  giftId: string,
+  // Siehe deleteGift: nur fuer die Bindung an useActionState noetig.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  prevState?: DeleteGiftState,
+): Promise<DeleteGiftState> {
+  const result = await deleteGift(giftId);
+  return result?.error
+    ? { error: "Das frühere Geschenk konnte nicht gelöscht werden." }
+    : result;
 }

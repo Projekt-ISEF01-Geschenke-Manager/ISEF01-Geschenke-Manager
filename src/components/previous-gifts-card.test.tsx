@@ -4,8 +4,12 @@ import { cleanup, render, screen, fireEvent, waitFor, within } from "@testing-li
 import { PreviousGiftsCard } from "./previous-gifts-card";
 
 const addPastGiftMock = vi.fn();
+const updatePastGiftMock = vi.fn();
+const deletePastGiftMock = vi.fn();
 vi.mock("@/app/actions/gifts", () => ({
   addPastGift: (...args: unknown[]) => addPastGiftMock(...args),
+  updatePastGift: (...args: unknown[]) => updatePastGiftMock(...args),
+  deletePastGift: (...args: unknown[]) => deletePastGiftMock(...args),
 }));
 
 // jsdom implementiert <dialog> nur als normales Element, showModal()/close()
@@ -32,6 +36,8 @@ afterEach(() => {
   // @ts-expect-error - siehe oben
   delete HTMLDialogElement.prototype.close;
   addPastGiftMock.mockReset();
+  updatePastGiftMock.mockReset();
+  deletePastGiftMock.mockReset();
 });
 
 const occasions = [
@@ -66,6 +72,7 @@ describe("PreviousGiftsCard", () => {
             id: "gift-1",
             title: "Kräutergarten-Set",
             description: "Hat sich sehr gefreut.",
+            occasion_id: "occasion-1",
             occasion_name: "Weihnachten",
             gift_date: "2025-12-24",
           },
@@ -73,6 +80,7 @@ describe("PreviousGiftsCard", () => {
             id: "gift-2",
             title: "Gutschein Gärtnerei",
             description: null,
+            occasion_id: null,
             occasion_name: null,
             gift_date: "2026-11-14",
           },
@@ -191,5 +199,142 @@ describe("PreviousGiftsCard", () => {
       expect(within(dialog).getByText("db down")).not.toBeNull(),
     );
     expect(closeMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("PreviousGiftsCard: Eintrag bearbeiten und löschen (#340)", () => {
+  const gift = {
+    id: "gift-1",
+    title: "Kräutergarten-Set",
+    description: "Hat sich sehr gefreut.",
+    occasion_id: "occasion-1",
+    occasion_name: "Weihnachten",
+    gift_date: "2025-12-24",
+  };
+
+  function renderCard(gifts = [gift]) {
+    return render(
+      <PreviousGiftsCard
+        personId="person-1"
+        personName="Oma Erna"
+        occasions={occasions}
+        gifts={gifts}
+      />,
+    );
+  }
+
+  // Der Eintrag selbst; das Nachtragen-Popup enthaelt Felder mit denselben
+  // Beschriftungen.
+  const item = () => within(screen.getByRole("listitem"));
+  const field = (label: string) => item().getByLabelText<HTMLInputElement>(label);
+
+  it("bietet an jedem Eintrag Bearbeiten und Löschen an", () => {
+    renderCard([gift, { ...gift, id: "gift-2", title: "Gutschein" }]);
+
+    for (const entry of screen.getAllByRole("listitem")) {
+      expect(within(entry).getByRole("button", { name: "Bearbeiten" })).not.toBeNull();
+      expect(within(entry).getByRole("button", { name: "Löschen" })).not.toBeNull();
+    }
+  });
+
+  it("füllt das Formular mit den vorhandenen Werten", () => {
+    renderCard();
+    fireEvent.click(item().getByRole("button", { name: "Bearbeiten" }));
+
+    expect(field("Titel").value).toBe("Kräutergarten-Set");
+    expect(field("Anlass").value).toBe("occasion-1");
+    expect(field("Datum").value).toBe("2025-12-24");
+    expect(field("Notiz (optional)").value).toBe("Hat sich sehr gefreut.");
+  });
+
+  it("speichert die Änderungen für diesen Eintrag und klappt das Formular ein", async () => {
+    updatePastGiftMock.mockResolvedValue({ success: true });
+    renderCard();
+    fireEvent.click(item().getByRole("button", { name: "Bearbeiten" }));
+    fireEvent.change(field("Titel"), { target: { value: "Hochbeet" } });
+    fireEvent.change(field("Anlass"), { target: { value: "occasion-2" } });
+    fireEvent.change(field("Datum"), { target: { value: "2025-11-14" } });
+    fireEvent.click(item().getByRole("button", { name: "Speichern" }));
+
+    await waitFor(() =>
+      expect(item().getByRole("button", { name: "Bearbeiten" })).not.toBeNull(),
+    );
+    const [giftId, , data] = updatePastGiftMock.mock.calls[0] as [string, unknown, FormData];
+    expect(giftId).toBe("gift-1");
+    expect(Object.fromEntries(data)).toEqual({
+      title: "Hochbeet",
+      occasionId: "occasion-2",
+      giftDate: "2025-11-14",
+      description: "Hat sich sehr gefreut.",
+    });
+  });
+
+  it("zeigt einen Speicherfehler an und behält alle Eingaben", async () => {
+    updatePastGiftMock.mockResolvedValue({
+      error: "Das frühere Geschenk konnte nicht gespeichert werden.",
+      values: {
+        title: "Hochbeet",
+        occasionId: "occasion-2",
+        giftDate: "2025-11-14",
+        description: "",
+      },
+    });
+    renderCard();
+    fireEvent.click(item().getByRole("button", { name: "Bearbeiten" }));
+    fireEvent.change(field("Titel"), { target: { value: "Hochbeet" } });
+    fireEvent.change(field("Anlass"), { target: { value: "occasion-2" } });
+    fireEvent.click(item().getByRole("button", { name: "Speichern" }));
+
+    expect((await item().findByRole("alert")).textContent).toBe(
+      "Das frühere Geschenk konnte nicht gespeichert werden.",
+    );
+    expect(field("Titel").value).toBe("Hochbeet");
+    expect(field("Anlass").value).toBe("occasion-2");
+    expect(field("Datum").value).toBe("2025-11-14");
+  });
+
+  it("verwirft Eingaben beim Abbrechen des Bearbeitens", () => {
+    renderCard();
+    fireEvent.click(item().getByRole("button", { name: "Bearbeiten" }));
+    fireEvent.change(field("Titel"), { target: { value: "Verworfen" } });
+    fireEvent.click(item().getByRole("button", { name: "Abbrechen" }));
+
+    expect(updatePastGiftMock).not.toHaveBeenCalled();
+    expect(item().getByText("Kräutergarten-Set")).not.toBeNull();
+    fireEvent.click(item().getByRole("button", { name: "Bearbeiten" }));
+    expect(field("Titel").value).toBe("Kräutergarten-Set");
+  });
+
+  it("löscht erst nach Bestätigung; Abbrechen lässt den Eintrag unverändert", async () => {
+    deletePastGiftMock.mockResolvedValue({ success: true });
+    renderCard();
+    fireEvent.click(item().getByRole("button", { name: "Löschen" }));
+    const dialog = within(screen.getByRole("dialog", { name: "Geschenk löschen" }));
+    expect(dialog.getByText("„Kräutergarten-Set“ wirklich löschen?")).not.toBeNull();
+
+    fireEvent.click(dialog.getByRole("button", { name: "Abbrechen" }));
+    expect(closeMock).toHaveBeenCalledTimes(1);
+    expect(deletePastGiftMock).not.toHaveBeenCalled();
+    expect(item().getByText("Kräutergarten-Set")).not.toBeNull();
+
+    fireEvent.click(item().getByRole("button", { name: "Löschen" }));
+    fireEvent.click(dialog.getByRole("button", { name: "Löschen" }));
+    await waitFor(() => expect(deletePastGiftMock).toHaveBeenCalledTimes(1));
+    expect(deletePastGiftMock.mock.calls[0][0]).toBe("gift-1");
+  });
+
+  it("öffnet die Abfrage bei einem Löschfehler erneut mit der Meldung", async () => {
+    deletePastGiftMock.mockResolvedValue({
+      error: "Das frühere Geschenk konnte nicht gelöscht werden.",
+    });
+    renderCard();
+    fireEvent.click(item().getByRole("button", { name: "Löschen" }));
+    const dialog = within(screen.getByRole("dialog", { name: "Geschenk löschen" }));
+    fireEvent.click(dialog.getByRole("button", { name: "Löschen" }));
+
+    expect((await dialog.findByRole("alert")).textContent).toBe(
+      "Das frühere Geschenk konnte nicht gelöscht werden.",
+    );
+    await waitFor(() => expect(showModalMock).toHaveBeenCalledTimes(2));
   });
 });

@@ -5,7 +5,7 @@ Zuordnung der zwölf funktionalen Anforderungen (A1–A12) für Thema E „Gesch
 | Nr. | Anforderung (Kurzfassung laut Repo-Doku) | Stufe | Umsetzung im Code |
 | --- | --- | --- | --- |
 | A1 | Personen mit Name und Geburtstag, optional Interessen/Tags und Notiz ([#20](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/20)); im Code ist auch der Geburtstag optional | MVP | [`actions/people.ts`](../src/app/actions/people.ts), [`person-form.tsx`](../src/components/person-form.tsx) |
-| A2 | Frühere Geschenke je Person dokumentieren | 2 | [`previous-gifts-card.tsx`](../src/components/previous-gifts-card.tsx), `addPastGift` in [`actions/gifts.ts`](../src/app/actions/gifts.ts) |
+| A2 | Frühere Geschenke je Person dokumentieren | 2 | [`previous-gifts-card.tsx`](../src/components/previous-gifts-card.tsx), [`previous-gift-item.tsx`](../src/components/previous-gift-item.tsx), `addPastGift`/`updatePastGift`/`deletePastGift` in [`actions/gifts.ts`](../src/app/actions/gifts.ts) |
 | A3 | Feste und frei erstellbare Anlässe | MVP / 3 | [`actions/occasions.ts`](../src/app/actions/occasions.ts), [`occasion-form.tsx`](../src/components/occasion-form.tsx), Trigger `handle_new_user` (Migration `20261022200000`) |
 | A4 | Geschenkideen mit Anlass und Status; abhakbare Aufgaben je Idee | MVP / 3 | [`gift-form.tsx`](../src/components/gift-form.tsx), [`actions/gifts.ts`](../src/app/actions/gifts.ts), [`actions/gift-tasks.ts`](../src/app/actions/gift-tasks.ts) |
 | A5 | Gemeinsame Ansicht von Geschenken und Ideen je Person | MVP | [`dashboard/personen/[id]/page.tsx`](../src/app/dashboard/personen/%5Bid%5D/page.tsx) |
