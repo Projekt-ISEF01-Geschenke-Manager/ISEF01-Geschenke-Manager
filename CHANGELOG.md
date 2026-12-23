@@ -5,6 +5,12 @@ ergänzt der Workflow [`.github/workflows/changelog.yml`](.github/workflows/chan
 hier automatisch einen Eintrag mit PR-Titel und -Nummer. Kein manueller
 Schritt vor dem Merge nötig.
 
+## 2026-12-23
+- Chore: Sicherheitsupdates für qs und minimatch (#344)
+- Chore(deps-dev): Bump semver from 6.3.1 to 6.3.2 (#339)
+- Fix: Auth-Bestätigungsparameter zur Laufzeit validieren (#341)
+- Chore: Sicherheitsupdate für parse5 (#342)
+
 ## 2026-12-21
 - Chore(deps): Bump vite from 8.3.5 to 8.4.4 (#338)
 
