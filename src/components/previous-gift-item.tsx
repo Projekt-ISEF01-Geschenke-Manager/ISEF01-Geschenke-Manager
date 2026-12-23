@@ -63,7 +63,9 @@ export function PreviousGiftItem({
             setIsEditing(false);
             setSavedFlash(true);
           }}
-          onCancel={() => setIsEditing(false)}
+          onCancel={() => {
+            setIsEditing(false);
+          }}
         />
       ) : (
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -82,7 +84,9 @@ export function PreviousGiftItem({
           <div className="flex flex-wrap items-center gap-1.5 sm:shrink-0 sm:justify-end">
             <button
               type="button"
-              onClick={() => setIsEditing(true)}
+              onClick={() => {
+                setIsEditing(true);
+              }}
               className="btn btn-secondary btn-sm"
             >
               Bearbeiten
