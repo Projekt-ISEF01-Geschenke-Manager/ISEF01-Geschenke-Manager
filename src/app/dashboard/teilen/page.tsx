@@ -83,8 +83,9 @@ export default async function SharedLinksPage({
             <div className="mt-2 rounded-xl border border-dashed border-input-border p-5">
               <p className="font-semibold text-heading">Noch keine Links erstellt</p>
               <p className="mt-1 text-sm text-muted">
-                Wähle links eine oder mehrere Personen und erstelle deinen
-                ersten Link.
+                {people && people.length > 0
+                  ? "Wähle unter „Neuen Link erstellen“ eine oder mehrere Personen und erstelle deinen ersten Link."
+                  : "Sobald du eine Person angelegt hast, kannst du hier einen Link erstellen."}
               </p>
             </div>
           ) : (

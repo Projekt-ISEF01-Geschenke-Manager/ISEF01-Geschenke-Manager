@@ -47,6 +47,11 @@ const offeneIdee = {
 };
 
 describe("SharedGiftItem", () => {
+  it("verwendet Ohne Anlass als einheitliche Bezeichnung", () => {
+    render(<ul><SharedGiftItem token="token-1" gift={offeneIdee} /></ul>);
+    expect(screen.getByText("Ohne Anlass")).not.toBeNull();
+  });
+
   it("rendert einen http(s)-Link als klickbares 'Zum Angebot'", () => {
     render(
       <ul>

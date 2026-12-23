@@ -79,6 +79,11 @@ describe("GiftItem – Aufgaben (Issue #94)", () => {
 });
 
 describe("GiftItem – Bearbeiten (Issue #154)", () => {
+  it("verwendet Ohne Anlass als einheitliche Bezeichnung", () => {
+    render(<GiftItem gift={{ ...gift, occasion_id: null, occasion_name: null }} occasions={occasions} />);
+    expect(screen.getByText("Ohne Anlass")).not.toBeNull();
+  });
+
   it("zeigt im Lesemodus Titel und Link, aber kein Formular", () => {
     render(<GiftItem gift={gift} occasions={occasions} />);
 

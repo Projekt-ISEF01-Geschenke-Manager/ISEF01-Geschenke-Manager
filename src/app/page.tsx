@@ -37,9 +37,9 @@ const features = [
     tag: "bis zu 5 Vorschläge",
   },
   {
-    title: "Deine Daten bleiben bei dir",
+    title: "Deine Privatsphäre zählt",
     description:
-      "Keine Weitergabe an Dritte, keine Werbung, keine KI-Auswertung deiner Daten.",
+      "Keine Werbung, keine KI-Auswertung deiner Daten.",
     tag: "keine KI, keine Werbung",
   },
 ];
