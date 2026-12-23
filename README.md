@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://gift-wise.de"><strong>App öffnen</strong></a> ·
-  <a href="#screenshots">Screenshots</a> ·
+  <a href="#features-und-screenshots">Screenshots</a> ·
   <a href="#projektstand">Projektstand</a> ·
   <a href="#stack">Stack</a> ·
   <a href="#setup">Setup</a>
@@ -32,41 +32,65 @@
 - **Rechtzeitig erinnern** – Geburtstags- und Weihnachts-Erinnerungen per E-Mail erhalten.
 - **Dein Look** – Sechs Farbpaletten, Hell- und Dunkelmodus sowie eine responsive Oberfläche.
 
-## Screenshots
+## Features und Screenshots
 
-### Übersicht · Hell & Dunkel
+### 01 · Alle Anlässe und Personen im Blick
 
-<p align="center">
-  <img src="docs/readme/dashboard.webp" alt="Übersicht im hellen Design: anstehende Anlässe, Weihnachtsfortschritt und Personen" width="100%">
-</p>
+Geburtstage und eigene jährlich wiederkehrende Anlässe, Weihnachtseinkäufe und gespeicherte Ideen an einem Ort. Pro Person siehst du sofort, wie viele Ideen und frühere Geschenke erfasst sind.
 
 <p align="center">
-  <img src="docs/readme/dashboard-dark.webp" alt="Dieselbe Übersicht im dunklen Design" width="100%">
+  <img src="docs/readme/dashboard.webp" alt="Übersicht mit nächsten Anlässen, Weihnachtsfortschritt und Personen" width="100%">
 </p>
 
-### Geschenkverlauf & Einstellungen
+### 02 · Geschenkideen sammeln und organisieren
 
-| Frühere Geschenke und Ideenvorschläge | Individuelle Einstellungen |
+Sobald dir etwas einfällt, kannst du eine Idee mit wenigen Klicks festhalten. Ergänze einen Produktlink, ein Bild und den passenden Anlass. Mit Aufgaben und Kaufstatus behältst du den Überblick bis zum Einpacken.
+
+| Schnelleingabe | Aufgaben & Kaufstatus |
+| :---: | :---: |
+| <img src="docs/readme/idea.webp" alt="Schnelleingabe einer neuen Geschenkidee mit Person, Titel, Link und Anlass" width="100%"> | <img src="docs/readme/tasks.webp" alt="Geschenkidee mit Produktbild, Kaufstatus und abhakbaren Aufgaben" width="100%"> |
+
+### 03 · Erinnern statt doppelt schenken
+
+Frühere Geschenke bleiben im Verlauf erhalten und können nachgetragen, bearbeitet oder gelöscht werden. Giftwise schlägt außerdem neue Ideen passend zu den Interessen und bisherigen Geschenken vor. Auf Wunsch erinnern dich Geburtstags- und Weihnachtsmails rechtzeitig an anstehende Geschenke.
+
+| Geschenkverlauf & Ideenvorschläge | Erinnerungen & Einstellungen |
 | :---: | :---: |
 | <img src="docs/readme/history.webp" alt="Frühere Geschenke mit Bearbeiten und Löschen sowie personalisierte Ideenvorschläge" width="100%"> | <img src="docs/readme/settings.webp" alt="Einstellungen für Erinnerungsmails und reduzierte Animationen" width="100%"> |
 
-### Gesamtliste
+### 04 · Die Gesamtliste
 
-Alle Personen, Ideen und früheren Geschenke auf einen Blick – auch als HTML-Datei zum Speichern oder Drucken.
+Alle Personen, Ideen, Kaufstatus und früheren Geschenke auf einer Seite. Du kannst die Liste direkt drucken oder als HTML-Datei speichern.
 
 <p align="center">
   <img src="docs/readme/list.webp" alt="Gesamtliste mit Geschenkideen, früheren Geschenken und Exportoptionen" width="100%">
 </p>
 
-### Geteilte Links
+### 05 · Gemeinsam schenken
 
-Ausgewählte Personen freigeben, damit Familie und Freunde gemeinsam planen können.
+Teile die Ideen ausgewählter Personen mit Familie und Freunden. Sie können ohne eigenes Konto bereits besorgte Geschenke markieren. Freigaben lassen sich jederzeit widerrufen.
 
 <p align="center">
   <img src="docs/readme/share.webp" alt="Geteilte Links erstellen und verwalten" width="100%">
 </p>
 
-*Die Screenshots stammen aus dem Demo-Konto mit Beispieldaten. Geburtsjahre wurden für die Darstellung ausgeblendet.*
+### 06 · Sechs Farbwelten, dein Stil
+
+Von warmem Klassisch über kräftiges Beere bis zum schlichten Graphit: Jede Farbpalette verändert das gesamte Design der App.
+
+<p align="center">
+  <img src="docs/readme/palettes.webp" alt="Sechs überlappende Browseransichten in Klassisch, Rosé, Beere, Ozean, Salbei und Graphit" width="100%">
+</p>
+
+<p align="center"><strong>Klassisch · Rosé · Beere · Ozean · Salbei · Graphit</strong></p>
+
+Jede Farbwelt ist im Hell- und Dunkelmodus verfügbar. Giftwise passt sich außerdem an mobile Bildschirme an; Animationen können reduziert werden.
+
+<p align="center">
+  <img src="docs/readme/display-modes.webp" alt="Giftwise Klassisch im Hell- und Dunkelmodus, direkt nebeneinander" width="100%">
+</p>
+
+*Die dargestellten Ansichten stammen aus dem Demo-Konto mit Beispieldaten. Geburtsjahre wurden ausgeblendet; einzelne Bereiche sind als Detailansichten zugeschnitten.*
 
 ## Projektstand
 
