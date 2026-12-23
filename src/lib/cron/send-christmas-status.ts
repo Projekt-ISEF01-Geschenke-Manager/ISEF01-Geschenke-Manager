@@ -32,11 +32,14 @@ type PersonStatus = {
   id: string;
   name: string;
   purchased: boolean;
+  openTasks: { giftTitle: string; titles: string[] }[];
 };
 
 type GiftWithPersonRow = {
   person_id: string;
   status: string;
+  title: string;
+  gift_tasks: { user_id: string; title: string; done: boolean }[];
   // Eingebettete 1:1-Relation (gifts.person_id -> people.id) - Supabase
   // liefert dafuer ein einzelnes Objekt, kein Array.
   people: { id: string; name: string; reminders_enabled: boolean } | null;
@@ -45,11 +48,18 @@ type GiftWithPersonRow = {
 function renderStatusRow(person: PersonStatus): string {
   const statusColor = person.purchased ? EMAIL_COLORS.success : EMAIL_COLORS.accent;
   const statusBg = person.purchased ? EMAIL_COLORS.successSoft : EMAIL_COLORS.accentSoft;
+  const tasksHtml = person.openTasks.length > 0
+    ? `<div style="margin:8px 0 12px 16px; color:${EMAIL_COLORS.muted};">
+        <p style="margin:0 0 4px;">Offene Aufgaben:</p>
+        ${person.openTasks.map((group) => `<p style="margin:6px 0 2px;"><strong>${escapeHtml(group.giftTitle)}</strong></p><ul style="margin:0 0 4px; padding-left:20px;">${group.titles.map((title) => `<li>${escapeHtml(title)}</li>`).join("")}</ul>`).join("")}
+      </div>`
+    : "";
   return `
     <tr>
       <td style="padding:4px 0; font-size:14px; color:${EMAIL_COLORS.heading};">
         <span style="display:inline-block; width:6px; height:6px; border-radius:50%; background-color:${EMAIL_COLORS.accent}; margin-right:10px;"></span>${escapeHtml(person.name)}
         <span style="display:inline-block; margin-left:8px; padding:2px 10px; font-size:11px; font-weight:600; color:${statusColor}; background-color:${statusBg}; border-radius:9999px;">${person.purchased ? "Geschenk besorgt" : "noch kein Geschenk"}</span>
+        ${tasksHtml}
       </td>
     </tr>`;
 }
@@ -104,9 +114,15 @@ async function processAccount(
   if (occasion) {
     const { data: gifts, error: giftsError } = await supabase
       .from("gifts")
-      .select("person_id, status, people!inner(id, name, reminders_enabled)")
+      .select("person_id, status, title, people!inner(id, name, reminders_enabled), gift_tasks(user_id, title, done)")
+      .eq("user_id", user.id)
       .eq("occasion_id", occasion.id)
-      .eq("people.reminders_enabled", true);
+      .eq("people.user_id", user.id)
+      .eq("people.reminders_enabled", true)
+      // Standard-Embed (LEFT): auch Personen ohne offene Aufgaben behalten.
+      // Service-Role umgeht RLS, deshalb auch Aufgaben nach Besitzer filtern.
+      .eq("gift_tasks.user_id", user.id)
+      .eq("gift_tasks.done", false);
 
     if (giftsError) {
       throw new Error(`Geschenke konnten nicht geladen werden: ${giftsError.message}`);
@@ -124,7 +140,14 @@ async function processAccount(
       if (!person || gift.status === "given") continue;
       const existing = peopleById.get(person.id);
       const purchased = (existing?.purchased ?? false) || gift.status === "purchased";
-      peopleById.set(person.id, { id: person.id, name: person.name, purchased });
+      // Zusätzlich zum Query-Filter defensiv nur eigene, offene Aufgaben
+      // aktiver Ideen aus der Geschenk-Relation übernehmen.
+      const titles = (gift.gift_tasks ?? [])
+        .filter((task) => task.user_id === user.id && task.done === false)
+        .map((task) => task.title);
+      const openTasks = existing?.openTasks ?? [];
+      if (titles.length > 0) openTasks.push({ giftTitle: gift.title, titles });
+      peopleById.set(person.id, { id: person.id, name: person.name, purchased, openTasks });
     }
 
     const people = [...peopleById.values()];

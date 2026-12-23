@@ -257,6 +257,67 @@ describe("sendChristmasStatusOverview", () => {
     expect(html).not.toContain("Bert");
   });
 
+  it("zeigt offene Aufgaben pro Person und Geschenkidee (A7-02), auch bei besorgten Geschenken", async () => {
+    listUsersMock
+      .mockResolvedValueOnce({ data: { users: [confirmedUser()] }, error: null })
+      .mockResolvedValueOnce({ data: { users: [] }, error: null });
+    queueOccasion({ id: "occ-1" });
+    const anna = { id: "p1", name: "Anna", reminders_enabled: true };
+    const gift = (title: string, status: string, tasks: { title: string; user_id: string; done: boolean }[]) =>
+      ({ person_id: "p1", people: anna, title, status, gift_tasks: tasks });
+    const task = (title: string, done = false, user_id = "user-1") => ({ title, done, user_id });
+    const giftsBuilder = queueGifts([
+      gift("<Buch>", "purchased", [task("Einpacken & Karte"), task("Fertig", true), task("Fremde Aufgabe", false, "user-2")]),
+      gift("Spiel", "idea", [task("Noch bestellen")]),
+      gift("Alte Idee", "given", [task("Historische Aufgabe")]),
+      gift("Ohne Aufgabe", "idea", []),
+      {
+        person_id: "p2", status: "idea", title: "Andere Idee",
+        people: { id: "p2", name: "Bert", reminders_enabled: true },
+        gift_tasks: [task("Berts Aufgabe")],
+      },
+      {
+        person_id: "p3", status: "purchased", title: "Keine offene Aufgabe",
+        people: { id: "p3", name: "Clara", reminders_enabled: true },
+        gift_tasks: [task("Erledigte Aufgabe", true)],
+      },
+    ]);
+    await sendChristmasStatusOverview(new Date("2026-12-01"));
+    expect(giftsBuilder.select).toHaveBeenCalledWith(
+      "person_id, status, title, people!inner(id, name, reminders_enabled), gift_tasks(user_id, title, done)",
+    );
+    expect(giftsBuilder.eq).toHaveBeenCalledWith("user_id", "user-1");
+    expect(giftsBuilder.eq).toHaveBeenCalledWith("occasion_id", "occ-1");
+    expect(giftsBuilder.eq).toHaveBeenCalledWith("people.user_id", "user-1");
+    expect(giftsBuilder.eq).toHaveBeenCalledWith("gift_tasks.user_id", "user-1");
+    expect(giftsBuilder.eq).toHaveBeenCalledWith("gift_tasks.done", false);
+    const html = sendEmailMock.mock.calls[0][0].html as string;
+    expect(html).toContain("2 von 3");
+    expect(html).toContain("&lt;Buch&gt;");
+    expect(html).toContain("Einpacken &amp; Karte");
+    expect(html).toContain("Noch bestellen");
+    expect(html).toContain("Berts Aufgabe");
+    expect(html).toContain("Clara");
+    expect(html.match(/Offene Aufgaben:/g)).toHaveLength(2);
+    expect(html.indexOf("Anna")).toBeLessThan(html.indexOf("Noch bestellen"));
+    expect(html.indexOf("Noch bestellen")).toBeLessThan(html.indexOf("Bert"));
+    expect(html.indexOf("Bert")).toBeLessThan(html.indexOf("Berts Aufgabe"));
+    for (const hidden of ["<Buch>", "Fertig", "Fremde Aufgabe", "Historische Aufgabe", "Ohne Aufgabe", "Erledigte Aufgabe"]) {
+      expect(html).not.toContain(hidden);
+    }
+  });
+
+  it("meldet fehlgeschlagenen Geschenk-/Aufgaben-Query und schreibt keinen Marker", async () => {
+    listUsersMock
+      .mockResolvedValueOnce({ data: { users: [confirmedUser()] }, error: null })
+      .mockResolvedValueOnce({ data: { users: [] }, error: null });
+    queueOccasion({ id: "occ-1" });
+    queueGifts(null, { message: "Aufgaben nicht erreichbar" });
+    await expect(sendChristmasStatusOverview(new Date("2026-12-01"))).rejects.toThrow("Aufgaben nicht erreichbar");
+    expect(sendEmailMock).not.toHaveBeenCalled();
+    expect(updateUserByIdMock).not.toHaveBeenCalled();
+  });
+
   it("setzt last_christmas_status_date und ueberspringt beim zweiten Lauf am selben Tag", async () => {
     listUsersMock
       .mockResolvedValueOnce({ data: { users: [confirmedUser()] }, error: null })
