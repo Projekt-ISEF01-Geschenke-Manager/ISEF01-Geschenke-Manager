@@ -166,8 +166,10 @@ export default function DatenschutzPage() {
         <ul className="mt-2 list-disc space-y-2 pl-5 text-muted">
           <li>
             <strong>Vercel Inc. (USA)</strong> hostet die App. Die
-            Serverfunktionen sind für Washington, D.C. (USA) konfiguriert.
-            Dabei können Anfragedaten und Betriebsprotokolle außerhalb des
+            Serverfunktionen sind für Frankfurt am Main, Deutschland (fra1),
+            konfiguriert. Vercel betreibt ein globales Auslieferungsnetz; diese
+            Regionseinstellung gilt nicht für alle Dienste und Datenverarbeitungen.
+            Anfragedaten und Betriebsprotokolle können weiterhin außerhalb des
             EWR verarbeitet werden. Vercels Vertrag zur Auftragsverarbeitung
             enthält für entsprechende Übermittlungen EU-Standardvertragsklauseln.{" "}
             <a href="https://vercel.com/legal/dpa" className="underline">Vercel-DPA</a>
