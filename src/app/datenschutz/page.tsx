@@ -245,7 +245,7 @@ export default function DatenschutzPage() {
           (Art. 77 DSGVO).
         </p>
 
-        <p className="mt-8 text-sm text-muted">Stand 15. Dezember 2026</p>
+        <p className="mt-8 text-sm text-muted">Stand 23. Dezember 2026</p>
       </main>
       <SiteFooter />
     </>
