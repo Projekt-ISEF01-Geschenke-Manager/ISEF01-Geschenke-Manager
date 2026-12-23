@@ -1,14 +1,78 @@
-# Giftwise · Geschenke-Manager
+<p align="center">
+  <img src="docs/readme/banner.webp" alt="Giftwise – Klug schenken. Geschenkideen an einem Ort." width="100%">
+</p>
 
-Geschenkideen übers Jahr sammeln, vor dem Geburtstag wiederfinden und mit der Familie abstimmen, wer was besorgt. Giftwise merkt sich auch, welche Geschenke eine Person früher bekommen hat.
+<h1 align="center">Giftwise · Geschenke-Manager</h1>
 
-**[App öffnen](https://gift-wise.de)** · [Projektstand](#projektstand) · [Stack](#stack) · [Setup](#setup) · [Qualitätssicherung](#qualitätssicherung)
+<p align="center">
+  Geschenkideen das ganze Jahr sammeln, Anlässe im Blick behalten und gemeinsam schenken.
+</p>
+
+<p align="center">
+  <a href="https://gift-wise.de"><strong>App öffnen</strong></a> ·
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="#projektstand">Projektstand</a> ·
+  <a href="#stack">Stack</a> ·
+  <a href="#setup">Setup</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/actions/workflows/ci.yml"><img src="https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/actions/workflows/security.yml"><img src="https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/actions/workflows/security.yml/badge.svg?branch=main" alt="Security"></a>
+  <img src="https://img.shields.io/badge/Next.js-App%20Router-000000?logo=nextdotjs" alt="Next.js App Router">
+  <img src="https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white" alt="TypeScript">
+</p>
+
+## Highlights
+
+- **Alles im Blick** – Personen, Geburtstage, anstehende Anlässe und Geschenkstatus in einer übersichtlichen Startseite.
+- **Geschenkideen & Verlauf** – Ideen mit Links, Bildern und Aufgaben sammeln, frühere Geschenke nachtragen, bearbeiten und löschen.
+- **Passende Vorschläge** – Neue Ideen aus Interessen, vorhandenen Ideen und dem Geschenkverlauf ableiten.
+- **Gemeinsam planen** – Geschenkideen per widerrufbarem Link teilen, auch mit Menschen ohne eigenes Konto.
+- **Rechtzeitig erinnern** – Geburtstags- und Weihnachts-Erinnerungen per E-Mail erhalten.
+- **Dein Look** – Sechs Farbpaletten, Hell- und Dunkelmodus sowie eine responsive Oberfläche.
+
+## Screenshots
+
+### Übersicht · Hell & Dunkel
+
+<p align="center">
+  <img src="docs/readme/dashboard.webp" alt="Übersicht im hellen Design: anstehende Anlässe, Weihnachtsfortschritt und Personen" width="100%">
+</p>
+
+<p align="center">
+  <img src="docs/readme/dashboard-dark.webp" alt="Dieselbe Übersicht im dunklen Design" width="100%">
+</p>
+
+### Geschenkverlauf & Einstellungen
+
+| Frühere Geschenke und Ideenvorschläge | Individuelle Einstellungen |
+| :---: | :---: |
+| <img src="docs/readme/history.webp" alt="Frühere Geschenke mit Bearbeiten und Löschen sowie personalisierte Ideenvorschläge" width="100%"> | <img src="docs/readme/settings.webp" alt="Einstellungen für Erinnerungsmails und reduzierte Animationen" width="100%"> |
+
+### Gesamtliste
+
+Alle Personen, Ideen und früheren Geschenke auf einen Blick – auch als HTML-Datei zum Speichern oder Drucken.
+
+<p align="center">
+  <img src="docs/readme/list.webp" alt="Gesamtliste mit Geschenkideen, früheren Geschenken und Exportoptionen" width="100%">
+</p>
+
+### Geteilte Links
+
+Ausgewählte Personen freigeben, damit Familie und Freunde gemeinsam planen können.
+
+<p align="center">
+  <img src="docs/readme/share.webp" alt="Geteilte Links erstellen und verwalten" width="100%">
+</p>
+
+*Die Screenshots stammen aus dem Demo-Konto mit Beispieldaten. Geburtsjahre wurden für die Darstellung ausgeblendet.*
 
 ## Projektstand
 
-Der MVP (IM-4.1) ist umgesetzt. [Die Zuordnung A1–A12](docs/anforderungen.md) zeigt den Stand im Code und bekannte Abweichungen von den GitHub-Issues. Der Originalwortlaut des ISEF01-Projektberichts liegt nicht im Repo; eine vollständige Anforderungsabdeckung ist damit nicht bestätigt. Stand vom 13. Dezember 2026.
+Der MVP (IM-4.1) ist umgesetzt. [Die Zuordnung A1–A12](docs/anforderungen.md) zeigt den Stand im Code und bekannte Abweichungen von den GitHub-Issues. Der Originalwortlaut des ISEF01-Projektberichts liegt nicht im Repo; eine vollständige Anforderungsabdeckung ist damit nicht bestätigt. Stand vom 23. Dezember 2026.
 
-### ✅ Umgesetzt in `main`
+### Umgesetzt in `main`
 
 | Bereich | Was schon funktioniert |
 | --- | --- |
@@ -23,9 +87,9 @@ Der MVP (IM-4.1) ist umgesetzt. [Die Zuordnung A1–A12](docs/anforderungen.md) 
 | Admin | Ein Konto mit `app_metadata.is_admin` sieht unter `/admin` die Konten (außer markierten Testkonten) mit E-Mail, Registrierungsdatum und Bestätigungsstatus. Admins können andere Konten einschließlich ihrer hochgeladenen Geschenkbilder löschen. Personen, Ideen und Geschenke der Nutzer:innen zeigt der Bereich nicht ([Spec](docs/superpowers/specs/2026-11-24-admin-account-design.md)). |
 | Rechtliches | Das [Impressum](https://gift-wise.de/impressum) nennt Anbieter und Kontakt. Die [Datenschutzerklärung](https://gift-wise.de/datenschutz) beschreibt die aktuellen Funktionen, Dienstleister und Datenübermittlungen. |
 
-### Für die Abgabe noch offen
+### Abgabeumfang
 
-Nichts mehr. Die Ideenvorschläge ([#85](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/85), [#27](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/27)) sind umgesetzt und zeigen die Top 5. Eine KI-Erweiterung ist als Ausblick in [#255](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/255) festgehalten und nicht Teil des Abgabeumfangs.
+Der MVP ist im Code umgesetzt. Die formale Abnahme und Dokumentation der Testergebnisse sind davon getrennt zu betrachten. Die Ideenvorschläge ([#85](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/85), [#27](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/27)) sind umgesetzt und zeigen die Top 5. Eine KI-Erweiterung ist als Ausblick in [#255](https://github.com/Projekt-ISEF01-Geschenke-Manager/ISEF01-Geschenke-Manager/issues/255) festgehalten und nicht Teil des Abgabeumfangs.
 
 ## Zusatzfunktion · Wichteln
 
@@ -46,7 +110,7 @@ mit Stryker aus. Codacy ergänzt die automatisierten PR-Prüfungen.
 - [Tailwind CSS](https://tailwindcss.com) – Styling
 - [Supabase](https://supabase.com) – PostgreSQL, Authentifizierung, Row Level Security und Storage für hochgeladene Bilder
 - [Resend](https://resend.com) – Versand von Konto-E-Mails über Supabase Auth sowie von Geburtstags- und Weihnachts-Erinnerungen
-- [Vercel](https://vercel.com) – Hosting und täglicher Cron-Aufruf für Kontenbereinigung, Geschenkverlauf und Erinnerungsmails
+- [Vercel](https://vercel.com) – Hosting mit Serverfunktionen in Frankfurt (`fra1`) und täglicher Cron-Aufruf für Kontenbereinigung, Geschenkverlauf und Erinnerungsmails
 - [Vitest](https://vitest.dev) + [Testing Library](https://testing-library.com) – Tests
 
 ## Setup
