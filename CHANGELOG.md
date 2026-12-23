@@ -6,6 +6,7 @@ hier automatisch einen Eintrag mit PR-Titel und -Nummer. Kein manueller
 Schritt vor dem Merge nötig.
 
 ## 2026-12-23
+- Fix: Auth-Bestätigungsparameter zur Laufzeit validieren (#341)
 - Chore: Sicherheitsupdate für parse5 (#342)
 
 ## 2026-12-21
