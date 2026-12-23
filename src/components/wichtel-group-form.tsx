@@ -46,7 +46,7 @@ export function WichtelGroupForm() {
             className="rounded-lg border border-input-border bg-input-bg focus:border-focus-ring focus:ring-3 focus:ring-focus-ring/25 focus:outline-none px-3 py-2 text-base sm:text-sm"
           />
           <span className="text-xs text-muted">
-            Ein Name pro Zeile - koennen auch spaeter noch ergaenzt werden.
+            Ein Name pro Zeile. Du kannst weitere Namen auch später ergänzen.
           </span>
         </label>
 

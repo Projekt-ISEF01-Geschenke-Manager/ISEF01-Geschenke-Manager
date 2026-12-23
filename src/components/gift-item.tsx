@@ -256,7 +256,7 @@ export function GiftItem({
             <p className="font-semibold">{gift.title}</p>
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
               <span className="rounded-full border border-line px-2.5 py-0.5 text-xs">
-                {gift.occasion_name ?? "ohne Anlass"}
+                {gift.occasion_name ?? "Ohne Anlass"}
               </span>
             </div>
             {gift.link && (
