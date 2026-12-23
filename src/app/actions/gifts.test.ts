@@ -7,6 +7,7 @@ vi.mock("next/cache", () => ({
 
 const insertMock = vi.fn();
 const updateMock = vi.fn();
+const updatePastGiftMock = vi.fn();
 const deleteMock = vi.fn();
 const selectSingleMock = vi.fn();
 const eqMockForUpdate = vi.fn((...args: unknown[]) => updateMock(...args));
@@ -32,8 +33,17 @@ vi.mock("@/lib/supabase/server", () => ({
         }),
       }),
       update: (values: unknown) => ({
-        eq: (column: string, value: unknown) =>
-          eqMockForUpdate(table, values, column, value),
+        // Direkt per await (updateGift/setGiftStatus) oder mit zweitem Filter
+        // und .select() verkettet (updatePastGift) - deshalb erst beim
+        // Aufloesen den passenden Mock aufrufen.
+        eq: (column: string, value: unknown) => ({
+          then: (resolve: (v: unknown) => unknown, reject: (e: unknown) => unknown) =>
+            Promise.resolve(eqMockForUpdate(table, values, column, value)).then(resolve, reject),
+          eq: (column2: string, value2: unknown) => ({
+            select: () =>
+              updatePastGiftMock(table, values, { [column]: value, [column2]: value2 }),
+          }),
+        }),
       }),
       delete: () => ({
         eq: (column: string, value: unknown) =>
@@ -51,8 +61,15 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 
-const { createGift, updateGift, setGiftStatus, deleteGift, addPastGift } =
-  await import("./gifts");
+const {
+  createGift,
+  updateGift,
+  setGiftStatus,
+  deleteGift,
+  addPastGift,
+  updatePastGift,
+  deletePastGift,
+} = await import("./gifts");
 
 function formData(fields: Record<string, string>) {
   const fd = new FormData();
@@ -586,6 +603,16 @@ describe("addPastGift", () => {
     expect(insertMock).not.toHaveBeenCalled();
   });
 
+  it("lehnt ein ungültiges Datum ab, ohne die Datenbank anzufassen", async () => {
+    const result = await addPastGift(
+      "person-1",
+      undefined,
+      formData({ ...validPastGiftFields, giftDate: "2025-02-30" }),
+    );
+    expect(result?.error).toBe("Bitte gib ein gültiges Datum an.");
+    expect(insertMock).not.toHaveBeenCalled();
+  });
+
   it("legt das Geschenk direkt mit status 'given' an, für die übergebene Person", async () => {
     insertMock.mockResolvedValue({ error: null });
 
@@ -652,5 +679,120 @@ describe("addPastGift", () => {
     );
 
     expect(result?.error).toBe("Das frühere Geschenk konnte nicht gespeichert werden.");
+  });
+});
+
+describe("updatePastGift", () => {
+  beforeEach(() => {
+    revalidatePathMock.mockClear();
+    updatePastGiftMock.mockReset().mockResolvedValue({ data: [{ id: "gift-1" }], error: null });
+    getUserMock.mockReset().mockResolvedValue({ data: { user: { id: "user-1" } } });
+  });
+
+  const fields = {
+    title: "Kräutergarten-Set",
+    occasionId: "occasion-1",
+    giftDate: "2025-12-24",
+    description: "Hat sich sehr gefreut.",
+  };
+
+  it("speichert die Felder nur bei einem Eintrag im Verlauf und lässt den Status unangetastet", async () => {
+    const result = await updatePastGift("gift-1", undefined, formData(fields));
+
+    expect(result).toEqual({ success: true });
+    // Exakter Vergleich: kein status, person_id oder user_id im Update.
+    expect(updatePastGiftMock).toHaveBeenCalledWith(
+      "gifts",
+      {
+        title: "Kräutergarten-Set",
+        occasion_id: "occasion-1",
+        gift_date: "2025-12-24",
+        description: "Hat sich sehr gefreut.",
+      },
+      { id: "gift-1", status: "given" },
+    );
+    expect(revalidatePathMock).toHaveBeenCalledWith("/dashboard", "layout");
+  });
+
+  it("erlaubt das Entfernen von Anlass und Notiz", async () => {
+    await updatePastGift(
+      "gift-1",
+      undefined,
+      formData({ ...fields, occasionId: "", description: "" }),
+    );
+
+    expect(updatePastGiftMock).toHaveBeenCalledWith(
+      "gifts",
+      expect.objectContaining({ occasion_id: null, description: null }),
+      expect.anything(),
+    );
+  });
+
+  it.each([
+    ["fehlenden Titel", { title: "  " }, "Bitte gib einen Titel für das Geschenk ein."],
+    ["fehlendes Datum", { giftDate: "" }, "Bitte gib ein Datum an."],
+    ["unmögliches Datum", { giftDate: "2025-02-30" }, "Bitte gib ein gültiges Datum an."],
+    ["falsches Datumsformat", { giftDate: "24.12.2025" }, "Bitte gib ein gültiges Datum an."],
+  ])("lehnt %s ab und behält die Eingaben", async (_name, override, message) => {
+    const result = await updatePastGift("gift-1", undefined, formData({ ...fields, ...override }));
+
+    expect(result?.error).toBe(message);
+    expect(result?.values?.description).toBe("Hat sich sehr gefreut.");
+    expect(updatePastGiftMock).not.toHaveBeenCalled();
+  });
+
+  it("gibt einen Fehler zurück, wenn niemand eingeloggt ist", async () => {
+    getUserMock.mockResolvedValue({ data: { user: null } });
+
+    const result = await updatePastGift("gift-1", undefined, formData(fields));
+
+    expect(result?.error).toBe("Bitte melde dich erneut an.");
+    expect(updatePastGiftMock).not.toHaveBeenCalled();
+  });
+
+  it("meldet einen Fehler, wenn keine Zeile getroffen wurde (fremdes oder gelöschtes Geschenk)", async () => {
+    updatePastGiftMock.mockResolvedValue({ data: [], error: null });
+
+    const result = await updatePastGift("fremdes-geschenk", undefined, formData(fields));
+
+    expect(result?.error).toBe("Das frühere Geschenk wurde nicht gefunden.");
+    expect(revalidatePathMock).not.toHaveBeenCalled();
+  });
+
+  it("gibt bei einem Datenbankfehler eine verständliche Meldung zurück", async () => {
+    updatePastGiftMock.mockResolvedValue({ data: null, error: { message: "db down" } });
+
+    const result = await updatePastGift("gift-1", undefined, formData(fields));
+
+    expect(result?.error).toBe("Das frühere Geschenk konnte nicht gespeichert werden.");
+    expect(revalidatePathMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("deletePastGift", () => {
+  beforeEach(() => {
+    revalidatePathMock.mockClear();
+    getUserMock.mockReset().mockResolvedValue({ data: { user: { id: "user-1" } } });
+    removeStorageMock.mockReset().mockResolvedValue({ data: {}, error: null });
+  });
+
+  it("löscht das Geschenk samt Bild-Datei und aktualisiert die Ansicht", async () => {
+    deleteMock.mockReset().mockResolvedValue({ error: null });
+
+    const result = await deletePastGift("gift-1");
+
+    expect(result).toEqual({ success: true });
+    expect(deleteMock).toHaveBeenCalledWith("gifts", "id", "gift-1");
+    expect(removeStorageMock).toHaveBeenCalledWith("gift-images", ["user-1/gift-1"]);
+    expect(revalidatePathMock).toHaveBeenCalledWith("/dashboard", "layout");
+  });
+
+  it("spricht im Fehlerfall vom früheren Geschenk statt von einer Idee", async () => {
+    deleteMock.mockReset().mockResolvedValue({ error: { message: "db down" } });
+
+    const result = await deletePastGift("gift-1");
+
+    expect(result).toEqual({ error: "Das frühere Geschenk konnte nicht gelöscht werden." });
+    expect(removeStorageMock).not.toHaveBeenCalled();
   });
 });

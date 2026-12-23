@@ -8,7 +8,8 @@ import { GiftItem, type Gift } from "@/components/gift-item";
 import { mapGiftTasks } from "@/lib/gift-task";
 import { GiftSuggestionsCard } from "@/components/gift-suggestions-card";
 import { suggestGifts } from "@/lib/gift-suggestions";
-import { PreviousGiftsCard, type PreviousGift } from "@/components/previous-gifts-card";
+import { PreviousGiftsCard } from "@/components/previous-gifts-card";
+import type { PreviousGift } from "@/components/previous-gift-item";
 import { formatBirthday } from "@/lib/format";
 import { daysUntilNextOccurrence, formatDaysUntil } from "@/lib/upcoming";
 
@@ -77,6 +78,7 @@ export default async function PersonPage({
       id: gift.id,
       title: gift.title,
       description: gift.description,
+      occasion_id: gift.occasion_id,
       occasion_name:
         (gift.occasions as unknown as { name: string } | null)?.name ?? null,
       gift_date: gift.gift_date,

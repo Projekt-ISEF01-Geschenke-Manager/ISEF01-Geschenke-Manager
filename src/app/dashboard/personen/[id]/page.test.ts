@@ -190,7 +190,18 @@ describe("PersonPage", () => {
     const element = await PersonPage({ params: params("person-1") });
 
     expect(notFoundMock).not.toHaveBeenCalled();
-    expect(element).toBeTruthy();
+    // occasion_id wird zum Vorbelegen des Bearbeiten-Formulars gebraucht (#340).
+    const card = findByProp(element, "gifts") as { props: { gifts: unknown[] } };
+    expect(card.props.gifts).toEqual([
+      {
+        id: "gift-2",
+        title: "Kräutergarten-Set",
+        description: "Hat sich sehr gefreut.",
+        occasion_id: "occasion-1",
+        occasion_name: "Weihnachten",
+        gift_date: "2025-12-24",
+      },
+    ]);
   });
 
   it("übergibt Vorschläge aus Interessen, früheren Geschenken und Ideen", async () => {

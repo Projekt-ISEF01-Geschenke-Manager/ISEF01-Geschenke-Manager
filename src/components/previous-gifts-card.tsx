@@ -1,18 +1,10 @@
 "use client";
 
 import { useActionState, useEffect, useRef } from "react";
-import { ChevronDown } from "lucide-react";
-import { formatGiftDate } from "@/lib/format";
-import { addPastGift, type AddPastGiftState } from "@/app/actions/gifts";
+import { addPastGift, type PastGiftFormState } from "@/app/actions/gifts";
 import { Modal } from "@/components/modal";
-
-export type PreviousGift = {
-  id: string;
-  title: string;
-  description: string | null;
-  occasion_name: string | null;
-  gift_date: string;
-};
+import { PastGiftFields } from "@/components/past-gift-fields";
+import { PreviousGiftItem, type PreviousGift } from "@/components/previous-gift-item";
 
 type Occasion = { id: string; name: string };
 
@@ -34,7 +26,7 @@ export function PreviousGiftsCard({
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [state, formAction, isPending] = useActionState<
-    AddPastGiftState,
+    PastGiftFormState,
     FormData
   >(addPastGift.bind(null, personId), undefined);
 
@@ -64,76 +56,14 @@ export function PreviousGiftsCard({
       ) : (
         <ul className="mt-4 flex flex-col gap-3">
           {gifts.map((gift) => (
-            <li
-              key={gift.id}
-              className="surface reveal rounded-2xl p-4"
-            >
-              <p className="font-semibold">{gift.title}</p>
-              <p className="mt-1 text-sm text-muted">
-                {gift.occasion_name ?? "ohne Anlass"} ·{" "}
-                {formatGiftDate(gift.gift_date)}
-              </p>
-              {gift.description && (
-                <p className="mt-1.5 text-sm text-muted">
-                  {gift.description}
-                </p>
-              )}
-            </li>
+            <PreviousGiftItem key={gift.id} gift={gift} occasions={occasions} />
           ))}
         </ul>
       )}
 
       <Modal dialogRef={dialogRef} title="Geschenk nachtragen">
         <form action={formAction} className="flex flex-col gap-3">
-          <label className="flex flex-col gap-1 text-sm">
-            Titel
-            <input
-              type="text"
-              name="title"
-              required
-              placeholder="z. B. Kräutergarten-Set"
-              defaultValue={state?.values?.title}
-              className="rounded-lg border border-input-border bg-input-bg focus:border-focus-ring focus:ring-3 focus:ring-focus-ring/25 focus:outline-none px-2.5 py-1.5 text-base sm:text-sm"
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-sm">
-            Anlass
-            <div className="relative">
-              <select
-                name="occasionId"
-                defaultValue={state?.values?.occasionId ?? ""}
-                className="w-full appearance-none rounded-lg border border-input-border bg-input-bg focus:border-focus-ring focus:ring-3 focus:ring-focus-ring/25 focus:outline-none px-2.5 py-1.5 pr-9 text-base sm:text-sm"
-              >
-                <option value="">Ohne Anlass</option>
-                {occasions.map((occasion) => (
-                  <option key={occasion.id} value={occasion.id}>
-                    {occasion.name}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-muted" />
-            </div>
-          </label>
-          <label className="flex flex-col gap-1 text-sm">
-            Datum
-            <input
-              type="date"
-              name="giftDate"
-              required
-              defaultValue={state?.values?.giftDate}
-              className="rounded-lg border border-input-border bg-input-bg focus:border-focus-ring focus:ring-3 focus:ring-focus-ring/25 focus:outline-none px-2.5 py-1.5 text-base sm:text-sm"
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-sm">
-            Notiz (optional)
-            <textarea
-              name="description"
-              rows={2}
-              placeholder="z. B. hat sich sehr gefreut"
-              defaultValue={state?.values?.description}
-              className="rounded-lg border border-input-border bg-input-bg focus:border-focus-ring focus:ring-3 focus:ring-focus-ring/25 focus:outline-none px-2.5 py-1.5 text-base sm:text-sm"
-            />
-          </label>
+          <PastGiftFields occasions={occasions} values={state?.values} />
           {state?.error && (
             <p className="anim-in text-xs text-danger">
               {state.error}
