@@ -57,9 +57,9 @@ describe("Datenschutzerklärung", () => {
     expect(section).toMatch(/IONOS/);
   });
 
-  it("trägt einen aktuellen Stand statt 6. Dezember 2026", () => {
+  it("trägt den aktuellen Stand vom 23. Dezember 2026", () => {
     const text = pageText();
-    expect(text).not.toMatch(/Stand 6\. Dezember 2026/);
-    expect(text).toMatch(/Stand 15\. Dezember 2026/);
+    expect(text).not.toMatch(/Stand 15\. Dezember 2026/);
+    expect(text).toMatch(/Stand 23\. Dezember 2026/);
   });
 });
