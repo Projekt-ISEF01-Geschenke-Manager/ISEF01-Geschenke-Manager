@@ -6,6 +6,7 @@ hier automatisch einen Eintrag mit PR-Titel und -Nummer. Kein manueller
 Schritt vor dem Merge nötig.
 
 ## 2026-12-23
+- Docs: README mit Produktvorschau und Screenshots überarbeiten (#348)
 - Fix: Löschung früherer Geschenke sicher auf Verlauf beschränken (#347)
 - Fix: Deutsche UI-Texte und Fehlerseite vereinheitlichen (#346)
 - Fix: Vercel-Serverfunktionen in Frankfurt ausführen (#345)
