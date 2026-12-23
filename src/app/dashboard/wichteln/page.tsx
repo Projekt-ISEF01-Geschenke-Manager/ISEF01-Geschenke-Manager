@@ -53,7 +53,7 @@ export default async function WichtelnPage() {
             <div className="surface-dashed mt-2 flex flex-col gap-1 rounded-xl p-5">
               <p className="font-semibold text-heading">Noch keine Gruppe angelegt</p>
               <p className="text-sm text-muted">
-                Lege links eine Gruppe an - danach kannst du Teilnehmer:innen
+                Lege unter „Neue Gruppe anlegen“ eine Gruppe an. Danach kannst du Teilnehmer:innen
                 über einen Einladungslink einladen.
               </p>
             </div>

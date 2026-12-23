@@ -26,6 +26,7 @@ describe("WichtelGroupForm", () => {
     expect(textarea.tagName).toBe("TEXTAREA");
     expect(screen.getByLabelText(/budget/i)).not.toBeNull();
     expect(screen.getByLabelText(/termin/i)).not.toBeNull();
+    expect(screen.getByText("Ein Name pro Zeile. Du kannst weitere Namen auch später ergänzen.")).not.toBeNull();
   });
 
   it("zeigt eine Fehlermeldung aus dem Server-Action-State mit anim-in an", async () => {
