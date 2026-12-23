@@ -6,6 +6,7 @@ hier automatisch einen Eintrag mit PR-Titel und -Nummer. Kein manueller
 Schritt vor dem Merge nötig.
 
 ## 2026-12-23
+- Fix: Deutsche UI-Texte und Fehlerseite vereinheitlichen (#346)
 - Fix: Vercel-Serverfunktionen in Frankfurt ausführen (#345)
 - Feature: Frühere Geschenke bearbeiten und löschen (#343)
 - Chore: Sicherheitsupdates für qs und minimatch (#344)
