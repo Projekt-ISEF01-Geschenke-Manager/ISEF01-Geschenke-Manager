@@ -6,6 +6,7 @@ hier automatisch einen Eintrag mit PR-Titel und -Nummer. Kein manueller
 Schritt vor dem Merge nötig.
 
 ## 2026-12-23
+- Feature: Offene Geschenkaufgaben in der Weihnachtsmail (A7-02) (#350)
 - Docs: Stand der Datenschutzerklärung aktualisieren (#349)
 - Docs: README mit Produktvorschau und Screenshots überarbeiten (#348)
 - Fix: Löschung früherer Geschenke sicher auf Verlauf beschränken (#347)
