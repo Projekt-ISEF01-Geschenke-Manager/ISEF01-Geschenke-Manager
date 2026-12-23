@@ -95,7 +95,7 @@ describe("PreviousGiftsCard", () => {
     expect(screen.getByText("Hat sich sehr gefreut.")).not.toBeNull();
 
     expect(screen.getByText("Gutschein Gärtnerei")).not.toBeNull();
-    expect(screen.getByText("ohne Anlass · 14. November 2026")).not.toBeNull();
+    expect(screen.getByText("Ohne Anlass · 14. November 2026")).not.toBeNull();
   });
 
   it("öffnet beim Klick auf '+ Geschenk nachtragen' ein Popup mit Titel/Anlass/Datum/Notiz", () => {

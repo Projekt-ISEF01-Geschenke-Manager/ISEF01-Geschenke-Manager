@@ -381,16 +381,42 @@ export async function updatePastGift(
   return { success: true };
 }
 
-// Gleiche Loeschlogik wie bei Ideen (inkl. Bild-Datei), nur mit passender
-// Fehlermeldung.
+// Nur Eintraege im Verlauf loeschen; eine inzwischen geaenderte Idee oder
+// ein fremdes Geschenk darf nicht als erfolgreicher Loeschvorgang gelten.
 export async function deletePastGift(
   giftId: string,
   // Siehe deleteGift: nur fuer die Bindung an useActionState noetig.
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   prevState?: DeleteGiftState,
 ): Promise<DeleteGiftState> {
-  const result = await deleteGift(giftId);
-  return result?.error
-    ? { error: "Das frühere Geschenk konnte nicht gelöscht werden." }
-    : result;
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return { error: "Bitte melde dich erneut an." };
+  }
+
+  // Filter atomar zusammen mit der Loeschung, nicht getrennt vorab lesen.
+  // RLS begrenzt den Zugriff zusaetzlich auf das eigene Konto.
+  const { data, error } = await supabase
+    .from("gifts")
+    .delete()
+    .eq("id", giftId)
+    .eq("user_id", user.id)
+    .eq("status", "given")
+    .select("id");
+
+  if (error) {
+    return { error: "Das frühere Geschenk konnte nicht gelöscht werden." };
+  }
+  if (!data || data.length === 0) {
+    return { error: "Das frühere Geschenk wurde nicht gefunden." };
+  }
+
+  // Bestehende Best-effort-Bereinigung, erst nach tatsaechlicher Loeschung.
+  await supabase.storage.from(GIFT_IMAGE_BUCKET).remove([giftImagePath(user.id, giftId)]);
+
+  revalidatePath("/dashboard", "layout");
+  return { success: true };
 }
