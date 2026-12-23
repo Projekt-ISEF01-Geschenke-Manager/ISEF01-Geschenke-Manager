@@ -6,6 +6,7 @@ hier automatisch einen Eintrag mit PR-Titel und -Nummer. Kein manueller
 Schritt vor dem Merge nötig.
 
 ## 2026-12-23
+- Feature: Frühere Geschenke bearbeiten und löschen (#343)
 - Chore: Sicherheitsupdates für qs und minimatch (#344)
 - Chore(deps-dev): Bump semver from 6.3.1 to 6.3.2 (#339)
 - Fix: Auth-Bestätigungsparameter zur Laufzeit validieren (#341)
