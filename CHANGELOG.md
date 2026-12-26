@@ -5,6 +5,9 @@ ergänzt der Workflow [`.github/workflows/changelog.yml`](.github/workflows/chan
 hier automatisch einen Eintrag mit PR-Titel und -Nummer. Kein manueller
 Schritt vor dem Merge nötig.
 
+## 2026-12-26
+- Docs: Codacy-Sicherheitsfunde nachvollziehbar bewerten (#352)
+
 ## 2026-12-23
 - Chore: Stryker minimatch-Sicherheitsupdate (#351)
 - Feature: Offene Geschenkaufgaben in der Weihnachtsmail (A7-02) (#350)
